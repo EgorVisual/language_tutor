@@ -1,0 +1,8 @@
+from pydantic import Field, BaseModel
+from core.config import SETTINGS
+from ai_language_tutor.chat_generator.schemes import ChatMessage
+
+
+class TutorChatRequestPayload(BaseModel):
+    model: str = Field(default=SETTINGS.OPEN_AI.DEFAULT_MODEL, description="Модель")
+    messages: list[ChatMessage] = Field(default_factory=list, description="Список сообщений")
