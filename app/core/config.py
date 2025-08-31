@@ -33,8 +33,8 @@ class Settings(BaseSettings):
     PORT: int
     HOSTNAME: str
 
-    DB: DBSettings = Field(default=DBSettings)
-    OPEN_AI: OpenAISettings = Field(default=OpenAISettings)
+    DB: DBSettings = Field(default_factory=DBSettings)
+    OPEN_AI: OpenAISettings = Field(default_factory=OpenAISettings)
 
     ROOT_DIR: Path = Path(__file__).parent.parent
 
