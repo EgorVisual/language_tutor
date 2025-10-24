@@ -79,22 +79,152 @@
             </ul>
         </div>
         <div class="input-container" id="input-container">
-            <label for="user-input"></label><input type="text" id="user-input" onkeypress='if(event.keyCode==13){sendMessage()}' placeholder="Type your message here...">
+            <label for="user-input"></label><input type="text" id="user-input" onkeypress='if(event.keyCode===13){sendMessage()}' placeholder="Type your message here...">
             <button id="send-button" onclick=sendMessage()>Send</button>
             <button id="reset-button">Reset</button>
+            <button id="record-button">Record</button>
         </div>
     </div>
 
     <script>
         document.getElementById("reset-button").addEventListener("click", function() {
             const chatMessages = document.getElementById("chat-messages");
+            var userInput = document.getElementById("user-input");
+            userInput.value = "";
             while (chatMessages.firstChild) {
                 chatMessages.removeChild(chatMessages.lastChild);
             }
         });
+
+        let mediaRecorder;
+        let isMediaRecorderStarted = false;
+        let audioChunks = [];
+
+        document.getElementById('record-button').addEventListener('click', async () => {
+            try {
+                if (isMediaRecorderStarted===false) {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+
+                    mediaRecorder.ondataavailable = event => {
+                        audioChunks.push(event.data);
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        var sendButton = document.getElementById("send-button");
+                        var recordButton = document.getElementById("record-button");
+                        var resetButton = document.getElementById("reset-button");
+                        var userInput = document.getElementById("user-input");
+
+                        userInput.disabled = true;
+                        sendButton.disabled = true;
+                        recordButton.disabled = true;
+                        resetButton.disabled = true;
+                        userInput.value = "Ожидаем транскрибацию записи...";
+
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        audioChunks = [];
+
+                        const formData = new FormData();
+                        formData.append('audio_file', audioBlob, 'record.webm')
+
+                        fetch("/api/v1/transcriber/", {
+                            method: "POST",
+                            body: formData
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            userInput.value = data;
+                        })
+                        .catch(error => console.error(error))
+                        .finally(() => {
+                            userInput.disabled = false;
+                            sendButton.disabled = false;
+                            recordButton.disabled = false;
+                            resetButton.disabled = false;
+                        });
+                    };
+
+                    isMediaRecorderStarted = true;
+                    console.log('Recording started...');
+                    mediaRecorder.start();
+                }
+                else {
+                    isMediaRecorderStarted = false;
+                    console.log('Recording stopped.');
+                    mediaRecorder.stop();
+                }
+
+            } catch (err) {
+                console.error('Error accessing microphone:', err);
+            }
+        });
+        //
+        // document.getElementById('record-button').addEventListener('keydown', async () => {
+        //     try {
+        //         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        //         mediaRecorder = new MediaRecorder(stream);
+        //
+        //         mediaRecorder.ondataavailable = event => {
+        //             audioChunks.push(event.data);
+        //         };
+        //
+        //         mediaRecorder.onstop = async () => {
+        //             var sendButton = document.getElementById("send-button");
+        //             var recordButton = document.getElementById("record-button");
+        //             var resetButton = document.getElementById("reset-button");
+        //             var userInput = document.getElementById("user-input");
+        //
+        //             userInput.disabled = true;
+        //             sendButton.disabled = true;
+        //             recordButton.disabled = true;
+        //             resetButton.disabled = true;
+        //             userInput.value = "Ожидаем транскрибацию записи...";
+        //
+        //             const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        //             audioChunks = [];
+        //
+        //             const formData = new FormData();
+        //             formData.append('audio_file', audioBlob, 'record.webm')
+        //
+        //             fetch("/api/v1/transcriber/", {
+        //                 method: "POST",
+        //                 body: formData
+        //             })
+        //             .then(response => response.json())
+        //             .then(data => {
+        //                 userInput.value = data;
+        //             })
+        //             .catch(error => console.error(error))
+        //             .finally(() => {
+        //                 userInput.disabled = false;
+        //                 sendButton.disabled = false;
+        //                 recordButton.disabled = false;
+        //                 resetButton.disabled = false;
+        //             });
+        //         };
+        //
+        //         mediaRecorder.start();
+        //         console.log('Recording started...');
+        //     } catch (err) {
+        //         console.error('Error accessing microphone:', err);
+        //     }
+        // });
+        //
+        // document.getElementById('record-button').addEventListener('keyup', async () => {
+        //     try {
+        //         mediaRecorder.stop();
+        //         console.log('Recording stopped.');
+        //     } catch (err) {
+        //         console.error('Error accessing microphone:', err);
+        //     }
+        // });
+
         function sendMessage() {
-            var sendButton = document.getElementById("send-button")
-            var userInput = document.getElementById("user-input")
+            var sendButton = document.getElementById("send-button");
+            var recordButton = document.getElementById("record-button");
+            var resetButton = document.getElementById("reset-button");
+            var userInput = document.getElementById("user-input");
             var userMessage = userInput.value;
             var chatMessages = document.getElementById("chat-messages");
             var messageContainer = document.getElementById("message-container");
@@ -106,6 +236,8 @@
 
             userInput.disabled = true;
             sendButton.disabled = true;
+            recordButton.disabled = true;
+            resetButton.disabled = true;
             userInput.value = "Ожидаем ответ от модели...";
 
             if (messageContainer.scrollHeight - messageContainer.scrollTop < messageContainer.offsetHeight * 2) {
@@ -137,13 +269,15 @@
                 .then(data => {
                     var assistantMessageElement = document.createElement("li");
                     assistantMessageElement.className = "message assistant-message";
-                    assistantMessageElement.textContent = data.content;
+                    assistantMessageElement.textContent = data;
                     chatMessages.appendChild(assistantMessageElement);
                 })
                 .catch(error => console.error(error))
                 .finally(() => {
                     userInput.disabled = false;
                     sendButton.disabled = false;
+                    recordButton.disabled = false;
+                    resetButton.disabled = false;
                     userInput.value = "";
                 });
         }

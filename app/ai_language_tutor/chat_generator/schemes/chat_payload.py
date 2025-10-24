@@ -3,10 +3,11 @@ from core.config import SETTINGS
 
 
 class ChatMessage(BaseModel):
-    role: str
+    role: str = "user"
     content: str
 
 
 class ChatPayload(BaseModel):
     model_name: str = SETTINGS.OPEN_AI.DEFAULT_MODEL
+    streaming: bool = False
     messages: list[ChatMessage] = Field(default_factory=list)

@@ -50,5 +50,5 @@ if __name__ == "__main__":
         host=SETTINGS.HOSTNAME,
         port=SETTINGS.PORT,
         proxy_headers=True,
-        workers=4,
+        workers=1,
     )

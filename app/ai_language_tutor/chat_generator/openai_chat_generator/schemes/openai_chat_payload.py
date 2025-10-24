@@ -3,6 +3,7 @@ from ai_language_tutor.chat_generator.schemes import ChatPayload
 
 
 class OpenAIChatPayload(ChatPayload):
+    streaming: bool
     max_tokens: int = SETTINGS.OPEN_AI.DEFAULT_MAX_TOKENS
     temperature: float = SETTINGS.OPEN_AI.DEFAULT_TEMPERATURE
     top_p: float = SETTINGS.OPEN_AI.DEFAULT_TOP_P
