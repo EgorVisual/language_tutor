@@ -1,6 +1,26 @@
 version: "3.9"
 
 services:
+  nginx:
+    image: nginx:stable-alpine
+    command: [ nginx-debug, '-g', 'daemon off;' ]
+    ports:
+      - ${NGINX_EXTERNAL_PORT}:${NGINX_PORT}
+    networks:
+      - dev
+    volumes:
+      - ../nginx/nginx.conf:/etc/nginx/templates/nginx.conf.template
+    environment:
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
+      APP_HOST: ${NGINX_APP_HOST}
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+
   app:
     container_name: app
     build:
@@ -9,6 +29,8 @@ services:
     entrypoint: [ "sh", "-c", "chmod +x /app/startup.sh && /app/startup.sh" ]
     ports:
       - ${BACKEND_EXTERNAL_PORT}:${BACKEND_PORT}
+    networks:
+      - dev
     volumes:
       - ../../app:/app/app
     environment:
@@ -30,3 +52,8 @@ services:
       OPENAI_DEFAULT_TOP_P: ${BACKEND_OPENAI_DEFAULT_TOP_P}
       OPENAI_DEFAULT_FREQUENCY_PENALTY: ${BACKEND_OPENAI_DEFAULT_FREQUENCY_PENALTY}
       OPENAI_DEFAULT_PRESENCE_PENALTY: ${BACKEND_OPENAI_DEFAULT_PRESENCE_PENALTY}
+
+networks:
+  dev:
+    name: dev
+    external: true
