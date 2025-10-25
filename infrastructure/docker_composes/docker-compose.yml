@@ -56,4 +56,3 @@ services:
 networks:
   dev:
     name: dev
-    external: true
