@@ -1,5 +1,5 @@
 FROM python:3.12-bookworm AS base
-RUN apt update && apt install -y libpq-dev gcc
+RUN apt update && apt install -y libpq-dev gcc ffmpeg
 RUN pip install -U pip poetry==2.1.4
 RUN poetry config virtualenvs.create false
 WORKDIR /app
