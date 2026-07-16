@@ -1,10 +1,11 @@
 from http import HTTPStatus
 from typing import Type
-from fastapi import Depends, APIRouter, UploadFile, File, Form
+
+from fastapi import File, Form, Depends, APIRouter, UploadFile
 from pydantic import BaseModel
+from core.dependecies.transcriber import get_transcriber
 from ai_language_tutor.transcriber import Transcriber
 
-from core.dependecies.transcriber import get_transcriber
 
 router = APIRouter(prefix="/transcriber")
 

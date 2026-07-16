@@ -1,5 +1,5 @@
-from ai_language_tutor.transcriber import Transcriber, OpenAITranscriber
+from ai_language_tutor.transcriber import Transcriber, GroqTranscriber
 
 
 def get_transcriber() -> Transcriber:
-    return OpenAITranscriber()
+    return GroqTranscriber()

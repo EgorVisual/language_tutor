@@ -1,17 +1,21 @@
 from http import HTTPStatus
+from typing import Any, Union
 from http.client import HTTPException
-from typing import Union, Generator, Any
+from collections.abc import Generator
+
 from fastapi import Depends, APIRouter
 from ai_language_tutor import AILanguageTutor
-from api.v1.scheme import TutorChatRequestPayload
+from fastapi.responses import StreamingResponse
 from core.dependecies.ai_language_tutor import get_ai_language_tutor
 from ai_language_tutor.chat_generator.schemes import ChatPayload
-from fastapi.responses import StreamingResponse
+
+from api.v1.scheme import TutorChatRequestPayload
+
 
 router = APIRouter(prefix="/language_tutor")
 
 
-def stream_openai(chat_completion) -> Generator[str | Any, Any, None]:  # type:ignore
+def stream_chat(chat_completion) -> Generator[str | Any, Any, None]:  # type:ignore
     for chunk in chat_completion:
         if chunk.choices[0].delta.content is not None:
             yield chunk.choices[0].delta.content
@@ -37,6 +41,6 @@ async def get_tutor_chat_by_text(
         raise HTTPException("Возникла ошибка при обращении к модели, повторите ваш запрос позже")
 
     if request.streaming:
-        return StreamingResponse(stream_openai(answer), media_type="text/event-stream")
+        return StreamingResponse(stream_chat(answer), media_type="text/event-stream")
 
     return answer.choices[0].message.content

@@ -8,6 +8,6 @@ class ChatMessage(BaseModel):
 
 
 class ChatPayload(BaseModel):
-    model_name: str = SETTINGS.OPEN_AI.DEFAULT_MODEL
+    model_name: str = SETTINGS.OPENROUTER.DEFAULT_MODEL
     streaming: bool = False
     messages: list[ChatMessage] = Field(default_factory=list)

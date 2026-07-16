@@ -16,14 +16,22 @@ class DBSettings(BaseSettings):
     PORT: int = Field(5432, env="DB_PORT")
 
 
-class OpenAISettings(BaseSettings):
-    API_KEY: str = Field("", env="OPENAI_API_KEY")
-    DEFAULT_MODEL: str = Field("", env="OPENAI_DEFAULT_MODEL")
-    DEFAULT_MAX_TOKENS: int = Field(1000, env="OPENAI_DEFAULT_MAX_TOKENS")
-    DEFAULT_TEMPERATURE: float = Field(0.0, env="OPENAI_DEFAULT_TEMPERATURE")
-    DEFAULT_TOP_P: float = Field(0.0, env="OPENAI_DEFAULT_TOP_P")
-    DEFAULT_FREQUENCY_PENALTY: float = Field(0.0, env="OPENAI_DEFAULT_FREQUENCY_PENALTY")
-    DEFAULT_PRESENCE_PENALTY: float = Field(0.0, env="OPENAI_DEFAULT_PRESENCE_PENALTY")
+class OpenRouterSettings(BaseSettings):
+    API_KEY: str = Field("", env="OPENROUTER_API_KEY")
+    BASE_URL: str = Field("https://openrouter.ai/api/v1", env="OPENROUTER_BASE_URL")
+    DEFAULT_MODEL: str = Field("", env="OPENROUTER_DEFAULT_MODEL")
+    DEFAULT_MAX_TOKENS: int = Field(1000, env="OPENROUTER_DEFAULT_MAX_TOKENS")
+    DEFAULT_TEMPERATURE: float = Field(0.0, env="OPENROUTER_DEFAULT_TEMPERATURE")
+    DEFAULT_TOP_P: float = Field(0.0, env="OPENROUTER_DEFAULT_TOP_P")
+    DEFAULT_FREQUENCY_PENALTY: float = Field(0.0, env="OPENROUTER_DEFAULT_FREQUENCY_PENALTY")
+    DEFAULT_PRESENCE_PENALTY: float = Field(0.0, env="OPENROUTER_DEFAULT_PRESENCE_PENALTY")
+
+
+class GroqSettings(BaseSettings):
+    API_KEY: str = Field("", env="GROQ_API_KEY")
+    BASE_URL: str = Field("https://api.groq.com/openai/v1", env="GROQ_BASE_URL")
+    DEFAULT_MODEL: str = Field("whisper-large-v3-turbo", env="GROQ_DEFAULT_MODEL")
+    LANGUAGE: str = Field("en", env="GROQ_LANGUAGE")
 
 
 class Settings(BaseSettings):
@@ -34,7 +42,8 @@ class Settings(BaseSettings):
     HOSTNAME: str
 
     DB: DBSettings = Field(default_factory=DBSettings)
-    OPEN_AI: OpenAISettings = Field(default_factory=OpenAISettings)
+    OPENROUTER: OpenRouterSettings = Field(default_factory=OpenRouterSettings)
+    GROQ: GroqSettings = Field(default_factory=GroqSettings)
 
     ROOT_DIR: Path = Path(__file__).parent.parent
 

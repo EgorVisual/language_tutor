@@ -1,8 +1,8 @@
 from .transcriber import Transcriber
-from .openai_transcriber import OpenAITranscriber
+from .groq_transcriber import GroqTranscriber
 
 
 __all__ = [
     "Transcriber",
-    "OpenAITranscriber",
+    "GroqTranscriber",
 ]
