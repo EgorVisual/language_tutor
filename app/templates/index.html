@@ -487,11 +487,14 @@
                     setLoading(true);
                     userInput.value = "Transcribing audio...";
 
-                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    var mimeType = mediaRecorder.mimeType || 'audio/webm';
+                    var ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+
+                    const audioBlob = new Blob(audioChunks, { type: mimeType });
                     audioChunks = [];
 
                     const formData = new FormData();
-                    formData.append('audio_file', audioBlob, 'record.webm');
+                    formData.append('audio_file', audioBlob, 'record.' + ext);
 
                     fetch("/api/v1/transcriber/", {
                         method: "POST",

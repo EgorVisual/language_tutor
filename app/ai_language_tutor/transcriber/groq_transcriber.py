@@ -9,7 +9,7 @@ from ai_language_tutor.transcriber import Transcriber
 class GroqTranscriber(Transcriber):
     def transcribe(self, audio: bytes) -> str:
         audio_buffer = io.BytesIO(audio)
-        segmented_audio = AudioSegment.from_file(audio_buffer, format="webm")
+        segmented_audio = AudioSegment.from_file(audio_buffer)
 
         wav_buffer = io.BytesIO()
         segmented_audio.export(wav_buffer, format="wav")
