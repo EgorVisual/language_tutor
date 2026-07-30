@@ -1,6 +1,8 @@
-from .storage import ConversationStorage
+from .service import ConversationService
+from .repository import ConversationRepository
 
 
 __all__ = [
-    "ConversationStorage",
+    "ConversationRepository",
+    "ConversationService",
 ]
