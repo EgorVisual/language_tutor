@@ -23,6 +23,9 @@
             --assistant-bubble: #ffffff;
             --assistant-text: #1f2937;
             --assistant-border: #e5e7eb;
+            --sidebar-bg: #f9fafb;
+            --sidebar-hover: #f3f4f6;
+            --sidebar-active: #ede9fe;
             --text-primary: #111827;
             --text-secondary: #6b7280;
             --text-muted: #9ca3af;
@@ -32,6 +35,7 @@
             --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
             --radius: 12px;
             --radius-full: 9999px;
+            --sidebar-width: 260px;
         }
 
         html, body {
@@ -47,31 +51,122 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        .app {
+        .app-layout {
             display: flex;
-            flex-direction: column;
             height: 100dvh;
             width: 100%;
-            max-width: 100%;
-            margin: 0 auto;
-            background: var(--surface);
-            box-shadow: var(--shadow-lg);
         }
 
-        @media (min-width: 769px) {
-            body {
-                padding: 20px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                background: #e5e7eb;
-            }
-            .app {
-                height: calc(100vh - 40px);
-                max-height: 900px;
-                max-width: 960px;
-                border-radius: var(--radius);
-            }
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--assistant-border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 12px;
+            border-bottom: 1px solid var(--assistant-border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .new-chat-btn {
+            flex: 1;
+            padding: 8px 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .new-chat-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .sidebar-close {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 4px 8px;
+            color: var(--text-secondary);
+            display: none;
+        }
+
+        .conversation-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .conv-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: background 0.15s;
+            gap: 8px;
+        }
+
+        .conv-item:hover {
+            background: var(--sidebar-hover);
+        }
+
+        .conv-item.active {
+            background: var(--sidebar-active);
+        }
+
+        .conv-title {
+            flex: 1;
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-primary);
+        }
+
+        .conv-delete {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 2px 4px;
+            color: var(--text-muted);
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.15s, color 0.15s;
+            border-radius: 4px;
+            line-height: 1;
+        }
+
+        .conv-item:hover .conv-delete {
+            opacity: 1;
+        }
+
+        .conv-delete:hover {
+            color: var(--danger);
+            background: #fef2f2;
+        }
+
+        .app {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--surface);
+            min-width: 0;
         }
 
         header {
@@ -88,6 +183,16 @@
             display: flex;
             align-items: center;
             gap: 10px;
+        }
+
+        .menu-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+            color: var(--text-secondary);
+            display: none;
         }
 
         .avatar {
@@ -115,22 +220,33 @@
             color: var(--text-secondary);
         }
 
-        #reset-button {
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .auto-speak-toggle {
             background: none;
             border: none;
-            color: var(--text-secondary);
             cursor: pointer;
             padding: 8px;
             border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: background 0.2s;
-            font-size: 13px;
+            transition: all 0.2s;
+            font-size: 15px;
+            color: var(--text-muted);
+            -webkit-tap-highlight-color: transparent;
         }
 
-        #reset-button:hover {
+        .auto-speak-toggle:hover {
             background: var(--bg);
+        }
+
+        .auto-speak-toggle.on {
+            color: var(--primary);
         }
 
         .message-container {
@@ -176,6 +292,49 @@
             color: var(--assistant-text);
             border: 1px solid var(--assistant-border);
             border-bottom-left-radius: 4px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .assistant-message .msg-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .speak-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px 2px;
+            border-radius: 6px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+            margin-top: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+            font-size: 16px;
+            width: 28px;
+            height: 28px;
+        }
+
+        .speak-btn:hover {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .speak-btn.speaking {
+            color: var(--primary);
+            background: var(--primary-light);
+            animation: speak-pulse 0.8s infinite;
+        }
+
+        @keyframes speak-pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(91, 33, 182, 0.2); }
+            50% { box-shadow: 0 0 0 6px rgba(91, 33, 182, 0); }
         }
 
         .typing-indicator {
@@ -335,16 +494,45 @@
             animation: message-in 0.25s ease-out;
         }
 
-        @media (max-width: 380px) {
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            z-index: 99;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: -100%;
+                top: 0;
+                bottom: 0;
+                z-index: 100;
+                transition: left 0.25s ease;
+                width: 280px;
+                box-shadow: var(--shadow-lg);
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            .sidebar-overlay.open {
+                display: block;
+            }
+
+            .sidebar-close {
+                display: block;
+            }
+
+            .menu-btn {
+                display: block;
+            }
+
             .message {
                 max-width: 92%;
                 font-size: 14px;
-                padding: 8px 12px;
-            }
-            header {
-                padding: 10px 12px;
-            }
-            .input-area {
                 padding: 8px 12px;
             }
         }
@@ -352,6 +540,10 @@
         @media (min-width: 769px) {
             .message {
                 max-width: 70%;
+            }
+
+            .sidebar {
+                display: flex !important;
             }
         }
 
@@ -376,27 +568,41 @@
     </style>
 </head>
 <body>
-    <div class="app">
-        <header>
-            <div class="header-left">
-                <div class="avatar">T</div>
-                <div class="header-info">
-                    <h1>Language Tutor</h1>
-                    <span>AI-powered English teacher</span>
-                </div>
+    <div class="app-layout">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="new-chat-btn" id="new-chat-btn">+ New conversation</button>
+                <button class="sidebar-close" id="sidebar-close">✕</button>
             </div>
-            <button id="reset-button" title="New conversation">New</button>
-        </header>
+            <div class="conversation-list" id="conversation-list"></div>
+        </aside>
 
-        <div class="message-container" id="message-container">
-            <ul class="messages" id="chat-messages"></ul>
-        </div>
+        <div class="app">
+            <header>
+                <div class="header-left">
+                    <button class="menu-btn" id="menu-btn">☰</button>
+                    <div class="avatar">T</div>
+                    <div class="header-info">
+                        <h1>Language Tutor</h1>
+                        <span>AI-powered English teacher</span>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="auto-speak-toggle" id="auto-speak-toggle" title="Auto-play responses">♫</button>
+                </div>
+            </header>
 
-        <div class="input-area">
-            <button class="btn" id="record-button" title="Hold to record"></button>
-            <div class="input-wrapper">
-                <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off">
-                <button class="btn" id="send-button" title="Send">→</button>
+            <div class="message-container" id="message-container">
+                <ul class="messages" id="chat-messages"></ul>
+            </div>
+
+            <div class="input-area">
+                <button class="btn" id="record-button" title="Hold to record"></button>
+                <div class="input-wrapper">
+                    <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off">
+                    <button class="btn" id="send-button" title="Send">→</button>
+                </div>
             </div>
         </div>
     </div>
@@ -408,10 +614,28 @@
 
         const recordButton = document.getElementById('record-button');
         const sendButton = document.getElementById('send-button');
-        const resetButton = document.getElementById('reset-button');
         const userInput = document.getElementById('user-input');
         const chatMessages = document.getElementById('chat-messages');
         const messageContainer = document.getElementById('message-container');
+        const autoSpeakToggle = document.getElementById('auto-speak-toggle');
+        const conversationList = document.getElementById('conversation-list');
+        const newChatBtn = document.getElementById('new-chat-btn');
+        const menuBtn = document.getElementById('menu-btn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        const sidebarClose = document.getElementById('sidebar-close');
+
+        var autoSpeakEnabled = localStorage.getItem('autoSpeak') === 'true';
+        if (autoSpeakEnabled) autoSpeakToggle.classList.add('on');
+
+        var currentConversationId = null;
+        var allConversations = [];
+
+        autoSpeakToggle.addEventListener('click', function() {
+            autoSpeakEnabled = !autoSpeakEnabled;
+            autoSpeakToggle.classList.toggle('on', autoSpeakEnabled);
+            localStorage.setItem('autoSpeak', autoSpeakEnabled);
+        });
 
         function scrollToBottom(smooth) {
             if (messageContainer.scrollHeight - messageContainer.scrollTop < messageContainer.offsetHeight * 2) {
@@ -423,7 +647,7 @@
         }
 
         function setLoading(loading) {
-            const controls = [userInput, sendButton, resetButton];
+            const controls = [userInput, sendButton, newChatBtn];
             controls.forEach(el => el.disabled = loading);
             if (!loading) userInput.focus();
         }
@@ -431,10 +655,57 @@
         function addMessage(text, isUser) {
             const el = document.createElement('li');
             el.className = 'message ' + (isUser ? 'user-message' : 'assistant-message');
-            el.textContent = text;
+
+            if (!isUser) {
+                const textSpan = document.createElement('span');
+                textSpan.className = 'msg-text';
+                textSpan.textContent = text;
+                el.appendChild(textSpan);
+
+                const btn = document.createElement('button');
+                btn.className = 'speak-btn';
+                btn.textContent = '♪';
+                btn.title = 'Read aloud';
+                btn.addEventListener('click', function() { toggleSpeech(text, btn); });
+                el.appendChild(btn);
+            } else {
+                el.textContent = text;
+            }
+
             chatMessages.appendChild(el);
             scrollToBottom(true);
             return el;
+        }
+
+        let currentSpeech = null;
+
+        function toggleSpeech(text, btn) {
+            if (currentSpeech && !currentSpeech.ended) {
+                window.speechSynthesis.cancel();
+                document.querySelectorAll('.speak-btn.speaking').forEach(b => b.classList.remove('speaking'));
+                currentSpeech = null;
+                return;
+            }
+
+            var utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+
+            var voices = window.speechSynthesis.getVoices();
+            var englishVoice = voices.find(function(v) {
+                return v.lang.startsWith('en') && v.name.includes('Female');
+            }) || voices.find(function(v) {
+                return v.lang.startsWith('en');
+            });
+            if (englishVoice) utterance.voice = englishVoice;
+
+            utterance.onstart = function() { btn.classList.add('speaking'); };
+            utterance.onend = function() { btn.classList.remove('speaking'); currentSpeech = null; };
+            utterance.onerror = function() { btn.classList.remove('speaking'); currentSpeech = null; };
+
+            currentSpeech = utterance;
+            window.speechSynthesis.speak(utterance);
         }
 
         function addError(text) {
@@ -459,13 +730,142 @@
             if (el) el.remove();
         }
 
-        resetButton.addEventListener('click', function() {
-            userInput.value = '';
+        function getMessagesFromDOM() {
+            var result = [];
+            chatMessages.childNodes.forEach(function (node) {
+                if (!node.classList || !node.classList.contains('message')) return;
+                var text;
+                if (node.classList.contains('assistant-message')) {
+                    var span = node.querySelector('.msg-text');
+                    if (!span) return;
+                    text = span.textContent.trim();
+                } else {
+                    text = node.textContent.trim();
+                }
+                if (!text) return;
+                result.push({
+                    role: node.classList.contains('user-message') ? 'user' : 'assistant',
+                    content: text
+                });
+            });
+            return result;
+        }
+
+        function loadConversations() {
+            fetch("/api/v1/conversations/")
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    allConversations = data;
+                    renderConversationList();
+                    if (allConversations.length > 0 && !currentConversationId) {
+                        loadConversation(allConversations[0].id);
+                    }
+                })
+                .catch(function(err) {
+                    console.error('Failed to load conversations:', err);
+                });
+        }
+
+        function renderConversationList() {
+            conversationList.innerHTML = '';
+            allConversations.forEach(function(conv) {
+                var item = document.createElement('div');
+                item.className = 'conv-item' + (conv.id === currentConversationId ? ' active' : '');
+                item.dataset.id = conv.id;
+
+                var title = document.createElement('span');
+                title.className = 'conv-title';
+                title.textContent = conv.title || 'Empty conversation';
+                item.appendChild(title);
+
+                var delBtn = document.createElement('button');
+                delBtn.className = 'conv-delete';
+                delBtn.textContent = '✕';
+                delBtn.title = 'Delete conversation';
+                delBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    deleteConversation(conv.id);
+                });
+                item.appendChild(delBtn);
+
+                item.addEventListener('click', function() {
+                    loadConversation(conv.id);
+                    closeSidebar();
+                });
+
+                conversationList.appendChild(item);
+            });
+        }
+
+        function loadConversation(convId) {
+            currentConversationId = convId;
             while (chatMessages.firstChild) {
                 chatMessages.removeChild(chatMessages.lastChild);
             }
-            userInput.focus();
-        });
+            fetch("/api/v1/conversations/" + convId)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    data.messages.forEach(function(msg) {
+                        addMessage(msg.content, msg.role === 'user');
+                    });
+                    renderConversationList();
+                    scrollToBottom(false);
+                })
+                .catch(function(err) {
+                    console.error('Failed to load conversation:', err);
+                    addError('Failed to load conversation history.');
+                });
+        }
+
+        function newConversation() {
+            fetch("/api/v1/conversations/", { method: "POST" })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    currentConversationId = data.id;
+                    while (chatMessages.firstChild) {
+                        chatMessages.removeChild(chatMessages.lastChild);
+                    }
+                    loadConversations();
+                    userInput.focus();
+                    closeSidebar();
+                })
+                .catch(function(err) {
+                    console.error('Failed to create conversation:', err);
+                });
+        }
+
+        function deleteConversation(convId) {
+            fetch("/api/v1/conversations/" + convId, { method: "DELETE" })
+                .then(function(r) { return r.json(); })
+                .then(function() {
+                    if (currentConversationId === convId) {
+                        currentConversationId = null;
+                        while (chatMessages.firstChild) {
+                            chatMessages.removeChild(chatMessages.lastChild);
+                        }
+                    }
+                    loadConversations();
+                })
+                .catch(function(err) {
+                    console.error('Failed to delete conversation:', err);
+                });
+        }
+
+        newChatBtn.addEventListener('click', newConversation);
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('open');
+            sidebarOverlay.classList.toggle('open');
+        }
+
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            sidebarOverlay.classList.remove('open');
+        }
+
+        menuBtn.addEventListener('click', toggleSidebar);
+        sidebarClose.addEventListener('click', closeSidebar);
+        sidebarOverlay.addEventListener('click', closeSidebar);
 
         async function startRecording() {
             if (mediaRecorder && mediaRecorder.state === 'recording') return;
@@ -552,19 +952,7 @@
             setLoading(true);
             userInput.value = "Waiting for response...";
 
-            var messages = [];
-            chatMessages.childNodes.forEach(function (node) {
-                var text = node.textContent.trim();
-                if (!text) return;
-                if (node.classList.contains('error-message')) return;
-                if (node.classList.contains('typing-indicator')) return;
-                if (node.classList.contains('message')) {
-                    messages.push({
-                        role: node.classList.contains('user-message') ? 'user' : 'assistant',
-                        content: text
-                    });
-                }
-            });
+            var messages = getMessagesFromDOM();
 
             addTyping();
 
@@ -574,7 +962,8 @@
                 body: JSON.stringify({
                     "model": "openrouter/free",
                     "streaming": false,
-                    "messages": messages
+                    "messages": messages,
+                    "conversation_id": currentConversationId
                 })
             })
             .then(response => {
@@ -583,7 +972,12 @@
             })
             .then(data => {
                 removeTyping();
-                addMessage(data, false);
+                var msgEl = addMessage(data, false);
+                if (autoSpeakEnabled) {
+                    var btn = msgEl.querySelector('.speak-btn');
+                    if (btn) toggleSpeech(data, btn);
+                }
+                loadConversations();
             })
             .catch(error => {
                 removeTyping();
@@ -606,6 +1000,8 @@
         });
 
         userInput.focus();
+
+        loadConversations();
     </script>
 </body>
 </html>

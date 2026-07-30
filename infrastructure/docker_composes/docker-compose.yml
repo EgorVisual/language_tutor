@@ -45,7 +45,7 @@ services:
       DB_SCHEMA: ${BACKEND_DB_SCHEMA}
       DB_USER: ${BACKEND_DB_USER}
       DB_PASSWORD: ${BACKEND_DB_PASSWORD}
-      DB_HOSTNAME: ${BACKEND_DB_HOSTNAME}
+      DB_HOSTNAME: db
       DB_PORT: ${BACKEND_DB_PORT}
       OPENROUTER_API_KEY: ${BACKEND_OPENROUTER_API_KEY}
       OPENROUTER_BASE_URL: ${BACKEND_OPENROUTER_BASE_URL}
@@ -59,7 +59,39 @@ services:
       GROQ_BASE_URL: ${BACKEND_GROQ_BASE_URL}
       GROQ_DEFAULT_MODEL: ${BACKEND_GROQ_DEFAULT_MODEL}
       GROQ_LANGUAGE: ${BACKEND_GROQ_LANGUAGE}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    container_name: db
+    networks:
+      - dev
+    environment:
+      POSTGRES_DB: ${BACKEND_DB_NAME}
+      POSTGRES_USER: ${BACKEND_DB_USER}
+      POSTGRES_PASSWORD: ${BACKEND_DB_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${BACKEND_DB_USER} -d ${BACKEND_DB_NAME}"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
 
 networks:
   dev:
     name: dev
+
+volumes:
+  postgres_data:

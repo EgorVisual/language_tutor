@@ -3,6 +3,6 @@ from .groq_transcriber import GroqTranscriber
 
 
 __all__ = [
-    "Transcriber",
     "GroqTranscriber",
+    "Transcriber",
 ]

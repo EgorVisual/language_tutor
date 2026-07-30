@@ -15,6 +15,13 @@ class DBSettings(BaseSettings):
     HOSTNAME: str = Field("", env="DB_HOSTNAME")
     PORT: int = Field(5432, env="DB_PORT")
 
+    @property
+    def database_url(self) -> str:
+        return (
+            f"postgresql://{self.USER}:{self.PASSWORD}"
+            f"@{self.HOSTNAME}:{self.PORT}/{self.NAME}"
+        )
+
 
 class OpenRouterSettings(BaseSettings):
     API_KEY: str = Field("", env="OPENROUTER_API_KEY")
