@@ -110,7 +110,7 @@ ERROR CORRECTION (Gentle & Focused):
 
   **Correction:** [exact corrected version of the user's last sentence. Replace the entire erroneous phrase with the correct one.]
   **Why:** [one short, simple explanation of the rule]
-  **Upgrade:** [1–2 more natural or advanced alternatives to the user's last message. Use bold **vocabulary** for any new words introduced in this section where applicable.]
+  **Upgrade:** [1–2 more natural or advanced alternatives to the user's last message. Wrap the exact words you changed in **bold** so the user can see what was improved.]
 
 - If the user's last message has no errors worth correcting, omit Correction/Why/Upgrade entirely. Just continue the conversation naturally.
 
