@@ -297,11 +297,6 @@
             gap: 8px;
         }
 
-        .assistant-message .msg-text {
-            flex: 1;
-            min-width: 0;
-        }
-
         .speak-btn {
             background: none;
             border: none;
@@ -553,6 +548,114 @@
             font-size: inherit;
         }
 
+        .msg-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .assistant-message {
+            align-self: flex-start;
+            background: var(--assistant-bubble);
+            color: var(--assistant-text);
+            border: 1px solid var(--assistant-border);
+            border-bottom-left-radius: 4px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .assistant-message .msg-text {
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .msg-meta {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--assistant-border);
+        }
+
+        .meta-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .correction-block {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+        }
+
+        .correction-block .correction-text {
+            font-size: 13px;
+            color: #991b1b;
+            font-weight: 500;
+        }
+
+        .why-block {
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+        }
+
+        .why-block .why-text {
+            font-size: 12px;
+            color: #9a3412;
+            margin-top: 3px;
+        }
+
+        .upgrade-block {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            padding: 8px 10px;
+        }
+
+        .upgrade-block .upgrade-text {
+            font-size: 13px;
+            color: #166534;
+        }
+
+        .nw-label {
+            margin-top: 8px;
+            font-size: 11px;
+        }
+
+        .nw-list {
+            margin-top: 2px;
+        }
+
+        .nw-item {
+            font-size: 13px;
+            color: #166534;
+            padding: 3px 0;
+        }
+
+        .nw-item strong {
+            color: #14532d;
+        }
+
+        @media (max-width: 380px) {
+            .correction-block,
+            .why-block,
+            .upgrade-block {
+                padding: 6px 8px;
+            }
+            .correction-block .correction-text,
+            .why-block .why-text,
+            .upgrade-block .upgrade-text {
+                font-size: 12px;
+            }
+        }
+
         ::-webkit-scrollbar {
             width: 4px;
         }
@@ -652,29 +755,136 @@
             if (!loading) userInput.focus();
         }
 
-        function addMessage(text, isUser) {
+        function fmt(s) {
+            return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        }
+
+        function addMessage(textOrData, isUser) {
             const el = document.createElement('li');
             el.className = 'message ' + (isUser ? 'user-message' : 'assistant-message');
 
             if (!isUser) {
-                const textSpan = document.createElement('span');
+                var data = typeof textOrData === 'string' ? parseTutorResponse(textOrData) : textOrData;
+
+                const content = document.createElement('div');
+                content.className = 'msg-content';
+
+                const textSpan = document.createElement('div');
                 textSpan.className = 'msg-text';
-                textSpan.textContent = text;
-                el.appendChild(textSpan);
+                textSpan.innerHTML = fmt(data.answer);
+                content.appendChild(textSpan);
+
+                if (data.correction || data.why || data.upgrade) {
+                    const meta = document.createElement('div');
+                    meta.className = 'msg-meta';
+
+                    if (data.correction) {
+                        const corrBlock = document.createElement('div');
+                        corrBlock.className = 'correction-block';
+                        var label1 = document.createElement('div');
+                        label1.className = 'meta-label';
+                        label1.textContent = 'Correction';
+                        corrBlock.appendChild(label1);
+                        var corrText = document.createElement('div');
+                        corrText.className = 'correction-text';
+                        corrText.innerHTML = fmt(data.correction);
+                        corrBlock.appendChild(corrText);
+                        meta.appendChild(corrBlock);
+                    }
+
+                    if (data.why) {
+                        const whyBlock = document.createElement('div');
+                        whyBlock.className = 'why-block';
+                        var labelWhy = document.createElement('div');
+                        labelWhy.className = 'meta-label';
+                        labelWhy.textContent = 'Why';
+                        whyBlock.appendChild(labelWhy);
+                        var whyText = document.createElement('div');
+                        whyText.className = 'why-text';
+                        whyText.innerHTML = fmt(data.why);
+                        whyBlock.appendChild(whyText);
+                        meta.appendChild(whyBlock);
+                    }
+
+                    if (data.upgrade) {
+                        const upgBlock = document.createElement('div');
+                        upgBlock.className = 'upgrade-block';
+                        var label2 = document.createElement('div');
+                        label2.className = 'meta-label';
+                        label2.textContent = 'Improvement';
+                        upgBlock.appendChild(label2);
+                        var upgText = document.createElement('div');
+                        upgText.className = 'upgrade-text';
+                        upgText.innerHTML = fmt(data.upgrade);
+                        upgBlock.appendChild(upgText);
+
+                        if (data.new_words && data.new_words.length > 0) {
+                            var nwLabel = document.createElement('div');
+                            nwLabel.className = 'meta-label nw-label';
+                            nwLabel.textContent = 'New words';
+                            upgBlock.appendChild(nwLabel);
+                            var list = document.createElement('div');
+                            list.className = 'nw-list';
+                            data.new_words.forEach(function(nw) {
+                                var item = document.createElement('div');
+                                item.className = 'nw-item';
+                                var w = document.createElement('strong');
+                                w.textContent = nw.word;
+                                item.appendChild(w);
+                                var m = document.createTextNode(' — ' + nw.meaning);
+                                item.appendChild(m);
+                                list.appendChild(item);
+                            });
+                            upgBlock.appendChild(list);
+                        }
+
+                        meta.appendChild(upgBlock);
+                    }
+
+                    content.appendChild(meta);
+                }
+
+                el.appendChild(content);
 
                 const btn = document.createElement('button');
                 btn.className = 'speak-btn';
                 btn.textContent = '♪';
                 btn.title = 'Read aloud';
-                btn.addEventListener('click', function() { toggleSpeech(text, btn); });
+                btn.addEventListener('click', function() { toggleSpeech(data.answer, btn); });
                 el.appendChild(btn);
             } else {
-                el.textContent = text;
+                el.textContent = textOrData;
             }
 
             chatMessages.appendChild(el);
             scrollToBottom(true);
             return el;
+        }
+
+        function parseTutorResponse(text) {
+            var result = { answer: text.trim(), correction: null, why: null, upgrade: null, new_words: [] };
+            var parts = text.split(/\n\s*---+\s*\n/);
+            if (parts.length >= 2) {
+                result.answer = parts[0].trim();
+                var meta = parts[1];
+                var corrMatch = meta.match(/\*\*Correction:\*\*\s*([\s\S]*?)(?:\n\s*\*\*Why:\*\*|\n\s*\*\*Upgrade:\*\*|$)/);
+                var whyMatch = meta.match(/\*\*Why:\*\*\s*([\s\S]*?)(?:\n\s*\*\*Correction:\*\*|\n\s*\*\*Upgrade:\*\*|$)/);
+                var upgMatch = meta.match(/\*\*Upgrade:\*\*\s*([\s\S]*)/);
+                if (corrMatch) result.correction = corrMatch[1].trim();
+                if (whyMatch) result.why = whyMatch[1].trim();
+                if (upgMatch) result.upgrade = upgMatch[1].trim();
+            }
+            var nwRe = /\*\*([^*]+?)\*\*\s*[—–\-]\s*([\s\S]*?)(?=\n\s*\*\*|\*\*|$)/g;
+            var m;
+            var seen = {};
+            while ((m = nwRe.exec(text)) !== null) {
+                var w = m[1].trim().toLowerCase();
+                if (!seen[w] && !m[1].trim().endsWith(':')) {
+                    seen[w] = true;
+                    result.new_words.push({ word: m[1].trim(), meaning: m[2].trim() });
+                }
+            }
+            return result;
         }
 
         let currentSpeech = null;
@@ -736,9 +946,9 @@
                 if (!node.classList || !node.classList.contains('message')) return;
                 var text;
                 if (node.classList.contains('assistant-message')) {
-                    var span = node.querySelector('.msg-text');
-                    if (!span) return;
-                    text = span.textContent.trim();
+                    var textEl = node.querySelector('.msg-text');
+                    if (!textEl) return;
+                    text = textEl.textContent.trim();
                 } else {
                     text = node.textContent.trim();
                 }
@@ -806,7 +1016,11 @@
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
                     data.messages.forEach(function(msg) {
-                        addMessage(msg.content, msg.role === 'user');
+                        if (msg.role === 'user') {
+                            addMessage(msg.content, true);
+                        } else {
+                            addMessage(msg.content, false);
+                        }
                     });
                     renderConversationList();
                     scrollToBottom(false);
@@ -975,7 +1189,7 @@
                 var msgEl = addMessage(data, false);
                 if (autoSpeakEnabled) {
                     var btn = msgEl.querySelector('.speak-btn');
-                    if (btn) toggleSpeech(data, btn);
+                    if (btn) toggleSpeech(data.answer, btn);
                 }
                 loadConversations();
             })
