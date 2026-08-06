@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 
 from core.database import Base, engine
 from sqlalchemy.orm import Session
-
 from ai_language_tutor.conversations.models import Message, Conversation
 
 

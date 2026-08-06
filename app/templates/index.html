@@ -249,6 +249,52 @@
             color: var(--primary);
         }
 
+        .msg-content {
+            transition: filter 0.25s ease;
+        }
+
+        .message.blurred .msg-content {
+            filter: blur(8px);
+            user-select: none;
+            -webkit-user-select: none;
+            pointer-events: none;
+        }
+
+        .msg-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .blur-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px 2px;
+            border-radius: 6px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+            font-size: 16px;
+            width: 28px;
+            height: 28px;
+        }
+
+        .blur-btn:hover {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .blur-btn.active {
+            color: var(--primary);
+        }
+
         .message-container {
             flex: 1;
             overflow-y: auto;
@@ -692,6 +738,7 @@
                     </div>
                 </div>
                 <div class="header-actions">
+                    <button class="auto-speak-toggle" id="blur-toggle" title="Blur tutor messages">◐</button>
                     <button class="auto-speak-toggle" id="auto-speak-toggle" title="Auto-play responses">♫</button>
                 </div>
             </header>
@@ -721,6 +768,7 @@
         const chatMessages = document.getElementById('chat-messages');
         const messageContainer = document.getElementById('message-container');
         const autoSpeakToggle = document.getElementById('auto-speak-toggle');
+        const blurToggle = document.getElementById('blur-toggle');
         const conversationList = document.getElementById('conversation-list');
         const newChatBtn = document.getElementById('new-chat-btn');
         const menuBtn = document.getElementById('menu-btn');
@@ -731,6 +779,9 @@
         var autoSpeakEnabled = localStorage.getItem('autoSpeak') === 'true';
         if (autoSpeakEnabled) autoSpeakToggle.classList.add('on');
 
+        var blurEnabled = localStorage.getItem('blurMode') === 'true';
+        if (blurEnabled) blurToggle.classList.add('on');
+
         var currentConversationId = null;
         var allConversations = [];
 
@@ -738,6 +789,12 @@
             autoSpeakEnabled = !autoSpeakEnabled;
             autoSpeakToggle.classList.toggle('on', autoSpeakEnabled);
             localStorage.setItem('autoSpeak', autoSpeakEnabled);
+        });
+
+        blurToggle.addEventListener('click', function() {
+            blurEnabled = !blurEnabled;
+            blurToggle.classList.toggle('on', blurEnabled);
+            localStorage.setItem('blurMode', blurEnabled);
         });
 
         function scrollToBottom(smooth) {
@@ -846,12 +903,34 @@
 
                 el.appendChild(content);
 
+                const actions = document.createElement('div');
+                actions.className = 'msg-actions';
+
+                const blurBtn = document.createElement('button');
+                blurBtn.className = 'blur-btn';
+                blurBtn.textContent = '👁';
+                blurBtn.title = 'Blur this message';
+                blurBtn.addEventListener('click', function() {
+                    const blurred = el.classList.toggle('blurred');
+                    blurBtn.classList.toggle('active', blurred);
+                    blurBtn.title = blurred ? 'Reveal this message' : 'Blur this message';
+                });
+                actions.appendChild(blurBtn);
+
                 const btn = document.createElement('button');
                 btn.className = 'speak-btn';
                 btn.textContent = '♪';
                 btn.title = 'Read aloud';
                 btn.addEventListener('click', function() { toggleSpeech(data.answer, btn); });
-                el.appendChild(btn);
+                actions.appendChild(btn);
+
+                el.appendChild(actions);
+
+                if (blurEnabled) {
+                    el.classList.add('blurred');
+                    blurBtn.classList.add('active');
+                    blurBtn.title = 'Reveal this message';
+                }
             } else {
                 el.textContent = textOrData;
             }

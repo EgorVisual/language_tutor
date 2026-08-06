@@ -1,8 +1,8 @@
-from .tutor_chat import TutorChatResponse, TutorChatRequestPayload, NewWord
+from .tutor_chat import NewWord, TutorChatResponse, TutorChatRequestPayload
 
 
 __all__ = [
+    "NewWord",
     "TutorChatRequestPayload",
     "TutorChatResponse",
-    "NewWord",
 ]
