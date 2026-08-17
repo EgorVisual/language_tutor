@@ -12,6 +12,10 @@
             padding: 0;
         }
 
+        [hidden] {
+            display: none !important;
+        }
+
         :root {
             --bg: #f0f2f5;
             --surface: #ffffff;
@@ -218,6 +222,24 @@
         .header-info span {
             font-size: 12px;
             color: var(--text-secondary);
+        }
+
+        .chat-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .chat-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 2px;
+            padding: 4px 16px;
+            border-bottom: 1px solid var(--assistant-border);
+            background: var(--surface);
+            flex-shrink: 0;
         }
 
         .header-actions {
@@ -702,6 +724,547 @@
             }
         }
 
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 16px;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 20px;
+            width: 100%;
+            max-width: 360px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal h3 {
+            margin: 0 0 14px;
+            font-size: 17px;
+            color: var(--text-primary);
+        }
+
+        .profile-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .profile-option {
+            border: 1px solid var(--assistant-border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .profile-option:hover,
+        .profile-option:active {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .profile-option .profile-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .profile-option .profile-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 3px;
+            line-height: 1.4;
+        }
+
+        .modal-cancel {
+            margin-top: 14px;
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            background: var(--bg);
+            color: var(--text-muted);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .modal-cancel:hover {
+            color: var(--text-primary);
+        }
+
+        .conv-profile {
+            display: block;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            padding: 0 16px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--assistant-border);
+            flex-shrink: 0;
+        }
+
+        .tab {
+            padding: 10px 14px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-muted);
+            border-bottom: 2px solid transparent;
+            transition: color 0.2s, border-color 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .cards-view {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+
+        .cards-stats {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .stat-chip {
+            background: var(--primary-light);
+            border-radius: var(--radius-full);
+            padding: 6px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .review-panel {
+            background: var(--bg);
+            border: 1px solid var(--assistant-border);
+            border-radius: 16px;
+            padding: 24px 16px;
+            text-align: center;
+        }
+
+        .review-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .card-front {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .card-back {
+            font-size: 16px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .reveal-btn {
+            padding: 10px 24px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .reveal-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .grade-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .grade-btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: var(--radius-full);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .grade-btn:active {
+            transform: scale(0.95);
+        }
+
+        .grade-btn:hover {
+            box-shadow: var(--shadow-sm);
+        }
+
+        .g-again {
+            background: #fef2f2;
+            color: var(--danger);
+        }
+
+        .g-hard {
+            background: #fff7ed;
+            color: #9a3412;
+        }
+
+        .g-good {
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .g-easy {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .review-empty {
+            color: var(--text-muted);
+            padding: 32px 0;
+            font-size: 14px;
+        }
+
+        .add-card-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: var(--surface);
+            border: 1px solid var(--assistant-border);
+            border-radius: 16px;
+            padding: 16px;
+        }
+
+        .add-card-form input,
+        .add-card-form textarea {
+            padding: 9px 12px;
+            border: 1px solid var(--assistant-border);
+            border-radius: var(--radius);
+            font-family: inherit;
+            font-size: 14px;
+            color: var(--text-primary);
+            resize: none;
+            outline: none;
+            background: var(--bg);
+        }
+
+        .add-card-form input:focus,
+        .add-card-form textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+
+        .cards-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .cards-list-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .card-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--surface);
+            border: 1px solid var(--assistant-border);
+            border-radius: var(--radius);
+            padding: 10px 12px;
+        }
+
+        .card-item .card-front-text {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-primary);
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: break-word;
+        }
+
+        .card-item .card-back-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            flex: 2;
+            min-width: 0;
+            overflow-wrap: break-word;
+        }
+
+        .card-item .conv-delete {
+            opacity: 1;
+        }
+
+        .card-item .card-action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 2px 5px;
+            color: var(--text-muted);
+            font-size: 14px;
+            border-radius: 4px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .card-item .card-action-btn:hover {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .card-item .card-action-btn.delete:hover {
+            color: var(--danger);
+            background: #fef2f2;
+        }
+
+        .card-edit-input {
+            padding: 6px 8px;
+            border: 1px solid var(--assistant-border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: var(--bg);
+            outline: none;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .card-edit-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+
+        textarea.card-edit-input {
+            resize: none;
+        }
+
+        .card-save-btn,
+        .card-cancel-btn {
+            border: none;
+            border-radius: var(--radius-full);
+            padding: 6px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .card-save-btn {
+            background: var(--primary);
+            color: white;
+        }
+
+        .card-save-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .card-cancel-btn {
+            background: var(--bg);
+            color: var(--text-secondary);
+        }
+
+        .card-cancel-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .card-item .card-edit-form {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            width: 100%;
+        }
+
+        .speak-front-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            color: var(--text-muted);
+            padding: 4px;
+            transition: color 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .speak-front-btn:hover {
+            color: var(--primary);
+        }
+
+        body.deck-active .sidebar {
+            display: none !important;
+        }
+
+        .deck-view {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+
+        .deck-chip-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .new-deck-btn {
+            flex-shrink: 0;
+            padding: 7px 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .new-deck-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .deck-chips {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .deck-chip {
+            flex-shrink: 0;
+            padding: 7px 14px;
+            background: var(--bg);
+            border: 1px solid var(--assistant-border);
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .deck-chip:hover {
+            border-color: var(--primary);
+        }
+
+        .deck-chip.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .deck-chip .due-badge {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 7px;
+            border-radius: var(--radius-full);
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .deck-chip.active .due-badge {
+            background: rgba(255, 255, 255, 0.25);
+            color: white;
+        }
+
+        .decks-module,
+        .cards-module {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .deck-detail {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .deck-detail-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .deck-title {
+            flex: 1;
+            min-width: 0;
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+            overflow-wrap: break-word;
+        }
+
+        .deck-detail-header .reveal-btn {
+            padding: 8px 18px;
+            font-size: 13px;
+        }
+
+        .review-deck-label {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .review-empty-actions {
+            margin-top: 16px;
+        }
+
         ::-webkit-scrollbar {
             width: 4px;
         }
@@ -737,23 +1300,96 @@
                         <span>AI-powered English teacher</span>
                     </div>
                 </div>
-                <div class="header-actions">
+            </header>
+
+            <nav class="tabs">
+                <button class="tab active" data-tab="chat">Chat</button>
+                <button class="tab" data-tab="deck">Decks</button>
+            </nav>
+
+            <div class="chat-view" id="chat-view">
+                <div class="chat-toolbar">
                     <button class="auto-speak-toggle" id="blur-toggle" title="Blur tutor messages">◐</button>
                     <button class="auto-speak-toggle" id="auto-speak-toggle" title="Auto-play responses">♫</button>
                 </div>
-            </header>
 
-            <div class="message-container" id="message-container">
-                <ul class="messages" id="chat-messages"></ul>
-            </div>
+                <div class="message-container" id="message-container">
+                    <ul class="messages" id="chat-messages"></ul>
+                </div>
 
-            <div class="input-area">
-                <button class="btn" id="record-button" title="Hold to record"></button>
-                <div class="input-wrapper">
-                    <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off">
-                    <button class="btn" id="send-button" title="Send">→</button>
+                <div class="input-area" id="input-area">
+                    <button class="btn" id="record-button" title="Hold to record"></button>
+                    <div class="input-wrapper">
+                        <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off">
+                        <button class="btn" id="send-button" title="Send">→</button>
+                    </div>
                 </div>
             </div>
+
+            <div class="deck-view" id="deck-view" hidden>
+                <div class="deck-chip-bar">
+                    <button class="new-deck-btn" id="new-deck-btn">+ New deck</button>
+                    <div class="deck-chips" id="deck-chips"></div>
+                </div>
+
+                <div class="decks-module" id="decks-module">
+                    <div class="deck-detail" id="deck-detail" hidden>
+                        <div class="deck-detail-header">
+                            <span class="deck-title" id="deck-title"></span>
+                            <button class="card-action-btn" id="deck-rename-btn" title="Rename deck">✎</button>
+                            <button class="card-action-btn delete" id="deck-delete-btn" title="Delete deck">✕</button>
+                            <button class="reveal-btn" id="deck-practice-btn">▶ Practice</button>
+                        </div>
+
+                        <form class="add-card-form" id="add-card-form">
+                            <input type="text" id="card-front-input" placeholder="Word / phrase (front)" autocomplete="off">
+                            <textarea id="card-back-input" rows="2" placeholder="Meaning / translation (back)"></textarea>
+                            <button class="new-chat-btn" type="submit">Add card</button>
+                        </form>
+
+                        <div class="cards-list-title">Cards in this deck</div>
+                        <div class="cards-list" id="cards-list"></div>
+                    </div>
+                    <div class="review-empty" id="decks-empty" hidden>
+                        No decks yet. Create your first deck to start building flashcards.
+                    </div>
+                </div>
+
+                <div class="cards-module" id="cards-module" hidden>
+                    <div class="review-panel">
+                        <div class="review-deck-label" id="review-deck-label"></div>
+
+                        <div class="review-card" id="review-card" hidden>
+                            <div class="card-front" id="card-front"></div>
+                            <button class="speak-front-btn" id="card-speak-btn" title="Read aloud">♪</button>
+                            <button class="reveal-btn" id="card-reveal">Show answer</button>
+                            <div class="card-back" id="card-back" hidden></div>
+                            <div class="grade-buttons" id="grade-buttons" hidden>
+                                <button class="grade-btn g-again" data-grade="again">Again</button>
+                                <button class="grade-btn g-hard" data-grade="hard">Hard</button>
+                                <button class="grade-btn g-good" data-grade="good">Good</button>
+                                <button class="grade-btn g-easy" data-grade="easy">Easy</button>
+                            </div>
+                            <button class="card-cancel-btn" id="review-exit-btn">Exit review</button>
+                        </div>
+
+                        <div class="review-empty" id="review-empty" hidden>
+                            No cards due in this deck.
+                            <div class="review-empty-actions">
+                                <button class="reveal-btn" id="review-back-btn">Back to Decks</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="profile-modal">
+        <div class="modal">
+            <h3>Choose tutor mode</h3>
+            <div class="profile-list" id="profile-list"></div>
+            <button class="modal-cancel" id="profile-cancel">Cancel</button>
         </div>
     </div>
 
@@ -769,6 +1405,9 @@
         const messageContainer = document.getElementById('message-container');
         const autoSpeakToggle = document.getElementById('auto-speak-toggle');
         const blurToggle = document.getElementById('blur-toggle');
+        const profileModal = document.getElementById('profile-modal');
+        const profileList = document.getElementById('profile-list');
+        const profileCancel = document.getElementById('profile-cancel');
         const conversationList = document.getElementById('conversation-list');
         const newChatBtn = document.getElementById('new-chat-btn');
         const menuBtn = document.getElementById('menu-btn');
@@ -784,17 +1423,34 @@
 
         var currentConversationId = null;
         var allConversations = [];
+        var profiles = [];
+
+        function updateConversationSettings() {
+            if (!currentConversationId) return;
+            fetch("/api/v1/conversations/" + currentConversationId, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    blur_enabled: blurEnabled,
+                    pronunciation_enabled: autoSpeakEnabled
+                })
+            }).catch(function(err) {
+                console.error('Failed to update settings:', err);
+            });
+        }
 
         autoSpeakToggle.addEventListener('click', function() {
             autoSpeakEnabled = !autoSpeakEnabled;
             autoSpeakToggle.classList.toggle('on', autoSpeakEnabled);
             localStorage.setItem('autoSpeak', autoSpeakEnabled);
+            updateConversationSettings();
         });
 
         blurToggle.addEventListener('click', function() {
             blurEnabled = !blurEnabled;
             blurToggle.classList.toggle('on', blurEnabled);
             localStorage.setItem('blurMode', blurEnabled);
+            updateConversationSettings();
         });
 
         function scrollToBottom(smooth) {
@@ -940,6 +1596,91 @@
             return el;
         }
 
+        function addStreamingMessage() {
+            const el = document.createElement('li');
+            el.className = 'message assistant-message';
+
+            const content = document.createElement('div');
+            content.className = 'msg-content';
+            const textSpan = document.createElement('div');
+            textSpan.className = 'msg-text';
+            content.appendChild(textSpan);
+            el.appendChild(content);
+
+            const actions = document.createElement('div');
+            actions.className = 'msg-actions';
+            const blurBtn = document.createElement('button');
+            blurBtn.className = 'blur-btn';
+            blurBtn.textContent = '👁';
+            blurBtn.title = 'Blur this message';
+            actions.appendChild(blurBtn);
+            const btn = document.createElement('button');
+            btn.className = 'speak-btn';
+            btn.textContent = '♪';
+            btn.title = 'Read aloud';
+            actions.appendChild(btn);
+            el.appendChild(actions);
+
+            if (blurEnabled) {
+                el.classList.add('blurred');
+            }
+
+            chatMessages.appendChild(el);
+            scrollToBottom(true);
+
+            var raw = '';
+            var finalized = false;
+
+            return {
+                appendChunk: function(text) {
+                    if (finalized) return;
+                    raw += text;
+                    var idx = raw.indexOf('\n---');
+                    var visible = idx === -1 ? raw : raw.slice(0, idx);
+                    textSpan.innerHTML = fmt(visible);
+                    scrollToBottom(true);
+                },
+                finish: function() {
+                    if (finalized) return el;
+                    finalized = true;
+                    var parsed = parseTutorResponse(raw);
+                    el.remove();
+                    if (!parsed.answer) return null;
+                    var newEl = addMessage(parsed, false);
+                    newEl._tutorData = parsed;
+                    return newEl;
+                }
+            };
+        }
+
+        function processStream(stream, streamMsg) {
+            if (!stream) throw new Error('No stream');
+            var reader = stream.getReader();
+            var decoder = new TextDecoder();
+            var buffer = '';
+            function read() {
+                return reader.read().then(function(result) {
+                    if (result.done) return streamMsg.finish();
+                    buffer += decoder.decode(result.value, { stream: true });
+                    var events = buffer.split('\n\n');
+                    buffer = events.pop();
+                    events.forEach(function(ev) {
+                        var line = ev.trim();
+                        if (line.indexOf('data:') === 0) {
+                            var payload = line.slice(5).trim();
+                            if (payload === '[DONE]') return;
+                            try {
+                                var json = JSON.parse(payload);
+                                if (json.content) streamMsg.appendChunk(json.content);
+                            } catch (e) {}
+                        }
+                    });
+                    return read();
+                });
+            }
+            return read();
+        }
+
         function parseTutorResponse(text) {
             var result = { answer: text.trim(), correction: null, why: null, upgrade: null, new_words: [] };
             var parts = text.split(/\n\s*---+\s*\n/);
@@ -1067,6 +1808,11 @@
                 title.textContent = conv.title || 'Empty conversation';
                 item.appendChild(title);
 
+                var profileLabel = document.createElement('span');
+                profileLabel.className = 'conv-profile';
+                profileLabel.textContent = profileTitle(conv.profile);
+                item.appendChild(profileLabel);
+
                 var delBtn = document.createElement('button');
                 delBtn.className = 'conv-delete';
                 delBtn.textContent = '✕';
@@ -1094,6 +1840,10 @@
             fetch("/api/v1/conversations/" + convId)
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
+                    blurEnabled = data.blur_enabled;
+                    blurToggle.classList.toggle('on', blurEnabled);
+                    autoSpeakEnabled = data.pronunciation_enabled;
+                    autoSpeakToggle.classList.toggle('on', autoSpeakEnabled);
                     data.messages.forEach(function(msg) {
                         if (msg.role === 'user') {
                             addMessage(msg.content, true);
@@ -1110,11 +1860,84 @@
                 });
         }
 
-        function newConversation() {
-            fetch("/api/v1/conversations/", { method: "POST" })
+        function profileTitle(key) {
+            for (var i = 0; i < profiles.length; i++) {
+                if (profiles[i].key === key) return profiles[i].title;
+            }
+            return key;
+        }
+
+        function openProfileModal() {
+            if (profiles.length === 0) {
+                loadProfiles(function() {
+                    renderProfileList();
+                    profileModal.classList.add('open');
+                }, function() {
+                    createConversation('general');
+                });
+            } else {
+                renderProfileList();
+                profileModal.classList.add('open');
+            }
+        }
+
+        function loadProfiles(onSuccess, onError) {
+            fetch("/api/v1/conversations/profiles")
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    profiles = data;
+                    renderConversationList();
+                    if (onSuccess) onSuccess();
+                })
+                .catch(function(err) {
+                    console.error('Failed to load profiles:', err);
+                    if (onError) onError();
+                });
+        }
+
+        function renderProfileList() {
+            profileList.innerHTML = '';
+            profiles.forEach(function(p) {
+                var option = document.createElement('div');
+                option.className = 'profile-option';
+                option.dataset.profile = p.key;
+
+                var pt = document.createElement('div');
+                pt.className = 'profile-title';
+                pt.textContent = p.title;
+                option.appendChild(pt);
+
+                var pd = document.createElement('div');
+                pd.className = 'profile-desc';
+                pd.textContent = p.description;
+                option.appendChild(pd);
+
+                option.addEventListener('click', function() {
+                    createConversation(p.key);
+                });
+
+                profileList.appendChild(option);
+            });
+        }
+
+        function createConversation(profileKey) {
+            profileModal.classList.remove('open');
+            fetch("/api/v1/conversations/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    profile: profileKey,
+                    blur_enabled: blurEnabled,
+                    pronunciation_enabled: autoSpeakEnabled
+                })
+            })
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
                     currentConversationId = data.id;
+                    blurEnabled = data.blur_enabled;
+                    blurToggle.classList.toggle('on', blurEnabled);
+                    autoSpeakEnabled = data.pronunciation_enabled;
+                    autoSpeakToggle.classList.toggle('on', autoSpeakEnabled);
                     while (chatMessages.firstChild) {
                         chatMessages.removeChild(chatMessages.lastChild);
                     }
@@ -1144,7 +1967,15 @@
                 });
         }
 
-        newChatBtn.addEventListener('click', newConversation);
+        newChatBtn.addEventListener('click', openProfileModal);
+
+        profileCancel.addEventListener('click', function() {
+            profileModal.classList.remove('open');
+        });
+
+        profileModal.addEventListener('click', function(e) {
+            if (e.target === profileModal) profileModal.classList.remove('open');
+        });
 
         function toggleSidebar() {
             sidebar.classList.toggle('open');
@@ -1254,23 +2085,23 @@
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     "model": "openrouter/free",
-                    "streaming": false,
+                    "streaming": true,
                     "messages": messages,
                     "conversation_id": currentConversationId
                 })
             })
             .then(response => {
                 if (!response.ok) throw new Error('Request failed');
-                return response.json();
-            })
-            .then(data => {
                 removeTyping();
-                var msgEl = addMessage(data, false);
-                if (autoSpeakEnabled) {
-                    var btn = msgEl.querySelector('.speak-btn');
-                    if (btn) toggleSpeech(data.answer, btn);
-                }
+                var streamMsg = addStreamingMessage();
+                return processStream(response.body, streamMsg);
+            })
+            .then(msgEl => {
                 loadConversations();
+                if (autoSpeakEnabled && msgEl && msgEl._tutorData) {
+                    var btn = msgEl.querySelector('.speak-btn');
+                    if (btn) toggleSpeech(msgEl._tutorData.answer, btn);
+                }
             })
             .catch(error => {
                 removeTyping();
@@ -1292,8 +2123,401 @@
             }
         });
 
+        var deckView = document.getElementById('deck-view');
+        var decksModule = document.getElementById('decks-module');
+        var decksEmpty = document.getElementById('decks-empty');
+        var deckDetail = document.getElementById('deck-detail');
+        var deckTitle = document.getElementById('deck-title');
+        var deckChips = document.getElementById('deck-chips');
+        var newDeckBtn = document.getElementById('new-deck-btn');
+        var deckRenameBtn = document.getElementById('deck-rename-btn');
+        var deckDeleteBtn = document.getElementById('deck-delete-btn');
+        var deckPracticeBtn = document.getElementById('deck-practice-btn');
+        var cardsModule = document.getElementById('cards-module');
+        var reviewDeckLabel = document.getElementById('review-deck-label');
+        var reviewCardEl = document.getElementById('review-card');
+        var reviewEmpty = document.getElementById('review-empty');
+        var cardFrontEl = document.getElementById('card-front');
+        var cardBackEl = document.getElementById('card-back');
+        var cardRevealBtn = document.getElementById('card-reveal');
+        var cardSpeakBtn = document.getElementById('card-speak-btn');
+        var gradeButtons = document.getElementById('grade-buttons');
+        var reviewExitBtn = document.getElementById('review-exit-btn');
+        var reviewBackBtn = document.getElementById('review-back-btn');
+        var decks = [];
+        var currentDeckId = null;
+        var dueQueue = [];
+
+        function switchTab(tab) {
+            var isChat = tab === 'chat';
+            document.querySelectorAll('.tab').forEach(function(btn) {
+                btn.classList.toggle('active', btn.dataset.tab === tab);
+            });
+            document.getElementById('chat-view').hidden = !isChat;
+            deckView.hidden = isChat;
+            document.body.classList.toggle('deck-active', !isChat);
+            if (!isChat) {
+                closeSidebar();
+                decksModule.hidden = false;
+                cardsModule.hidden = true;
+                loadDecks();
+            }
+        }
+
+        document.querySelectorAll('.tab').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                switchTab(btn.dataset.tab);
+            });
+        });
+
+        function loadDecks() {
+            fetch("/api/v1/decks/")
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    decks = data;
+                    if (decks.length === 0) {
+                        currentDeckId = null;
+                        renderDeckDetail();
+                        return;
+                    }
+                    var stillExists = decks.some(function(d) { return d.id === currentDeckId; });
+                    if (!stillExists) currentDeckId = decks[0].id;
+                    renderDeckChips();
+                    renderDeckDetail();
+                })
+                .catch(function(err) {
+                    console.error('Failed to load decks:', err);
+                });
+        }
+
+        function renderDeckChips() {
+            deckChips.innerHTML = '';
+            decks.forEach(function(deck) {
+                var chip = document.createElement('button');
+                chip.className = 'deck-chip' + (deck.id === currentDeckId ? ' active' : '');
+                chip.textContent = deck.name;
+                if (deck.due_count > 0) {
+                    var badge = document.createElement('span');
+                    badge.className = 'due-badge';
+                    badge.textContent = deck.due_count;
+                    chip.appendChild(badge);
+                }
+                chip.addEventListener('click', function() {
+                    currentDeckId = deck.id;
+                    renderDeckChips();
+                    renderDeckDetail();
+                });
+                deckChips.appendChild(chip);
+            });
+        }
+
+        function renderDeckDetail() {
+            if (!currentDeckId || decks.length === 0) {
+                deckDetail.hidden = true;
+                decksEmpty.hidden = decks.length > 0;
+                return;
+            }
+            decksEmpty.hidden = true;
+            deckDetail.hidden = false;
+            var deck = decks.find(function(d) { return d.id === currentDeckId; });
+            deckTitle.textContent = deck ? deck.name : '';
+            loadDeckCards();
+        }
+
+        function loadDeckCards() {
+            var list = document.getElementById('cards-list');
+            fetch("/api/v1/cards/?deck_id=" + currentDeckId)
+                .then(function(r) { return r.json(); })
+                .then(function(cards) {
+                    list.innerHTML = '';
+                    if (cards.length === 0) {
+                        var empty = document.createElement('div');
+                        empty.className = 'review-empty';
+                        empty.textContent = 'No cards yet. Add words below or chat with the tutor to collect them.';
+                        list.appendChild(empty);
+                        return;
+                    }
+                    cards.forEach(function(card) {
+                        list.appendChild(buildCardItem(card, false));
+                    });
+                })
+                .catch(function(err) {
+                    console.error('Failed to load cards:', err);
+                });
+        }
+
+        function buildCardItem(card, editing) {
+            var item = document.createElement('div');
+            item.className = 'card-item';
+
+            if (editing) {
+                var form = document.createElement('div');
+                form.className = 'card-edit-form';
+
+                var frontInput = document.createElement('input');
+                frontInput.className = 'card-edit-input';
+                frontInput.value = card.front;
+                form.appendChild(frontInput);
+
+                var backInput = document.createElement('textarea');
+                backInput.className = 'card-edit-input';
+                backInput.rows = 2;
+                backInput.value = card.back;
+                form.appendChild(backInput);
+
+                var saveBtn = document.createElement('button');
+                saveBtn.className = 'card-save-btn';
+                saveBtn.textContent = 'Save';
+                saveBtn.addEventListener('click', function() {
+                    var front = frontInput.value.trim();
+                    var back = backInput.value.trim();
+                    if (!front || !back) return;
+                    fetch("/api/v1/cards/" + card.id, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ front: front, back: back })
+                    })
+                    .then(function(r) {
+                        if (!r.ok) throw new Error('Failed to update card');
+                        return r.json();
+                    })
+                    .then(function() {
+                        renderDeckDetail();
+                    })
+                    .catch(function(err) {
+                        console.error('Failed to update card:', err);
+                    });
+                });
+                form.appendChild(saveBtn);
+
+                var cancelBtn = document.createElement('button');
+                cancelBtn.className = 'card-cancel-btn';
+                cancelBtn.textContent = 'Cancel';
+                cancelBtn.addEventListener('click', function() {
+                    renderDeckDetail();
+                });
+                form.appendChild(cancelBtn);
+
+                item.appendChild(form);
+                return item;
+            }
+
+            var frontText = document.createElement('span');
+            frontText.className = 'card-front-text';
+            frontText.textContent = card.front;
+            item.appendChild(frontText);
+
+            var backText = document.createElement('span');
+            backText.className = 'card-back-text';
+            backText.textContent = card.back;
+            item.appendChild(backText);
+
+            var editBtn = document.createElement('button');
+            editBtn.className = 'card-action-btn';
+            editBtn.textContent = '✎';
+            editBtn.title = 'Edit card';
+            editBtn.addEventListener('click', function() {
+                var parent = item.parentNode;
+                var fresh = buildCardItem(card, true);
+                parent.replaceChild(fresh, item);
+            });
+            item.appendChild(editBtn);
+
+            var delBtn = document.createElement('button');
+            delBtn.className = 'card-action-btn delete';
+            delBtn.textContent = '✕';
+            delBtn.title = 'Delete card';
+            delBtn.addEventListener('click', function() {
+                fetch("/api/v1/cards/" + card.id, { method: "DELETE" })
+                    .then(function() {
+                        renderDeckDetail();
+                        loadDecks();
+                    })
+                    .catch(function(err) {
+                        console.error('Failed to delete card:', err);
+                    });
+            });
+            item.appendChild(delBtn);
+
+            return item;
+        }
+
+        document.getElementById('add-card-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var front = document.getElementById('card-front-input').value.trim();
+            var back = document.getElementById('card-back-input').value.trim();
+            if (!front || !back || !currentDeckId) return;
+            fetch("/api/v1/cards/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ front: front, back: back, deck_id: currentDeckId })
+            })
+            .then(function(r) {
+                if (!r.ok) throw new Error('Failed to add card');
+                return r.json();
+            })
+            .then(function() {
+                document.getElementById('card-front-input').value = '';
+                document.getElementById('card-back-input').value = '';
+                renderDeckDetail();
+                loadDecks();
+            })
+            .catch(function(err) {
+                console.error('Failed to add card:', err);
+            });
+        });
+
+        newDeckBtn.addEventListener('click', function() {
+            var name = window.prompt('New deck name:');
+            if (!name || !name.trim()) return;
+            fetch("/api/v1/decks/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: name.trim() })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(deck) {
+                currentDeckId = deck.id;
+                loadDecks();
+            })
+            .catch(function(err) {
+                console.error('Failed to create deck:', err);
+            });
+        });
+
+        deckRenameBtn.addEventListener('click', function() {
+            var deck = decks.find(function(d) { return d.id === currentDeckId; });
+            if (!deck) return;
+            var name = window.prompt('Rename deck:', deck.name);
+            if (!name || !name.trim() || name.trim() === deck.name) return;
+            fetch("/api/v1/decks/" + currentDeckId, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: name.trim() })
+            })
+            .then(function(r) {
+                if (!r.ok) throw new Error('Failed to rename deck');
+                return r.json();
+            })
+            .then(function() {
+                loadDecks();
+            })
+            .catch(function(err) {
+                console.error('Failed to rename deck:', err);
+            });
+        });
+
+        deckDeleteBtn.addEventListener('click', function() {
+            var deck = decks.find(function(d) { return d.id === currentDeckId; });
+            if (!deck) return;
+            if (!window.confirm('Delete deck "' + deck.name + '" and all its cards?')) return;
+            fetch("/api/v1/decks/" + currentDeckId, { method: "DELETE" })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('Failed to delete deck');
+                    return r.json();
+                })
+                .then(function() {
+                    currentDeckId = null;
+                    loadDecks();
+                })
+                .catch(function(err) {
+                    console.error('Failed to delete deck:', err);
+                });
+        });
+
+        deckPracticeBtn.addEventListener('click', function() {
+            decksModule.hidden = true;
+            cardsModule.hidden = false;
+            startReview();
+        });
+
+        function startReview() {
+            reviewEmpty.hidden = true;
+            reviewCardEl.hidden = true;
+            if (!currentDeckId) {
+                reviewDeckLabel.textContent = 'Select a deck to practice.';
+                reviewEmpty.hidden = false;
+                reviewBackBtn.hidden = false;
+                return;
+            }
+            var deck = decks.find(function(d) { return d.id === currentDeckId; });
+            reviewDeckLabel.textContent = 'Practicing: ' + (deck ? deck.name : currentDeckId);
+            fetch("/api/v1/cards/due?deck_id=" + currentDeckId + "&limit=20")
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    dueQueue = data;
+                    showNextCard();
+                })
+                .catch(function(err) {
+                    console.error('Failed to load due cards:', err);
+                });
+        }
+
+        function showNextCard() {
+            var card = dueQueue[0];
+            if (!card) {
+                reviewCardEl.hidden = true;
+                reviewEmpty.hidden = false;
+                reviewBackBtn.hidden = false;
+                loadDecks();
+                return;
+            }
+            reviewEmpty.hidden = true;
+            reviewCardEl.hidden = false;
+            cardFrontEl.textContent = card.front;
+            cardBackEl.textContent = card.example ? card.back + ' — ' + card.example : card.back;
+            cardBackEl.hidden = true;
+            cardRevealBtn.hidden = false;
+            gradeButtons.hidden = true;
+        }
+
+        cardRevealBtn.addEventListener('click', function() {
+            cardBackEl.hidden = false;
+            cardRevealBtn.hidden = true;
+            gradeButtons.hidden = false;
+        });
+
+        cardSpeakBtn.addEventListener('click', function() {
+            var card = dueQueue[0];
+            if (card) toggleSpeech(card.front, cardSpeakBtn);
+        });
+
+        document.querySelectorAll('.grade-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var card = dueQueue[0];
+                if (!card) return;
+                fetch("/api/v1/cards/" + card.id + "/review", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ grade: btn.dataset.grade })
+                })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('Review failed');
+                    return r.json();
+                })
+                .then(function() {
+                    dueQueue.shift();
+                    showNextCard();
+                })
+                .catch(function(err) {
+                    console.error('Failed to save review:', err);
+                });
+            });
+        });
+
+        reviewExitBtn.addEventListener('click', function() {
+            cardsModule.hidden = true;
+            decksModule.hidden = false;
+        });
+
+        reviewBackBtn.addEventListener('click', function() {
+            cardsModule.hidden = true;
+            decksModule.hidden = false;
+        });
+
         userInput.focus();
 
+        loadProfiles();
         loadConversations();
     </script>
 </body>

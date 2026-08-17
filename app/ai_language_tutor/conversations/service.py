@@ -2,12 +2,16 @@ from typing import Any, Optional
 
 from ai_language_tutor.conversations.models import Message, Conversation
 from ai_language_tutor.conversations.repository import ConversationRepository
+from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
 
 
 def _serialize_conversation(conversation: Conversation) -> dict[str, Any]:
     return {
         "id": conversation.id,
         "title": conversation.title,
+        "profile": conversation.profile,
+        "blur_enabled": conversation.blur_enabled,
+        "pronunciation_enabled": conversation.pronunciation_enabled,
         "created_at": conversation.created_at.isoformat(),
         "updated_at": conversation.updated_at.isoformat(),
     }
@@ -28,8 +32,13 @@ class ConversationService:
         self._repository = repository
 
 
-    def create_conversation(self) -> dict[str, Any]:
-        conv = self._repository.create()
+    def create_conversation(
+        self,
+        profile: str = DEFAULT_PROFILE,
+        blur_enabled: bool = False,
+        pronunciation_enabled: bool = True,
+    ) -> dict[str, Any]:
+        conv = self._repository.create(profile, blur_enabled, pronunciation_enabled)
         return _serialize_conversation(conv)
 
     def list_conversations(self) -> list[dict[str, Any]]:
@@ -51,6 +60,14 @@ class ConversationService:
 
     def rename_conversation(self, conv_id: str, title: str) -> None:
         self._repository.update_title(conv_id, title)
+
+    def update_settings(
+        self,
+        conv_id: str,
+        blur_enabled: Optional[bool] = None,
+        pronunciation_enabled: Optional[bool] = None,
+    ) -> bool:
+        return self._repository.update_settings(conv_id, blur_enabled, pronunciation_enabled)  # type: ignore[no-any-return]
 
     def ensure_conversation(self, conversation_id: Optional[str]) -> str:
         if conversation_id and self._repository.get_by_id(conversation_id):

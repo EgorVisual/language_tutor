@@ -1,4 +1,5 @@
 from http import HTTPStatus
+import json
 from typing import Any
 from http.client import HTTPException
 from collections.abc import Generator
@@ -6,11 +7,14 @@ from collections.abc import Generator
 from fastapi import Depends, APIRouter
 from ai_language_tutor import AILanguageTutor
 from fastapi.responses import StreamingResponse
+from core.dependecies.cards import get_card_service
+from ai_language_tutor.cards import CardService
 from core.dependecies.conversations import get_conversation_service
 from ai_language_tutor.conversations import ConversationService
 from ai_language_tutor.response_parser import TutorResponseParser
 from core.dependecies.ai_language_tutor import get_ai_language_tutor
 from ai_language_tutor.chat_generator.schemes import ChatPayload
+from ai_language_tutor.prompts.language_tutor.profiles import PROFILES, DEFAULT_PROFILE
 
 from api.v1.scheme import TutorChatResponse, TutorChatRequestPayload
 
@@ -18,12 +22,23 @@ from api.v1.scheme import TutorChatResponse, TutorChatRequestPayload
 router = APIRouter(prefix="/language_tutor")
 
 
-def stream_chat(chat_completion: Any) -> Generator[str | Any, Any, None]:
+def stream_chat(
+    chat_completion: Any,
+    conv_id: str,
+    user_content: str,
+    conv_service: ConversationService,
+    card_service: CardService,
+) -> Generator[str, Any, None]:
+    raw_parts: list[str] = []
     for chunk in chat_completion:
-        if chunk.choices[0].delta.content is not None:
-            yield chunk.choices[0].delta.content
-        else:
-            yield ""
+        delta_content = chunk.choices[0].delta.content
+        if delta_content is not None:
+            raw_parts.append(delta_content)
+            yield f"data: {json.dumps({'content': delta_content}, ensure_ascii=False)}\n\n"
+    raw_text = "".join(raw_parts)
+    conv_service.save_exchange(conv_id, user_content, raw_text)
+    card_service.collect_from_exchange(raw_text)
+    yield "data: [DONE]\n\n"
 
 
 @router.post(
@@ -37,17 +52,28 @@ async def get_tutor_chat_by_text(
     request: TutorChatRequestPayload,
     language_tutor: AILanguageTutor = Depends(get_ai_language_tutor),  # noqa: B008
     conv_service: ConversationService = Depends(get_conversation_service),  # noqa: B008
+    card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> TutorChatResponse | StreamingResponse:
     conv_id = conv_service.ensure_conversation(request.conversation_id)
 
+    conv = conv_service.get_conversation(conv_id) or {}
+    profile_key = conv.get("profile") or DEFAULT_PROFILE
+    prompt_text = PROFILES[profile_key]["prompt"]
+
     chat_payload = ChatPayload(**request.model_dump())
-    answer = language_tutor.generate_answer(chat_payload)
+    answer = language_tutor.generate_answer(chat_payload, prompt_text)
 
     if not answer:
         raise HTTPException("Возникла ошибка при обращении к модели, повторите ваш запрос позже")
 
     if request.streaming:
-        return StreamingResponse(stream_chat(answer), media_type="text/event-stream")
+        user_messages = [m for m in request.messages if m.role == "user"]
+        user_content = user_messages[-1].content if user_messages else ""
+        return StreamingResponse(
+            stream_chat(answer, conv_id, user_content, conv_service, card_service),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     raw_text = answer.choices[0].message.content or ""
     parsed = TutorResponseParser().parse(raw_text)
@@ -55,5 +81,6 @@ async def get_tutor_chat_by_text(
     user_messages = [m for m in request.messages if m.role == "user"]
     if user_messages:
         conv_service.save_exchange(conv_id, user_messages[-1].content, raw_text)
+    card_service.collect_from_exchange(raw_text)
 
     return TutorChatResponse(**parsed)

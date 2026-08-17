@@ -1,9 +1,10 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Text, Column, String, Integer, DateTime, ForeignKey
+from sqlalchemy import Text, Column, String, Boolean, Integer, DateTime, ForeignKey
 from core.database import Base
 from sqlalchemy.orm import relationship
+from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
 
 
 def _now() -> datetime:
@@ -19,6 +20,9 @@ class Conversation(Base):
 
     id = Column(String, primary_key=True, default=_uuid)
     title = Column(String, nullable=False, default="")
+    profile = Column(String, nullable=False, default=DEFAULT_PROFILE)
+    blur_enabled = Column(Boolean, nullable=False, default=False)
+    pronunciation_enabled = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=_now, onupdate=_now)
 

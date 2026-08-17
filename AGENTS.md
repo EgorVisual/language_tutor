@@ -45,20 +45,36 @@ app/
       conversations.py           — CRUD диалогов: GET/POST /v1/conversations/, GET/PUT/DELETE /{conv_id}
     scheme/
       tutor_chat.py              — TutorChatRequestPayload, TutorChatResponse, NewWord
-  ai_language_tutor/
-    ai_language_tutor.py         — оркестратор: вставляет system-промпт, вызывает ChatGenerator
+    ai_language_tutor/
+    ai_language_tutor.py         — оркестратор: вставляет system-промпт (по профилю), вызывает ChatGenerator
     chat_generator/              — абстракция ChatGenerator + OpenRouterChatGenerator (обёртка OpenAI SDK)
     transcriber/                 — абстракция Transcriber + GroqTranscriber (pydub → wav → Whisper)
-    prompts/language_tutor/prompt.py — system-промпт репетитора (единственное место правки поведения)
+    prompts/language_tutor/
+      prompt.py                  — ре-экспорт GENERAL_PROMPT (back-compat)
+      profiles.py                — PROFILES: general / vocabulary / tenses, каждая = {title, description, prompt}
+                                   DEFAULT_PROFILE = "general" (единственное место правки промптов)
     response_parser.py           — класс TutorResponseParser: сырой текст → {answer, correction, why, upgrade, new_words}
     conversations/
-      models.py                  — ORM: Conversation (uuid-строка), Message (autoinc int)
-      repository.py              — ConversationRepository: доступ к БД, возвращает ORM-объекты
+      models.py                  — ORM: Conversation (uuid-строка, profile, blur_enabled, pronunciation_enabled), Message (autoinc int)
+      repository.py              — ConversationRepository: доступ к БД (авто-migration ALTER TABLE ... IF NOT EXISTS в __init__)
       service.py                 — ConversationService: бизнес-логика + сериализация в dict
   templates/index.html           — весь UI
 ```
 
 Правило слоёв: routes → service → repository → models. Service возвращает dict'ы, repository — ORM.
+
+## Профили tutor
+
+Преднастроенные промпты, выбираются при создании нового диалога:
+- `general` — Conversation practice (естественный разговор, текущий дефолт)
+- `vocabulary` — New words (слова + spaced repetition)
+- `tenses` — Tenses practice (построение времён)
+
+Профиль выбирается на фронте в модалке при "+ New conversation" → `POST /v1/conversations/` c `{profile, blur_enabled, pronunciation_enabled}`. Список профилей: `GET /v1/conversations/profiles`.
+
+Каждый диалог хранит: `profile` (ключ промпта), `blur_enabled`, `pronunciation_enabled`. Эти настройки применяются при загрузке диалога (тоглы ◐/♫ в шапке). Изменение тоглов → `PATCH /v1/conversations/{conv_id}`. При отправке сообщения промпт берётся из профиля диалога (`language_tutor.py`).
+
+Blur блюрит ТОЛЬКО новые сообщения при включённом режиме; каждое сообщение проявляется индивидуально кнопкой 👁.
 
 ## Контракт чата
 
@@ -71,7 +87,10 @@ app/
   "conversation_id": null
 }
 ```
-Ответ — `TutorChatResponse`:
+
+`streaming: true` → ответ `text/event-stream` (SSE): кадры `data: {"content": "<чанк>"}\n\n` (пустые чанки — reasoning-токены, фронт их пропускает), в конце `data: [DONE]`. Обработка в `routes/language_tutor.py:stream_chat(chat_completion, conv_id, user_content, conv_service)` — там же `conv_service.save_exchange(...)` после завершения стрима. `content` — только часть до `\n---`; полный parsed-ответ появляется после `[DONE]` (фронт делает `finish()` → `addMessage(parsed, false)`).
+
+Ответ (не стрим) — `TutorChatResponse`:
 ```json
 {
   "answer": "текст ответа",

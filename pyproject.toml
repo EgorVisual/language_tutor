@@ -27,6 +27,11 @@ pep8-naming = "0.14.1"
 pre-commit = "4.0.1"
 toml = "0.10.2"
 ruff = "0.12.11"
+pytest = "^9.1.1"
+
+[tool.pytest.ini_options]
+pythonpath = ["app"]
+testpaths = ["tests"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -138,6 +143,9 @@ section-order = [
     'first-party',
     'local-folder',
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
 
 [tool.ruff.format]
 docstring-code-format = true

@@ -1,0 +1,173 @@
+from unittest.mock import Mock
+
+import pytest
+from ai_language_tutor.cards.service import CardService, DeckNotFoundError, CardAlreadyExistsError
+from ai_language_tutor.cards.scheduler import Grade
+
+
+def build_service(repo: Mock, deck_repo: Mock | None = None) -> CardService:
+    return CardService(repository=repo, deck_repository=deck_repo or Mock())
+
+
+def test_collect_from_exchange_creates_card_for_new_word() -> None:
+    repo = Mock()
+    repo.get_by_front.return_value = None
+    deck_repo = Mock()
+    deck_repo.get_or_create_default.return_value = Mock(id=5)
+    service = build_service(repo, deck_repo)
+
+    raw = (
+        "Hello! Nice to meet you.\n---\n"
+        "**Upgrade:** Try **accommodate** — to provide with a room.\n"
+        "**Why:** because.\n"
+    )
+
+    added = service.collect_from_exchange(raw)
+
+    assert added == 1
+    repo.get_by_front.assert_called_once_with("accommodate", 5)
+    repo.create.assert_called_once_with(front="accommodate", back="to provide with a room.", deck_id=5)
+
+
+def test_collect_from_exchange_skips_duplicates_and_headers() -> None:
+    repo = Mock()
+    repo.get_by_front.side_effect = [Mock(), None]
+    deck_repo = Mock()
+    deck_repo.get_or_create_default.return_value = Mock(id=5)
+    service = build_service(repo, deck_repo)
+
+    raw = "**hello** — greeting.\n---\n**world** — the earth.\n"
+
+    added = service.collect_from_exchange(raw)
+
+    assert added == 1
+    assert repo.create.call_count == 1
+    repo.create.assert_called_once_with(front="world", back="the earth.", deck_id=5)
+
+
+def test_collect_from_exchange_returns_zero_for_empty_text() -> None:
+    repo = Mock()
+    repo.get_by_front.return_value = None
+    service = build_service(repo)
+
+    assert service.collect_from_exchange("Just a casual chat.\n") == 0
+    repo.create.assert_not_called()
+
+
+def test_create_card_raises_on_duplicate_front_in_deck() -> None:
+    repo = Mock()
+    repo.get_by_front.return_value = Mock()
+    deck_repo = Mock()
+    deck_repo.get_by_id.return_value = Mock(id=3)
+    service = build_service(repo, deck_repo)
+
+    with pytest.raises(CardAlreadyExistsError):
+        service.create_card("hello", "привет", deck_id=3)
+    repo.create.assert_not_called()
+
+
+def test_create_card_raises_when_deck_missing() -> None:
+    repo = Mock()
+    deck_repo = Mock()
+    deck_repo.get_by_id.return_value = None
+    service = build_service(repo, deck_repo)
+
+    with pytest.raises(DeckNotFoundError):
+        service.create_card("hello", "привет", deck_id=99)
+
+
+def test_update_card_updates_fields_and_saves() -> None:
+    card = Mock()
+    card.id = 7
+    card.deck_id = 1
+    repo = Mock()
+    repo.get_by_id.return_value = card
+    repo.get_by_front.return_value = None
+    service = build_service(repo)
+
+    result = service.update_card(7, "planet", "планета", "The Earth is a planet.")
+
+    assert result is not None
+    assert card.front == "planet"
+    assert card.back == "планета"
+    assert card.example == "The Earth is a planet."
+    repo.save.assert_called_once_with(card)
+
+
+def test_update_card_allows_keeping_own_front() -> None:
+    card = Mock()
+    card.id = 7
+    card.deck_id = 1
+    existing = Mock()
+    existing.id = 7
+    repo = Mock()
+    repo.get_by_id.return_value = card
+    repo.get_by_front.return_value = existing
+    service = build_service(repo)
+
+    result = service.update_card(7, "planet", "планета")
+
+    assert result is not None
+    assert card.front == "planet"
+
+
+def test_update_card_raises_on_duplicate_front_of_other_card() -> None:
+    card = Mock()
+    card.id = 7
+    card.deck_id = 1
+    other = Mock()
+    other.id = 9
+    repo = Mock()
+    repo.get_by_id.return_value = card
+    repo.get_by_front.return_value = other
+    service = build_service(repo)
+
+    with pytest.raises(CardAlreadyExistsError):
+        service.update_card(7, "planet", "планета")
+
+
+def test_update_card_missing_returns_none() -> None:
+    repo = Mock()
+    repo.get_by_id.return_value = None
+    service = build_service(repo)
+
+    assert service.update_card(999, "planet", "планета") is None
+    repo.save.assert_not_called()
+
+
+def test_review_card_applies_schedule_and_saves() -> None:
+    card = Mock()
+    card.id = 1
+    card.repetitions = 0
+    card.ease_factor = 2.5
+    card.interval_days = 0
+    repo = Mock()
+    repo.get_by_id.return_value = card
+    service = build_service(repo)
+
+    result = service.review_card(1, Grade.GOOD)
+
+    assert result is not None
+    assert result["interval_days"] == 1
+    assert result["grade"] == "good"
+    assert card.repetitions == 1
+    assert card.interval_days == 1
+    repo.save.assert_called_once_with(card)
+
+
+def test_review_card_missing_returns_none() -> None:
+    repo = Mock()
+    repo.get_by_id.return_value = None
+    service = build_service(repo)
+
+    assert service.review_card(999, Grade.GOOD) is None
+    repo.save.assert_not_called()
+
+
+def test_delete_card_delegates_to_repository() -> None:
+    repo = Mock()
+    repo.delete.return_value = True
+    service = build_service(repo)
+
+    assert service.delete_card(42) is True
+    repo.delete.assert_called_once_with(42)
