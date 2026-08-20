@@ -1,4 +1,5 @@
-from ai_language_tutor.cards import CardService, CardRepository
+from ai_language_tutor.services.cards.service import CardService
+from ai_language_tutor.domain.repositories.card_repository import CardRepository
 
 
 def get_card_service() -> CardService:

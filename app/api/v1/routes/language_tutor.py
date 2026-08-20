@@ -8,12 +8,12 @@ from fastapi import Depends, APIRouter
 from ai_language_tutor import AILanguageTutor
 from fastapi.responses import StreamingResponse
 from core.dependecies.cards import get_card_service
-from ai_language_tutor.cards import CardService
 from core.dependecies.conversations import get_conversation_service
-from ai_language_tutor.conversations import ConversationService
 from ai_language_tutor.response_parser import TutorResponseParser
 from core.dependecies.ai_language_tutor import get_ai_language_tutor
 from ai_language_tutor.chat_generator.schemes import ChatPayload
+from ai_language_tutor.services.cards.service import CardService
+from ai_language_tutor.services.conversations.service import ConversationService
 from ai_language_tutor.prompts.language_tutor.profiles import PROFILES, DEFAULT_PROFILE
 
 from api.v1.scheme import TutorChatResponse, TutorChatRequestPayload

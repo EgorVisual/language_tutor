@@ -3,8 +3,7 @@ from typing import Any, Optional
 
 from fastapi import Depends, APIRouter, HTTPException
 from core.dependecies.cards import get_card_service
-from ai_language_tutor.cards import CardService
-from ai_language_tutor.cards.service import DeckNotFoundError, CardAlreadyExistsError
+from ai_language_tutor.services.cards.service import CardService, DeckNotFoundError, CardAlreadyExistsError
 
 from api.v1.scheme.cards import CreateCardRequest, ReviewCardRequest
 

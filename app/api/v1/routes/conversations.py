@@ -4,7 +4,7 @@ from typing import Any, Optional
 from fastapi import Depends, APIRouter, HTTPException
 from pydantic import BaseModel
 from core.dependecies.conversations import get_conversation_service
-from ai_language_tutor.conversations import ConversationService
+from ai_language_tutor.services.conversations.service import ConversationService
 from ai_language_tutor.prompts.language_tutor.profiles import PROFILES, DEFAULT_PROFILE
 
 

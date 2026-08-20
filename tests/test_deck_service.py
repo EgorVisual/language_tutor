@@ -1,6 +1,6 @@
 from unittest.mock import Mock
 
-from ai_language_tutor.decks.service import DeckService
+from ai_language_tutor.services.decks.service import DeckService
 
 
 def build_service(repo: Mock) -> DeckService:

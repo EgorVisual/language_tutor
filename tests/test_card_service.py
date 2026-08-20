@@ -1,8 +1,8 @@
 from unittest.mock import Mock
 
 import pytest
-from ai_language_tutor.cards.service import CardService, DeckNotFoundError, CardAlreadyExistsError
-from ai_language_tutor.cards.scheduler import Grade
+from ai_language_tutor.cards.utils.scheduler import Grade
+from ai_language_tutor.services.cards.service import CardService, DeckNotFoundError, CardAlreadyExistsError
 
 
 def build_service(repo: Mock, deck_repo: Mock | None = None) -> CardService:

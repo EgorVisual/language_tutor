@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import Depends, APIRouter, HTTPException
 from core.dependecies.decks import get_deck_service
-from ai_language_tutor.decks import DeckService
+from ai_language_tutor.services.decks.service import DeckService
 
 from api.v1.scheme.decks import DeckRequest
 

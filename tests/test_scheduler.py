@@ -1,7 +1,7 @@
 from datetime import datetime, timezone, timedelta
 
 import pytest
-from ai_language_tutor.cards.scheduler import Grade, SM2Scheduler
+from ai_language_tutor.cards.utils.scheduler import Grade, SM2Scheduler
 
 
 NOW = datetime(2026, 8, 14, 12, 0, 0, tzinfo=timezone.utc)

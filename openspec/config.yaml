@@ -1,0 +1,42 @@
+schema: spec-driven
+
+context: |
+  Language and localization:
+  - Все OpenSpec-артефакты должны быть написаны на русском языке.
+  - Используй ясный, деловой и технически точный русский язык.
+  - User Story, требования, сценарии, design и задачи пиши на русском.
+  - Сохраняй на английском: имена файлов, пути, change IDs, capability IDs,
+    названия классов, функций, API, библиотек, команд CLI и кодовые примеры.
+  - Технические англоязычные термины допустимы, если русская замена делает
+    требование менее точным или менее понятным.
+
+# Project context (optional)
+# This is shown to AI when creating artifacts.
+# Add your tech stack, conventions, style guides, domain knowledge, etc.
+# Example:
+#   context: |
+#     Tech stack: TypeScript, React, Node.js
+#     We use conventional commits
+#     Domain: e-commerce platform
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always include a "Non-goals" section
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
