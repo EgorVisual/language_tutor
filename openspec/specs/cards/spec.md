@@ -18,7 +18,7 @@
 - `example` — опциональный пример использования
 - `deck_id` — идентификатор колоды, в которую входит карта
 - `ease_factor` — коэффициент лёгкости (по умолчанию 2.5)
-- `interval_days` — интервал повторения в днях (по умолчанию 0)
+- `interval_minutes` — интервал повторения в минутах (по умолчанию 0)
 - `repetitions` — количество повторений (по умолчанию 0)
 - `due_at` — ISO-8601 метка времени, когда карта доступна для тренировки
 - `created_at` — ISO-8601 метка создания
@@ -130,48 +130,63 @@
 
 ### Requirement: Тренировка карты (SM-2)
 
-Система SHALL позволять оценить карту по шкале SM-2.
+Система SHALL позволять оценить карту по шкале SM-2 с поддержкой минутных интервалов и relearning-ступеней для оценки `Again`.
 
 Доступные оценки SHALL быть: `again` (0), `hard` (3), `good` (4), `easy` (5).
 
-Алгоритм SM-2 SHALL работать следующим образом:
+Алгоритм SM-2 SHALL работать следующим образом (интервалы в минутах):
 
-| Оценка | repetitions | interval_days | ease_factor |
-|--------|-------------|---------------|-------------|
-| again | 0 | 1 | max(1.3, ease - 0.2) |
+| Оценка | repetitions | interval_minutes | ease_factor |
+|--------|-------------|------------------|-------------|
+| again (relearning step 1) | 0 | 10 | max(1.3, ease - 0.2) |
+| again (relearning step 2, interval < 1 day) | 0 | 1440 | max(1.3, ease - 0.2) |
 | hard | reps + 1 | max(1, round(interval × 1.2)) | max(1.3, ease - 0.15) |
 | good | reps + 1 | см. ниже | без изменений |
 | easy | reps + 1 | см. ниже | ease + 0.15 |
 
-Для `good` интервал SHALL вычисляться так:
-- repetitions == 1 → 1 день
-- repetitions == 2 → 6 дней
+Для `good` интервал SHALL вычисляться так (в минутах):
+- repetitions == 1 → 1 день (1440 мин)
+- repetitions == 2 → 6 дней (8640 мин)
 - иначе → max(interval + 1, round(interval × ease))
 
-Для `easy` интервал SHALL вычисляться так:
-- repetitions == 1 → 4 дня
-- repetitions == 2 → 10 дней
+Для `easy` интервал SHALL вычисляться так (в минутах):
+- repetitions == 1 → 4 дня (5760 мин)
+- repetitions == 2 → 10 дней (14400 мин)
 - иначе → max(interval + 1, round(interval × ease × 1.3))
+
+Минимальный `interval_minutes` SHALL быть 1 (1 минута).
 
 Минимальный `ease_factor` SHALL быть 1.3.
 
 Начальный `ease_factor` SHALL быть 2.5.
 
+**Relearning для `Again`:**
+- Если текущий `interval_minutes >= 1440` (нормальный график): `Again` → `interval_minutes = 10`, `repetitions = 0`, `ease_factor` ↓ 0.2.
+- Если текущий `interval_minutes < 1440` (уже в relearning): `Again` → `interval_minutes = 1440`, `repetitions = 0`, `ease_factor` ↓ 0.2.
+- Любая оценка, отличная от `Again`, на карте в relearning: выход из relearning, normal SM-2 продолжение с уменьшенным ease.
+
 #### Scenario: Тренировка карты с оценкой "Good"
 
 - **WHEN** пользователь нажимает кнопку "Good" на карте
 - **THEN** система отправляет `POST /api/v1/cards/{card_id}/review` с телом `{ "grade": "good" }`
-- **AND** система обновляет состояние карты (repetitions, ease_factor, interval_days, due_at)
-- **AND** система возвращает `{ "card_id": N, "grade": "good", "interval_days": N, "due_at": "<ISO>" }`
+- **AND** система обновляет состояние карты (repetitions, ease_factor, interval_minutes, due_at)
+- **AND** система возвращает `{ "card_id": N, "grade": "good", "interval_minutes": N, "due_at": "<ISO>" }`
 - **AND** система переходит к следующей карте
 
 #### Scenario: Тренировка карты с оценкой "Again"
 
 - **WHEN** пользователь нажимает кнопку "Again" на карте
 - **THEN** система сбрасывает `repetitions` до 0
-- **AND** система устанавливает `interval_days` = 1
+- **AND** если `interval_minutes >= 1440` (нормальный график): система устанавливает `interval_minutes = 10`
+- **AND** если `interval_minutes < 1440` (уже в relearning): система устанавливает `interval_minutes = 1440`
 - **AND** система уменьшает `ease_factor` на 0.2 (минимум 1.3)
-- **AND** карта становится доступной для повторного повторения через 1 день
+- **AND** карта становится доступной для повторного повторения через 10 минут (или 1 день для второго этапа)
+
+#### Scenario: Выход из relearning по оценке Good/Hard/Easy
+
+- **WHEN** пользователь выбирает оценку, отличную от `Again`, на карте в relearning (`interval_minutes < 1440`)
+- **THEN** система применяет normal SM-2 формулу с текущими параметрами карты
+- **AND** система устанавливает `repetitions = 1`
 
 #### Scenario: Карта не найдена при тренировке
 
@@ -185,7 +200,7 @@
 1. Сначала показывается только `front` карты и кнопка "Show answer".
 2. По нажатию "Show answer" SHALL отображаться `back` (с `example`, если есть) и кнопки оценок.
 3. Кнопка "♪" SHALL озвучивать `front` карты через Web Speech API.
-4. После выбора оценки SHALL переходить к следующей карте или показывать сообщение об окончании тренировки.
+4. После выбора оценки SHALL отображать время до следующего повторения, затем переходить к следующей карте или показывать сообщение об окончании тренировки.
 
 #### Scenario: Просмотр карты при тренировке
 
