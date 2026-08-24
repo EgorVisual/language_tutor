@@ -20,7 +20,21 @@ class CardRepository:
             ))
             conn.execute(text(
                 "ALTER TABLE cards ADD COLUMN IF NOT EXISTS "
-                "interval_days INTEGER DEFAULT 0 NOT NULL"
+                "interval_minutes INTEGER DEFAULT 0 NOT NULL"
+            ))
+            conn.execute(text(
+                "DO $$ "
+                "DECLARE col_exists boolean; "
+                "BEGIN "
+                "SELECT EXISTS (SELECT 1 FROM information_schema.columns "
+                "WHERE table_name = 'cards' AND column_name = 'interval_days') "
+                "INTO col_exists; "
+                "IF col_exists THEN "
+                "EXECUTE 'UPDATE cards SET interval_minutes = interval_days * 1440 "
+                "WHERE interval_days > 0 AND interval_minutes = 0'; "
+                "EXECUTE 'ALTER TABLE cards DROP COLUMN interval_days'; "
+                "END IF; "
+                "END $$;"
             ))
             conn.execute(text(
                 "ALTER TABLE cards ADD COLUMN IF NOT EXISTS "

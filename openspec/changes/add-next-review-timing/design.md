@@ -51,13 +51,24 @@ IF grade == AGAIN:
 ```sql
 -- В CardRepository.__init__:
 ALTER TABLE cards ADD COLUMN IF NOT EXISTS interval_minutes INTEGER DEFAULT 0 NOT NULL;
-UPDATE cards SET interval_minutes = interval_days * 1440 WHERE interval_minutes = 0 AND interval_days > 0;
--- interval_days можно оставить для backward compat или DROP
+-- Миграция данных только если старая колонка существует (DO-блок с EXECUTE
+-- для избежания ошибки разбора при отсутствии interval_days на свежей таблице):
+DO $$
+DECLARE col_exists boolean;
+BEGIN
+  SELECT EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_name = 'cards' AND column_name = 'interval_days')
+  INTO col_exists;
+  IF col_exists THEN
+    EXECUTE 'UPDATE cards SET interval_minutes = interval_days * 1440 WHERE interval_days > 0 AND interval_minutes = 0';
+    EXECUTE 'ALTER TABLE cards DROP COLUMN interval_days';
+  END IF;
+END $$;
 ```
 
 **Альтернативы:**
 - `RENAME COLUMN interval_days TO interval_minutes` + отдельный `UPDATE` — более clean, но `RENAME` не всегда поддерживается в DDL-миграциях в Python.
-- Мы выбираем `ADD COLUMN + UPDATE` для максимальной совместимости с PostgreSQL.
+- Мы выбираем `ADD COLUMN + UPDATE` с DO-блоком для максимальной совместимости с PostgreSQL. DO-блок с `EXECUTE` избегает ошибки `UndefinedColumn`, когда таблица создана свежо (`create_all` уже создал `interval_minutes`).
 
 ### 4. Frontend: formatDuration с русским pluralize
 
@@ -136,7 +147,7 @@ function formatDuration(min) {
 1. `Card` модель: `interval_days` → `interval_minutes`.
 2. `CardRepository.__init__`:
    - `ALTER TABLE cards ADD COLUMN IF NOT EXISTS interval_minutes INTEGER DEFAULT 0 NOT NULL`
-   - `UPDATE cards SET interval_minutes = interval_days * 1440 WHERE interval_days > 0`
+   - DO-блок: если `interval_days` существует → `UPDATE cards SET interval_minutes = interval_days * 1440` + `ALTER TABLE cards DROP COLUMN interval_days`
 3. `SM2Scheduler`: пересчитать все интервалы в минуты.
 4. `CardService.review_card`: возвращать `interval_minutes`.
 5. `CardMapper`: сериализовать `interval_minutes`.

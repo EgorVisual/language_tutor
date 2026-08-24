@@ -13,7 +13,7 @@ class CardMapper:
             "example": card.example,
             "deck_id": card.deck_id,
             "ease_factor": card.ease_factor,
-            "interval_days": card.interval_days,
+            "interval_minutes": card.interval_minutes,
             "repetitions": card.repetitions,
             "due_at": card.due_at.isoformat(),
         "created_at": card.created_at.isoformat(),

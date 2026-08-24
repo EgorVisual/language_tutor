@@ -19,7 +19,7 @@ class Card(Base):
     example = Column(Text, nullable=True)
     deck_id = Column(Integer, ForeignKey("decks.id", ondelete="CASCADE"), nullable=True, index=True)
     ease_factor = Column(Float, nullable=False, default=SM2Scheduler.INITIAL_EASE_FACTOR)
-    interval_days = Column(Integer, nullable=False, default=0)
+    interval_minutes = Column(Integer, nullable=False, default=0)
     repetitions = Column(Integer, nullable=False, default=0)
     due_at = Column(DateTime(timezone=True), nullable=False, default=_now)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)

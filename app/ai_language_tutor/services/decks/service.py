@@ -1,9 +1,8 @@
 from typing import Any, Optional
 from datetime import datetime, timezone
 
-from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
-
 from ai_language_tutor.services.decks.mappers.deck_mapper import deck_to_dict
+from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 
 
 class DeckService:

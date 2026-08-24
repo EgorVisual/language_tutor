@@ -883,6 +883,7 @@
             flex-direction: column;
             align-items: center;
             gap: 14px;
+            position: relative;
         }
 
         .card-front {
@@ -997,9 +998,13 @@
         }
 
         .cards-list {
+            flex: 1;
+            overflow-y: auto;
             display: flex;
             flex-direction: column;
             gap: 8px;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
         }
 
         .cards-list-title {
@@ -1061,6 +1066,71 @@
         .card-item .card-action-btn.delete:hover {
             color: var(--danger);
             background: #fef2f2;
+        }
+
+        .review-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: var(--radius-full);
+            padding: 3px 8px;
+            white-space: nowrap;
+            margin-left: 4px;
+        }
+
+        .review-badge.normal {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .review-badge.overdue {
+            background: #fef2f2;
+            color: var(--danger);
+        }
+
+        .review-badge.new-card {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        .review-timing-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 16px;
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s;
+        }
+
+        .review-timing-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .review-timing-title {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .review-timing-text {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
         }
 
         .card-edit-input {
@@ -1142,13 +1212,11 @@
 
         .deck-view {
             flex: 1;
-            overflow-y: auto;
             padding: 16px;
             display: flex;
             flex-direction: column;
             gap: 14px;
-            -webkit-overflow-scrolling: touch;
-            overscroll-behavior: contain;
+            min-height: 0;
         }
 
         .deck-chip-bar {
@@ -1222,17 +1290,33 @@
             color: white;
         }
 
-        .decks-module,
-        .cards-module {
+        .decks-module {
+            flex: 1;
             display: flex;
             flex-direction: column;
             gap: 14px;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .cards-module {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            min-height: 0;
         }
 
         .deck-detail {
+            flex: 1;
             display: flex;
             flex-direction: column;
             gap: 14px;
+            overflow: hidden;
+            min-height: 0;
         }
 
         .deck-detail-header {
@@ -1369,6 +1453,10 @@
                                 <button class="grade-btn g-hard" data-grade="hard">Hard</button>
                                 <button class="grade-btn g-good" data-grade="good">Good</button>
                                 <button class="grade-btn g-easy" data-grade="easy">Easy</button>
+                            </div>
+                            <div class="review-timing-overlay" id="review-timing-overlay">
+                                <div class="review-timing-title">Следующее повторение</div>
+                                <div class="review-timing-text" id="review-timing-text"></div>
                             </div>
                             <button class="card-cancel-btn" id="review-exit-btn">Exit review</button>
                         </div>
@@ -2144,9 +2232,30 @@
         var gradeButtons = document.getElementById('grade-buttons');
         var reviewExitBtn = document.getElementById('review-exit-btn');
         var reviewBackBtn = document.getElementById('review-back-btn');
+        var reviewTimingOverlay = document.getElementById('review-timing-overlay');
+        var reviewTimingText = document.getElementById('review-timing-text');
         var decks = [];
         var currentDeckId = null;
         var dueQueue = [];
+
+        function pluralize(n, one, few, many) {
+            var mod10 = n % 10, mod100 = n % 100;
+            if (mod10 === 1 && mod100 !== 11) return one;
+            if ([2, 3, 4].indexOf(mod10) !== -1 && [12, 13, 14].indexOf(mod100) === -1) return few;
+            return many;
+        }
+
+        function formatDuration(minutes) {
+            if (minutes <= 0) return "сейчас";
+            var d = Math.floor(minutes / 1440);
+            var h = Math.floor((minutes % 1440) / 60);
+            var m = minutes % 60;
+            var parts = [];
+            if (d) parts.push(d + " " + pluralize(d, "день", "дня", "дней"));
+            if (h) parts.push(h + " " + pluralize(h, "час", "часа", "часов"));
+            if (m) parts.push(m + " " + pluralize(m, "минута", "минуты", "минут"));
+            return parts.join(" ");
+        }
 
         function switchTab(tab) {
             var isChat = tab === 'chat';
@@ -2312,6 +2421,21 @@
             backText.textContent = card.back;
             item.appendChild(backText);
 
+            var badge = document.createElement('span');
+            badge.className = 'review-badge';
+            var cardNow = new Date();
+            if (card.due_at && new Date(card.due_at) <= cardNow) {
+                badge.classList.add('overdue');
+                badge.textContent = 'Просрочена';
+            } else if (card.repetitions === 0 && card.interval_minutes === 0) {
+                badge.classList.add('new-card');
+                badge.textContent = 'Новая';
+            } else {
+                badge.classList.add('normal');
+                badge.textContent = '↻ ' + formatDuration(card.interval_minutes || 0);
+            }
+            item.appendChild(badge);
+
             var editBtn = document.createElement('button');
             editBtn.className = 'card-action-btn';
             editBtn.textContent = '✎';
@@ -2462,9 +2586,10 @@
                 loadDecks();
                 return;
             }
-            reviewEmpty.hidden = true;
-            reviewCardEl.hidden = false;
-            cardFrontEl.textContent = card.front;
+             reviewEmpty.hidden = true;
+             reviewCardEl.hidden = false;
+             reviewTimingOverlay.classList.remove('visible');
+             cardFrontEl.textContent = card.front;
             cardBackEl.textContent = card.example ? card.back + ' — ' + card.example : card.back;
             cardBackEl.hidden = true;
             cardRevealBtn.hidden = false;
@@ -2495,9 +2620,16 @@
                     if (!r.ok) throw new Error('Review failed');
                     return r.json();
                 })
-                .then(function() {
+                .then(function(data) {
+                    var intervalMinutes = data.interval_minutes || 0;
+                    reviewTimingText.textContent = formatDuration(intervalMinutes);
+                    gradeButtons.hidden = true;
+                    reviewTimingOverlay.classList.add('visible');
                     dueQueue.shift();
-                    showNextCard();
+                    setTimeout(function() {
+                        reviewTimingOverlay.classList.remove('visible');
+                        showNextCard();
+                    }, 1500);
                 })
                 .catch(function(err) {
                     console.error('Failed to save review:', err);

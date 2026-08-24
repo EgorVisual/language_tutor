@@ -2,7 +2,6 @@ from typing import Any, Optional
 
 from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
 from ai_language_tutor.domain.repositories.conversation_repository import ConversationRepository
-
 from ai_language_tutor.services.conversations.mappers.message_mapper import message_to_dict
 from ai_language_tutor.services.conversations.utils.conversation_utils import truncate_title
 from ai_language_tutor.services.conversations.mappers.conversation_mapper import conversation_to_dict

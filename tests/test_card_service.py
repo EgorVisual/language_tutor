@@ -1,8 +1,8 @@
 from unittest.mock import Mock
 
 import pytest
-from ai_language_tutor.cards.utils.scheduler import Grade
 from ai_language_tutor.services.cards.service import CardService, DeckNotFoundError, CardAlreadyExistsError
+from ai_language_tutor.services.cards.utils.scheduler import Grade
 
 
 def build_service(repo: Mock, deck_repo: Mock | None = None) -> CardService:
@@ -140,7 +140,7 @@ def test_review_card_applies_schedule_and_saves() -> None:
     card.id = 1
     card.repetitions = 0
     card.ease_factor = 2.5
-    card.interval_days = 0
+    card.interval_minutes = 0
     repo = Mock()
     repo.get_by_id.return_value = card
     service = build_service(repo)
@@ -148,10 +148,10 @@ def test_review_card_applies_schedule_and_saves() -> None:
     result = service.review_card(1, Grade.GOOD)
 
     assert result is not None
-    assert result["interval_days"] == 1
+    assert result["interval_minutes"] == 1440
     assert result["grade"] == "good"
     assert card.repetitions == 1
-    assert card.interval_days == 1
+    assert card.interval_minutes == 1440
     repo.save.assert_called_once_with(card)
 
 
@@ -162,6 +162,26 @@ def test_review_card_missing_returns_none() -> None:
 
     assert service.review_card(999, Grade.GOOD) is None
     repo.save.assert_not_called()
+
+
+def test_review_card_response_uses_interval_minutes_for_format_duration() -> None:
+    card = Mock()
+    card.id = 42
+    card.repetitions = 3
+    card.ease_factor = 2.5
+    card.interval_minutes = 8640
+    repo = Mock()
+    repo.get_by_id.return_value = card
+    service = build_service(repo)
+
+    result = service.review_card(42, Grade.GOOD)
+
+    assert result is not None
+    assert "interval_minutes" in result
+    assert "interval_days" not in result
+    assert isinstance(result["interval_minutes"], int)
+    assert result["grade"] == "good"
+    assert "due_at" in result
 
 
 def test_delete_card_delegates_to_repository() -> None:

@@ -3,11 +3,10 @@ from datetime import datetime, timezone
 
 from ai_language_tutor.response_parser import TutorResponseParser
 from ai_language_tutor.services.cards.utils.scheduler import Grade, SM2Scheduler
-from ai_language_tutor.domain.repositories.card_repository import CardRepository
-from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
-
 from ai_language_tutor.services.cards.utils.card_utils import extract_new_word_items
 from ai_language_tutor.services.cards.mappers.card_mapper import card_to_dict
+from ai_language_tutor.domain.repositories.card_repository import CardRepository
+from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 
 
 class CardAlreadyExistsError(Exception):
@@ -101,19 +100,19 @@ class CardService:
         outcome = self._scheduler.review(
             repetitions=card.repetitions,
             ease_factor=card.ease_factor,
-            interval_days=card.interval_days,
+            interval_minutes=card.interval_minutes,
             grade=grade,
         )
         card.repetitions = outcome.repetitions
         card.ease_factor = outcome.ease_factor
-        card.interval_days = outcome.interval_days
+        card.interval_minutes = outcome.interval_minutes
         card.due_at = outcome.due_at
         self._repository.save(card)
 
         return {
             "card_id": card.id,
             "grade": grade.value,
-            "interval_days": outcome.interval_days,
+            "interval_minutes": outcome.interval_minutes,
             "due_at": outcome.due_at.isoformat(),
         }
 
