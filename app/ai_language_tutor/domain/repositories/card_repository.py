@@ -99,9 +99,10 @@ class CardRepository:
             if deck_id is not None:
                 query = query.filter(Card.deck_id == deck_id)
             total = query.count()
-            new_count = query.filter(Card.repetitions == 0).count()
+            new_count = query.filter(Card.repetitions == 0, Card.interval_minutes == 0).count()
+            learning = query.filter(Card.repetitions == 0, Card.interval_minutes > 0).count()
             due = query.filter(Card.due_at <= now).count()
-            return {"total": total, "new": new_count, "due": due}
+            return {"total": total, "new": new_count, "learning": learning, "due": due}
 
     def save(self, card: Card) -> None:
         with Session(engine) as session:

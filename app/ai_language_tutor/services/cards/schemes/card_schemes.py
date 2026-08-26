@@ -15,6 +15,7 @@ class CardDTO(BaseModel):
     repetitions: int
     due_at: str
     created_at: str
+    learning: bool
 
 
 class NewWordItem(BaseModel):
@@ -49,4 +50,5 @@ class ReviewResultDTO(BaseModel):
 class CardStatsDTO(BaseModel):
     total: int
     new: int
+    learning: int
     due: int

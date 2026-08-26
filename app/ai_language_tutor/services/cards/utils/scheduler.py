@@ -21,9 +21,7 @@ class ReviewOutcome:
 class SM2Scheduler:
     INITIAL_EASE_FACTOR = 2.5
     MIN_EASE_FACTOR = 1.3
-
     MIN_INTERVAL_MINUTES = 1
-    RELEARNING_THRESHOLD_MINUTES = 1440
 
     def review(
         self,
@@ -53,37 +51,24 @@ class SM2Scheduler:
         grade: Grade,
     ) -> tuple[int, float, int]:
         if grade is Grade.AGAIN:
-            new_ease = max(self.MIN_EASE_FACTOR, ease_factor - 0.2)
-            if interval_minutes >= self.RELEARNING_THRESHOLD_MINUTES:
-                new_interval = 10
-            else:
-                new_interval = self.RELEARNING_THRESHOLD_MINUTES
-            return 0, new_ease, new_interval
-        if grade is Grade.HARD:
-            new_reps = repetitions + 1
-            new_ease = max(self.MIN_EASE_FACTOR, ease_factor - 0.15)
-            new_interval = max(self.MIN_INTERVAL_MINUTES, round(interval_minutes * 1.2))
-            return new_reps, new_ease, new_interval
-        if grade is Grade.GOOD:
-            new_reps = repetitions + 1
-            new_interval = self._good_interval(new_reps, interval_minutes, ease_factor)
-            return new_reps, ease_factor, new_interval
+            new_ease = max(self.MIN_EASE_FACTOR, ease_factor - 0.70)
+            return 0, new_ease, self.MIN_INTERVAL_MINUTES
 
         new_reps = repetitions + 1
-        new_ease = ease_factor + 0.15
-        new_interval = self._easy_interval(new_reps, interval_minutes, ease_factor)
+        new_ease = self._new_ease(ease_factor, grade)
+        new_interval = self._calc_interval(new_reps, interval_minutes, new_ease)
         return new_reps, new_ease, new_interval
 
-    def _good_interval(self, repetitions: int, interval_minutes: int, ease_factor: float) -> int:
+    def _new_ease(self, ease_factor: float, grade: Grade) -> float:
+        if grade is Grade.HARD:
+            return max(self.MIN_EASE_FACTOR, ease_factor - 0.30)
+        if grade is Grade.GOOD:
+            return max(self.MIN_EASE_FACTOR, ease_factor - 0.05)
+        return ease_factor + 0.15
+
+    def _calc_interval(self, repetitions: int, interval_minutes: int, ease_factor: float) -> int:
         if repetitions == 1:
             return 1440
         if repetitions == 2:
             return 8640
-        return max(interval_minutes + 1, round(interval_minutes * ease_factor))
-
-    def _easy_interval(self, repetitions: int, interval_minutes: int, ease_factor: float) -> int:
-        if repetitions == 1:
-            return 5760
-        if repetitions == 2:
-            return 14400
-        return max(interval_minutes + 1, round(interval_minutes * ease_factor * 1.3))
+        return max(self.MIN_INTERVAL_MINUTES, round(interval_minutes * ease_factor))

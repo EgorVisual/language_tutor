@@ -16,8 +16,9 @@ class CardMapper:
             "interval_minutes": card.interval_minutes,
             "repetitions": card.repetitions,
             "due_at": card.due_at.isoformat(),
-        "created_at": card.created_at.isoformat(),
-    }
+            "created_at": card.created_at.isoformat(),
+            "learning": card.repetitions == 0 and card.interval_minutes > 0,
+        }
 
 
 card_to_dict = CardMapper.to_dict

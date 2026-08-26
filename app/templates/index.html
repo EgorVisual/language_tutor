@@ -1095,6 +1095,11 @@
             color: #2563eb;
         }
 
+        .review-badge.learning {
+            background: #fefce8;
+            color: #a16207;
+        }
+
         .review-timing-overlay {
             position: absolute;
             top: 0;
@@ -2430,6 +2435,9 @@
             } else if (card.repetitions === 0 && card.interval_minutes === 0) {
                 badge.classList.add('new-card');
                 badge.textContent = 'Новая';
+            } else if (card.repetitions === 0 && card.interval_minutes > 0) {
+                badge.classList.add('learning');
+                badge.textContent = 'На обучении';
             } else {
                 badge.classList.add('normal');
                 badge.textContent = '↻ ' + formatDuration(card.interval_minutes || 0);
@@ -2625,7 +2633,21 @@
                     reviewTimingText.textContent = formatDuration(intervalMinutes);
                     gradeButtons.hidden = true;
                     reviewTimingOverlay.classList.add('visible');
-                    dueQueue.shift();
+                    var current = dueQueue.shift();
+                    if (btn.dataset.grade === 'again' && intervalMinutes > 0) {
+                        dueQueue.push({
+                            id: current.id,
+                            front: current.front,
+                            back: current.back,
+                            example: current.example,
+                            deck_id: current.deck_id,
+                            ease_factor: current.ease_factor,
+                            interval_minutes: intervalMinutes,
+                            repetitions: 0,
+                            due_at: data.due_at,
+                            created_at: current.created_at
+                        });
+                    }
                     setTimeout(function() {
                         reviewTimingOverlay.classList.remove('visible');
                         showNextCard();
