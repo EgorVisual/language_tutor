@@ -76,7 +76,7 @@ class CardRepository:
 
     def fetch_all(self, deck_id: Optional[int] = None) -> list[Card]:
         with Session(engine) as session:
-            query = session.query(Card).order_by(Card.created_at.desc())
+            query = session.query(Card).order_by(Card.due_at.asc())
             if deck_id is not None:
                 query = query.filter(Card.deck_id == deck_id)
             cards = query.all()

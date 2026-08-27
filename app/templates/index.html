@@ -1005,6 +1005,11 @@
             gap: 8px;
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
+            transition: opacity 0.15s ease;
+        }
+
+        .cards-list.fading {
+            opacity: 0.3;
         }
 
         .cards-list-title {
@@ -2242,6 +2247,8 @@
         var decks = [];
         var currentDeckId = null;
         var dueQueue = [];
+        var editingCardId = null;
+        var deckRefreshTimer = null;
 
         function pluralize(n, one, few, many) {
             var mod10 = n % 10, mod100 = n % 100;
@@ -2262,6 +2269,33 @@
             return parts.join(" ");
         }
 
+        function formatTimeLeft(dueAt) {
+            if (!dueAt) return "готово";
+            var due = new Date(dueAt);
+            var now = new Date();
+            if (due <= now) return "готово";
+            var diffMs = due - now;
+            var diffMin = Math.ceil(diffMs / 60000);
+            return "через " + formatDuration(diffMin);
+        }
+
+        function startDeckRefreshTimer() {
+            stopDeckRefreshTimer();
+            deckRefreshTimer = setInterval(function() {
+                if (editingCardId !== null) return;
+                if (deckView.hidden) return;
+                if (decksModule.hidden) return;
+                loadDeckCards();
+            }, 30000);
+        }
+
+        function stopDeckRefreshTimer() {
+            if (deckRefreshTimer !== null) {
+                clearInterval(deckRefreshTimer);
+                deckRefreshTimer = null;
+            }
+        }
+
         function switchTab(tab) {
             var isChat = tab === 'chat';
             document.querySelectorAll('.tab').forEach(function(btn) {
@@ -2275,6 +2309,9 @@
                 decksModule.hidden = false;
                 cardsModule.hidden = true;
                 loadDecks();
+                startDeckRefreshTimer();
+            } else {
+                stopDeckRefreshTimer();
             }
         }
 
@@ -2339,7 +2376,9 @@
         }
 
         function loadDeckCards() {
+            if (editingCardId !== null) return;
             var list = document.getElementById('cards-list');
+            list.classList.add('fading');
             fetch("/api/v1/cards/?deck_id=" + currentDeckId)
                 .then(function(r) { return r.json(); })
                 .then(function(cards) {
@@ -2357,6 +2396,9 @@
                 })
                 .catch(function(err) {
                     console.error('Failed to load cards:', err);
+                })
+                .finally(function() {
+                    list.classList.remove('fading');
                 });
         }
 
@@ -2386,6 +2428,7 @@
                     var front = frontInput.value.trim();
                     var back = backInput.value.trim();
                     if (!front || !back) return;
+                    editingCardId = null;
                     fetch("/api/v1/cards/" + card.id, {
                         method: "PUT",
                         headers: { "Content-Type": "application/json" },
@@ -2408,6 +2451,7 @@
                 cancelBtn.className = 'card-cancel-btn';
                 cancelBtn.textContent = 'Cancel';
                 cancelBtn.addEventListener('click', function() {
+                    editingCardId = null;
                     renderDeckDetail();
                 });
                 form.appendChild(cancelBtn);
@@ -2429,18 +2473,23 @@
             var badge = document.createElement('span');
             badge.className = 'review-badge';
             var cardNow = new Date();
-            if (card.due_at && new Date(card.due_at) <= cardNow) {
-                badge.classList.add('overdue');
-                badge.textContent = 'Просрочена';
-            } else if (card.repetitions === 0 && card.interval_minutes === 0) {
+            var cardDue = card.due_at && new Date(card.due_at);
+            var isDue = !!cardDue && cardDue <= cardNow;
+            if (card.repetitions === 0 && card.interval_minutes === 0) {
                 badge.classList.add('new-card');
                 badge.textContent = 'Новая';
+            } else if (isDue && card.repetitions > 0) {
+                badge.classList.add('overdue');
+                badge.textContent = 'Просрочена';
+            } else if (isDue) {
+                badge.classList.add('normal');
+                badge.textContent = 'готово';
             } else if (card.repetitions === 0 && card.interval_minutes > 0) {
                 badge.classList.add('learning');
                 badge.textContent = 'На обучении';
             } else {
                 badge.classList.add('normal');
-                badge.textContent = '↻ ' + formatDuration(card.interval_minutes || 0);
+                badge.textContent = formatTimeLeft(card.due_at);
             }
             item.appendChild(badge);
 
@@ -2449,6 +2498,7 @@
             editBtn.textContent = '✎';
             editBtn.title = 'Edit card';
             editBtn.addEventListener('click', function() {
+                editingCardId = card.id;
                 var parent = item.parentNode;
                 var fresh = buildCardItem(card, true);
                 parent.replaceChild(fresh, item);
@@ -2558,6 +2608,7 @@
         });
 
         deckPracticeBtn.addEventListener('click', function() {
+            stopDeckRefreshTimer();
             decksModule.hidden = true;
             cardsModule.hidden = false;
             startReview();
@@ -2662,11 +2713,13 @@
         reviewExitBtn.addEventListener('click', function() {
             cardsModule.hidden = true;
             decksModule.hidden = false;
+            startDeckRefreshTimer();
         });
 
         reviewBackBtn.addEventListener('click', function() {
             cardsModule.hidden = true;
             decksModule.hidden = false;
+            startDeckRefreshTimer();
         });
 
         userInput.focus();
