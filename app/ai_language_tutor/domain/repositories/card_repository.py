@@ -1,4 +1,3 @@
-from typing import Optional
 from datetime import datetime
 
 from sqlalchemy import func, text
@@ -53,7 +52,7 @@ class CardRepository:
         front: str,
         back: str,
         deck_id: int,
-        example: Optional[str] = None,
+        example: str | None = None,
     ) -> Card:
         with Session(engine) as session:
             card = Card(front=front, back=back, example=example, deck_id=deck_id)
@@ -62,7 +61,7 @@ class CardRepository:
             session.refresh(card)
             return card
 
-    def get_by_front(self, front: str, deck_id: int) -> Optional[Card]:
+    def get_by_front(self, front: str, deck_id: int) -> Card | None:
         with Session(engine) as session:
             return (
                 session.query(Card)
@@ -70,11 +69,11 @@ class CardRepository:
                 .first()
             )
 
-    def get_by_id(self, card_id: int) -> Optional[Card]:
+    def get_by_id(self, card_id: int) -> Card | None:
         with Session(engine) as session:
             return session.query(Card).filter(Card.id == card_id).first()
 
-    def fetch_all(self, deck_id: Optional[int] = None) -> list[Card]:
+    def fetch_all(self, deck_id: int | None = None) -> list[Card]:
         with Session(engine) as session:
             query = session.query(Card).order_by(Card.due_at.asc())
             if deck_id is not None:
@@ -93,7 +92,7 @@ class CardRepository:
             )
             return cards  # type: ignore[no-any-return]
 
-    def count_stats(self, deck_id: Optional[int], now: datetime) -> dict[str, int]:
+    def count_stats(self, deck_id: int | None, now: datetime) -> dict[str, int]:
         with Session(engine) as session:
             query = session.query(Card)
             if deck_id is not None:

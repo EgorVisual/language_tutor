@@ -118,3 +118,83 @@ Blur блюрит ТОЛЬКО новые сообщения при включё
 - `--noqa: B008` для `Depends()` в дефолтах FastAPI, `type: ignore` где нужно
 - Комментарии в коде не добавлять
 - ENV-переменные с префиксом `BACKEND_` для Docker, без префикса для локального `.env`
+
+
+## Деки и карточки (flashcards)
+
+Система деков для изучения слов и фраз с интервальным повторением.
+
+### Архитектура деков
+
+```
+app/api/v1/
+  routes/decks.py              — CRUD деков + импорт APKG
+  scheme/decks.py              — DeckRequest, ApkgImportResponse
+  ai_language_tutor/services/decks/
+    service.py                 — DeckService: создание, переименование, удаление, импорт
+    models.py                  — ORM: Deck, Card (связь с User через deck.owner_id)
+    repository.py              — DeckRepository, CardRepository
+    utils/apkg_parser.py       — APKGParser: парсинг Anki файлов → список карточек
+  ai_language_tutor/services/cards/
+    service.py                 — CardService: управление карточками, spaced repetition
+```
+
+### Импорт APKG файлов
+
+Функциональность для импорта карточек из Anki (.apkg файлов).
+
+**API endpoint:**
+```
+POST /api/v1/decks/{deck_id}/import-apkg
+```
+
+**Параметры:**
+- `deck_id` (path): ID существующего дека
+- `file` (multipart/form-data): APKG файл
+
+**Ответ (ApkgImportResponse):**
+```json
+{
+  "imported": 100,
+  "failed":和张 5,
+  "duplicate_skipped": 15,
+  "total_attempted": 120,
+  "success_rate": 83.3,
+  "processing_time_seconds": 12.5,
+  "cards_per_second": 9.6,
+  "errors": ["Card 45: missing required fields", "..."]
+}
+```
+
+**Ограничения:**
+- Максимальный размер файла: 250MB
+- Проверка ZIP структуры
+- Проверка SQLite базы Anki
+
+**Маппинг полей:**
+- TOEFL формат (15+ полей): поле 0 → front (слово), поле 3 → back (определение), поле 4 → example (пример)
+- Базовый формат: первое непустое поле → front, поле с пробелами/точками → back/example
+
+**Фронтенд:**
+- Кнопка импорта 📥 в заголовке деки
+- Индикатор прогресса с этапами загрузки/импорта/завершения
+- Подробный отчёт после завершения
+- Обработка ошибок (сетевые, размер файла, формат)
+
+### Spaced Repetition
+
+Система интервального повторения на основе алгоритма SM-2:
+- Карточки с разными интервалами повторения
+- Оценка recall (от 1 до 5)
+- Автоматический расчёт следующего повторения
+- Queue из due карточек для практики
+
+### Контракт карточек
+
+Карточка содержит:
+- `front` (слово/фраза)
+- `back` (значение/перевод) 
+- `example` (пример использования, опционально)
+- `due_at` (следующее повторение)
+- `interval` (интервал в днях)
+- `ease_factor` (коэффициент лёгкости)

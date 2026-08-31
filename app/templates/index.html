@@ -1349,6 +1349,36 @@
             font-size: 13px;
         }
 
+        .import-progress {
+            margin-top:'inherit6px;
+            margin-bottom: 16px;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+
+        .import-progress-text {
+            font-size: 14px;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .import-progress-bar {
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .import-progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
         .review-deck-label {
             font-size: 13px;
             color: var(--text-muted);
@@ -1432,6 +1462,7 @@
                             <span class="deck-title" id="deck-title"></span>
                             <button class="card-action-btn" id="deck-rename-btn" title="Rename deck">✎</button>
                             <button class="card-action-btn delete" id="deck-delete-btn" title="Delete deck">✕</button>
+                            <button class="card-action-btn" id="deck-import-btn" title="Import APKG">📥</button>
                             <button class="reveal-btn" id="deck-practice-btn">▶ Practice</button>
                         </div>
 
@@ -1440,6 +1471,13 @@
                             <textarea id="card-back-input" rows="2" placeholder="Meaning / translation (back)"></textarea>
                             <button class="new-chat-btn" type="submit">Add card</button>
                         </form>
+                        
+                        <div class="import-progress" id="import-progress" hidden>
+                            <div class="import-progress-text" id="import-progress-text">Importing APKG file...</div>
+                            <div class="import-progress-bar">
+                                <div class="import-progress-fill" id="import-progress-fill"></div>
+                            </div>
+                        </div>
 
                         <div class="cards-list-title">Cards in this deck</div>
                         <div class="cards-list" id="cards-list"></div>
@@ -2230,6 +2268,7 @@
         var newDeckBtn = document.getElementById('new-deck-btn');
         var deckRenameBtn = document.getElementById('deck-rename-btn');
         var deckDeleteBtn = document.getElementById('deck-delete-btn');
+        var deckImportBtn = document.getElementById('deck-import-btn');
         var deckPracticeBtn = document.getElementById('deck-practice-btn');
         var cardsModule = document.getElementById('cards-module');
         var reviewDeckLabel = document.getElementById('review-deck-label');
@@ -2249,6 +2288,26 @@
         var dueQueue = [];
         var editingCardId = null;
         var deckRefreshTimer = null;
+        
+        // Create hidden file input for APKG import
+        var importFileInput = document.createElement('input');
+        importFileInput.type = 'file';
+        importFileInput.accept = '.apkg';
+        importFileInput.style.display = 'none';
+        document.body.appendChild(importFileInput);
+
+        // Handle file selection
+        importFileInput.addEventListener('change', function() {
+            if (!this.files || this.files.length === 0) {
+                return;
+            }
+            
+            var file = this.files[0];
+            importApkg(file);
+            
+            // Reset input to allow selecting same file again
+            this.value = '';
+        });
 
         function pluralize(n, one, few, many) {
             var mod10 = n % 10, mod100 = n % 100;
@@ -2400,6 +2459,109 @@
                 .finally(function() {
                     list.classList.remove('fading');
                 });
+        }
+
+        async function importApkg(file) {
+            if (!currentDeckId) {
+                alert('Please select a deck first');
+                return;
+            }
+
+            // Show progress indicator
+            var progressEl = document.getElementById('import-progress');
+            var progressText = document.getElementById('import-progress-text');
+            var progressFill = document.getElementById('import-progress-fill');
+            
+            progressEl.hidden = false;
+            progressText.textContent = 'Uploading APKG file...';
+            progressFill.style.width = '30%';
+
+            var formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                progressText.textContent = 'Importing cards...';
+                progressFill.style.width = '60%';
+
+                var response = await fetch("/api/v1/decks/" + currentDeckId + "/import-apkg", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    var errorText = await response.text();
+                    throw new Error('Import failed: ' + (response.statusText || errorText));
+                }
+
+                var result = await response.json();
+                
+                progressText.textContent = 'Import complete!';
+                progressFill.style.width = '100%';
+
+                // Show result summary
+                var successRate = result.success_rate ? result.success_rate.toFixed(1) : '0.0';
+                var message = `✅ APKG Import Completed
+
+📊 Statistics:
+• Imported: ${result.imported} cards
+• Failed: ${result.failed} cards  
+• Duplicates skipped: ${result.duplicate_skipped}
+• Success rate: ${successRate}%
+• Processing time: ${result.processing_time_seconds}s
+• Speed: ${result.cards_per_second ? result.cards_per_second.toFixed(1) : '0'} cards/s
+
+📈 Total: ${result.total_attempted} cards processed`;
+
+                if (result.errors && result.errors.length > 0) {
+                    message += `\n\n⚠️ Errors (${result.errors.length}):`;
+                    result.errors.slice(0, 3).forEach(function(error, i) {
+                        message += `\n  ${i + 1}. ${error}`;
+                    });
+                    if (result.errors.length > 3) {
+                        message += `\n  ... and ${result.errors.length - 3} more errors`;
+                    }
+                }
+
+                alert(message);
+
+                // Update UI
+                loadDeckCards();
+                loadDecks();
+
+                // Hide progress after delay
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                    progressFill.style.width = '0%';
+                }, 2000);
+
+            } catch (error) {
+                progressText.textContent = 'Import failed';
+                progressFill.style.width = '0%';
+                
+                var errorMessage = 'Import failed';
+                
+                if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                    errorMessage = 'Network error: Cannot connect to server. Please check your internet connection.';
+                } else if (error.message.includes('400') || error.message.includes('Bad Request')) {
+                    errorMessage = 'Invalid file: ' + error.message;
+                } else if (error.message.includes('404')) {
+                    errorMessage = 'Deck not found. Please refresh the page and try again.';
+                } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
+                    errorMessage = 'File too large. Maximum file size is 250MB.';
+                } else if (error.message.includes('500')) {
+                    errorMessage = 'Server error. Please try again later.';
+                } else {
+                    errorMessage = error.message;
+                }
+                
+                alert(errorMessage);
+                console.error('APKG import error:', error);
+                
+                // Hide progress after error
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                }, 1500);
+            }
         }
 
         function buildCardItem(card, editing) {
@@ -2612,6 +2774,14 @@
             decksModule.hidden = true;
             cardsModule.hidden = false;
             startReview();
+        });
+
+        deckImportBtn.addEventListener('click', function() {
+            if (!currentDeckId) {
+                alert('Please select a deck first');
+                return;
+            }
+            importFileInput.click();
         });
 
         function startReview() {

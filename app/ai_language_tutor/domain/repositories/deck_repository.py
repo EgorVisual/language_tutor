@@ -1,4 +1,3 @@
-from typing import Optional
 from datetime import datetime
 
 from sqlalchemy import text
@@ -49,7 +48,7 @@ class DeckRepository:
             session.refresh(deck)
             return deck
 
-    def get_by_id(self, deck_id: int) -> Optional[Deck]:
+    def get_by_id(self, deck_id: int) -> Deck | None:
         with Session(engine) as session:
             return session.query(Deck).filter(Deck.id == deck_id).first()
 

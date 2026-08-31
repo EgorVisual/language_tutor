@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import Depends, APIRouter, HTTPException
 from pydantic import BaseModel
@@ -18,8 +18,8 @@ class CreateConversationRequest(BaseModel):
 
 
 class UpdateSettingsRequest(BaseModel):
-    blur_enabled: Optional[bool] = None
-    pronunciation_enabled: Optional[bool] = None
+    blur_enabled: bool | None = None
+    pronunciation_enabled: bool | None = None
 
 
 class RenameRequest(BaseModel):
@@ -43,7 +43,7 @@ async def list_conversations(
 
 @router.post("/", status_code=HTTPStatus.CREATED)
 async def create_conversation(
-    body: Optional[CreateConversationRequest] = None,
+    body: CreateConversationRequest | None = None,
     conversation_service: ConversationService = Depends(get_conversation_service),  # noqa: B008
 ) -> dict[str, Any]:
     if body is not None and body.profile not in PROFILES:

@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import Depends, APIRouter, HTTPException
 from core.dependecies.cards import get_card_service
@@ -23,7 +23,7 @@ async def get_due_cards(
 
 @router.get("/stats", status_code=HTTPStatus.OK)
 async def get_card_stats(
-    deck_id: Optional[int] = None,
+    deck_id: int | None = None,
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, int]:
     return card_service.stats(deck_id)  # type: ignore[no-any-return]
@@ -31,7 +31,7 @@ async def get_card_stats(
 
 @router.get("/", status_code=HTTPStatus.OK)
 async def list_cards(
-    deck_id: Optional[int] = None,
+    deck_id: int | None = None,
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
     return card_service.list_cards(deck_id)  # type: ignore[no-any-return]

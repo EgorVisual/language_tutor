@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any
 
 from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
 from ai_language_tutor.domain.repositories.conversation_repository import ConversationRepository
@@ -24,7 +24,7 @@ class ConversationService:
     def list_conversations(self) -> list[dict[str, Any]]:
         return [conversation_to_dict(c) for c in self._repository.fetch_all()]
 
-    def get_conversation(self, conversation_id: str) -> Optional[dict[str, Any]]:
+    def get_conversation(self, conversation_id: str) -> dict[str, Any] | None:
         conv = self._repository.get_by_id(conversation_id)
 
         if conv is None:
@@ -44,12 +44,12 @@ class ConversationService:
     def update_settings(
         self,
         conv_id: str,
-        blur_enabled: Optional[bool] = None,
-        pronunciation_enabled: Optional[bool] = None,
+        blur_enabled: bool | None = None,
+        pronunciation_enabled: bool | None = None,
     ) -> bool:
         return self._repository.update_settings(conv_id, blur_enabled, pronunciation_enabled)  # type: ignore[no-any-return]
 
-    def ensure_conversation(self, conversation_id: Optional[str]) -> str:
+    def ensure_conversation(self, conversation_id: str | None) -> str:
         if conversation_id and self._repository.get_by_id(conversation_id):
             return conversation_id
 

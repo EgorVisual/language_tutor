@@ -1,4 +1,3 @@
-from typing import Optional
 
 from pydantic import Field, BaseModel
 from ai_language_tutor.services.cards.utils.scheduler import Grade
@@ -7,8 +6,8 @@ from ai_language_tutor.services.cards.utils.scheduler import Grade
 class CreateCardRequest(BaseModel):
     front: str = Field(min_length=1, max_length=200)
     back: str = Field(min_length=1)
-    deck_id: Optional[int] = None
-    example: Optional[str] = None
+    deck_id: int | None = None
+    example: str | None = None
 
 
 class ReviewCardRequest(BaseModel):

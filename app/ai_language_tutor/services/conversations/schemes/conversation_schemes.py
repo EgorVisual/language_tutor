@@ -1,4 +1,3 @@
-from typing import Optional
 
 from pydantic import BaseModel
 from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
@@ -29,5 +28,5 @@ class CreateConversationCommand(BaseModel):
 
 
 class UpdateSettingsCommand(BaseModel):
-    blur_enabled: Optional[bool] = None
-    pronunciation_enabled: Optional[bool] = None
+    blur_enabled: bool | None = None
+    pronunciation_enabled: bool | None = None

@@ -1,4 +1,3 @@
-from typing import Optional
 
 from core.config import SETTINGS
 from core.log_config import logger
@@ -14,7 +13,7 @@ class OpenRouterChatGenerator(ChatGenerator):
 
         self.__logger = logger
 
-    def generate_dialogue(self, chat_payload: OpenRouterChatPayload) -> Optional[ChatCompletion]:
+    def generate_dialogue(self, chat_payload: OpenRouterChatPayload) -> ChatCompletion | None:
         try:
             completion = openrouter_client.chat.completions.create(
                 model=chat_payload.model_name,

@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any
 from datetime import datetime, timezone
 
 from ai_language_tutor.response_parser import TutorResponseParser
@@ -21,9 +21,9 @@ class CardService:
     def __init__(
         self,
         repository: CardRepository,
-        scheduler: Optional[SM2Scheduler] = None,
-        parser: Optional[TutorResponseParser] = None,
-        deck_repository: Optional[DeckRepository] = None,
+        scheduler: SM2Scheduler | None = None,
+        parser: TutorResponseParser | None = None,
+        deck_repository: DeckRepository | None = None,
     ) -> None:
         self._repository = repository
         self._scheduler = scheduler or SM2Scheduler()
@@ -46,14 +46,14 @@ class CardService:
             added += 1
         return added
 
-    def list_cards(self, deck_id: Optional[int] = None) -> list[dict[str, Any]]:
+    def list_cards(self, deck_id: int | None = None) -> list[dict[str, Any]]:
         return [card_to_dict(card) for card in self._repository.fetch_all(deck_id)]
 
     def get_due(self, deck_id: int, limit: int = 20) -> list[dict[str, Any]]:
         now = datetime.now(timezone.utc)
         return [card_to_dict(card) for card in self._repository.get_due(deck_id, limit, now)]
 
-    def stats(self, deck_id: Optional[int] = None) -> dict[str, int]:
+    def stats(self, deck_id: int | None = None) -> dict[str, int]:
         now = datetime.now(timezone.utc)
         return self._repository.count_stats(deck_id, now)  # type: ignore[no-any-return]
 
@@ -62,7 +62,7 @@ class CardService:
         front: str,
         back: str,
         deck_id: int,
-        example: Optional[str] = None,
+        example: str | None = None,
     ) -> dict[str, Any]:
         if self._deck_repository.get_by_id(deck_id) is None:
             raise DeckNotFoundError(deck_id)
@@ -76,8 +76,8 @@ class CardService:
         card_id: int,
         front: str,
         back: str,
-        example: Optional[str] = None,
-    ) -> Optional[dict[str, Any]]:
+        example: str | None = None,
+    ) -> dict[str, Any] | None:
         card = self._repository.get_by_id(card_id)
         if card is None:
             return None
@@ -92,7 +92,7 @@ class CardService:
         self._repository.save(card)
         return card_to_dict(card)
 
-    def review_card(self, card_id: int, grade: Grade) -> Optional[dict[str, Any]]:
+    def review_card(self, card_id: int, grade: Grade) -> dict[str, Any] | None:
         card = self._repository.get_by_id(card_id)
         if card is None:
             return None

@@ -1,4 +1,3 @@
-from typing import Optional
 from datetime import datetime, timezone
 
 from sqlalchemy import text
@@ -52,7 +51,7 @@ class ConversationRepository:
                 .all()
             )
 
-    def get_by_id(self, conv_id: str) -> Optional[Conversation]:
+    def get_by_id(self, conv_id: str) -> Conversation | None:
         with Session(engine) as session:
             return session.query(Conversation).filter(Conversation.id == conv_id).first()
 
@@ -87,8 +86,8 @@ class ConversationRepository:
     def update_settings(
         self,
         conv_id: str,
-        blur_enabled: Optional[bool] = None,
-        pronunciation_enabled: Optional[bool] = None,
+        blur_enabled: bool | None = None,
+        pronunciation_enabled: bool | None = None,
     ) -> bool:
         with Session(engine) as session:
             conv = session.query(Conversation).filter(Conversation.id == conv_id).first()

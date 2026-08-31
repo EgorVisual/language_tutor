@@ -1,5 +1,4 @@
 from http import HTTPStatus
-from typing import Type
 
 from fastapi import File, Form, Depends, APIRouter, UploadFile
 from pydantic import BaseModel
@@ -9,7 +8,7 @@ from ai_language_tutor.transcriber import Transcriber
 
 router = APIRouter(prefix="/transcriber")
 
-def validate_json(model: Type[BaseModel]):
+def validate_json(model: type[BaseModel]):
     def wrapper(body: str = Form(...)):
             return model.parse_raw(body)
 
