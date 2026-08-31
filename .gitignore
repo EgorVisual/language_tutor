@@ -211,4 +211,5 @@ __marimo__/
 
 .idea
 .DS_Store!/.opencode/
+cards_file/
 .opencode/
