@@ -66,6 +66,18 @@ class APKGParser:
                                 total_notes=0,
                                 parse_errors=self.parse_errors
                             )
+                        
+                        # Check for Anki update message files
+                        if total_notes == 1:
+                            cursor.execute("SELECT flds FROM notes LIMIT 1")
+                            sample_note = cursor.fetchone()
+                            if sample_note and sample_note[0]:
+                                first_field = sample_note[0].split('\x1f')[0] if '\x1f' in sample_note[0] else sample_note[0]
+                                if "Please update to the latest Anki version" in first_field:
+                                    raise ValueError(
+                                        "APKG file requires Anki update. "
+                                        "Please update Anki to latest version and re-export the file."
+                                    )
 
                         cursor.execute("SELECT flds FROM notes")
                         notes = cursor.fetchall()
@@ -116,16 +128,12 @@ class APKGParser:
         """Parse note fields and map to Card model for TOEFL format."""
         fields = flds.split("\x1f")
 
-        if len(fields) < 5:  # TOEFL format has at least 5 fields
-            self.parse_errors.append(f"Note {note_index+1}: insufficient fields ({len(fields)})")
-            return None
-
         try:
             # Try different field mapping strategies
             card = self._try_toefl_mapping(fields, note_index)
             if card:
                 return card
-                
+
             # Fallback to basic mapping
             card = self._try_basic_mapping(fields, note_index)
             if card:
@@ -153,24 +161,22 @@ class APKGParser:
 
     def _try_basic_mapping(self, fields: list[str], note_index: int) -> ApkgCard | None:
         """Try basic field mapping for simpler formats."""
-        # Look for first non-empty field as front
         front = None
         back = None
         example = None
-        
+
         for i, field in enumerate(fields):
-            field = field.strip()
             if field:
                 if front is None:
                     front = field
-                elif back is None and len(field) > 10:  # Definition is usually longer
+                elif back is None:
                     back = field
-                elif example is None and (" " in field or "." in field):  # Example usually has spaces or punctuation
+                elif example is None:
                     example = field
-                    
+
         if front and back:
             return self._create_card(front, back, example, fields)
-            
+
         return None
 
     def _create_card(self, front: str, back: str, example: str | None, raw_fields: list[str]) -> ApkgCard:
