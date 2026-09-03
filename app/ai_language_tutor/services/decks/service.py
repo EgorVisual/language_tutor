@@ -2,6 +2,7 @@ from typing import Any
 from datetime import datetime, timezone
 
 from ai_language_tutor.services.cards.service import CardService, CardAlreadyExistsError
+from ai_language_tutor.services.decks.utils.txt_parser import TxtParser
 from ai_language_tutor.services.decks.utils.apkg_parser import APKGParser
 from ai_language_tutor.services.decks.mappers.deck_mapper import deck_to_dict
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
@@ -110,4 +111,69 @@ class DeckService:
             "errors": errors[:20],  # Limit error list size
             "has_more_errors": len(errors) > 20,
             "error_count": len(errors)
+        }
+
+    def import_txt(
+        self,
+        deck_id: int,
+        file_content: bytes,
+        card_service: CardService,
+        max_file_size_mb: int = 50,
+    ) -> dict[str, Any]:
+        import time
+        start_time = time.time()
+
+        deck = self._repository.get_by_id(deck_id)
+        if deck is None:
+            raise ValueError(f"Deck with id {deck_id} does not exist")
+
+        max_size_bytes = max_file_size_mb * 1024 * 1024
+        if len(file_content) > max_size_bytes:
+            raise ValueError(f"File exceeds maximum size limit ({max_file_size_mb}MB)")
+
+        text_preview = file_content[:2000].decode("utf-8", errors="ignore")
+        if "#separator:" not in text_preview:
+            raise ValueError("Invalid TXT file: missing #separator directive")
+
+        parser = TxtParser(file_content)
+        result = parser.parse()
+
+        imported = 0
+        failed = 0
+        duplicate_skipped = 0
+        errors: list[str] = []
+
+        for i, txt_card in enumerate(result.cards):
+            try:
+                card_service.create_card(
+                    front=txt_card.front,
+                    back=txt_card.back,
+                    deck_id=deck_id,
+                    transcription=txt_card.transcription,
+                )
+                imported += 1
+            except CardAlreadyExistsError:
+                duplicate_skipped += 1
+            except Exception as e:
+                failed += 1
+                errors.append(f"Card {i+1} ('{txt_card.front[:30]}...'): {e!s}"[:100])
+
+        errors.extend(result.parse_errors)
+
+        end_time = time.time()
+        processing_time = end_time - start_time
+
+        return {
+            "deck_id": deck_id,
+            "deck_name": deck.name,
+            "imported": imported,
+            "failed": failed,
+            "duplicate_skipped": duplicate_skipped,
+            "total_attempted": len(result.cards),
+            "success_rate": (imported / len(result.cards) * 100) if result.cards else 0,
+            "processing_time_seconds": round(processing_time, 2),
+            "cards_per_second": round(imported / processing_time, 2) if processing_time > 0 else 0,
+            "errors": errors[:20],
+            "has_more_errors": len(errors) > 20,
+            "error_count": len(errors),
         }

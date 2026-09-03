@@ -17,6 +17,7 @@ class Card(Base):
     front = Column(String, nullable=False)
     back = Column(Text, nullable=False)
     example = Column(Text, nullable=True)
+    transcription = Column(String, nullable=True)
     deck_id = Column(Integer, ForeignKey("decks.id", ondelete="CASCADE"), nullable=True, index=True)
     ease_factor = Column(Float, nullable=False, default=SM2Scheduler.INITIAL_EASE_FACTOR)
     interval_minutes = Column(Integer, nullable=False, default=0)

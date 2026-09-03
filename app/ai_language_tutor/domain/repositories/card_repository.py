@@ -44,6 +44,7 @@ class CardRepository:
                 "due_at TIMESTAMPTZ DEFAULT now() NOT NULL"
             ))
             conn.execute(text("ALTER TABLE cards ADD COLUMN IF NOT EXISTS deck_id INTEGER"))
+            conn.execute(text("ALTER TABLE cards ADD COLUMN IF NOT EXISTS transcription TEXT"))
             conn.execute(text("ALTER TABLE cards DROP CONSTRAINT IF EXISTS cards_front_key"))
             conn.commit()
 
@@ -53,9 +54,10 @@ class CardRepository:
         back: str,
         deck_id: int,
         example: str | None = None,
+        transcription: str | None = None,
     ) -> Card:
         with Session(engine) as session:
-            card = Card(front=front, back=back, example=example, deck_id=deck_id)
+            card = Card(front=front, back=back, example=example, deck_id=deck_id, transcription=transcription)
             session.add(card)
             session.commit()
             session.refresh(card)

@@ -7,7 +7,7 @@ from core.dependecies.decks import get_deck_service
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.decks.service import DeckService
 
-from api.v1.scheme.decks import DeckRequest, ApkgImportResponse
+from api.v1.scheme.decks import DeckRequest, TxtImportResponse, ApkgImportResponse
 
 
 router = APIRouter(prefix="/decks")
@@ -121,6 +121,65 @@ async def import_apkg(
         print(f"Unexpected error during APKG import: {e!s}")
         print(traceback.format_exc())
         
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error during file import"
+        )
+
+
+@router.post("/{deck_id}/import-txt", status_code=HTTPStatus.OK, response_model=TxtImportResponse)
+async def import_txt(
+    deck_id: int,
+    file: UploadFile = File(...),
+    deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
+    card_service: CardService = Depends(get_card_service),  # noqa: B008
+) -> TxtImportResponse:
+    if not file.filename or not file.filename.lower().endswith(".txt"):
+        raise HTTPException(
+            status_code=400,
+            detail="File must be a TXT file (.txt extension)"
+        )
+
+    try:
+        max_size = 50 * 1024 * 1024
+        content = await file.read()
+
+        if len(content) > max_size:
+            raise HTTPException(
+                status_code=400,
+                detail="File size exceeds maximum limit of 50MB"
+            )
+
+        text_preview = content[:2000].decode("utf-8", errors="ignore")
+        if "#separator:" not in text_preview:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid TXT file: missing #separator directive"
+            )
+
+        result = deck_service.import_txt(
+            deck_id=deck_id,
+            file_content=content,
+            card_service=card_service,
+        )
+
+        return TxtImportResponse(**result)
+
+    except HTTPException:
+        raise
+    except ValueError as e:
+        if "Deck with id" in str(e):
+            raise HTTPException(status_code=404, detail=str(e))
+        elif "exceeds maximum size" in str(e):
+            raise HTTPException(status_code=400, detail=str(e))
+        elif "missing #separator" in str(e):
+            raise HTTPException(status_code=400, detail=str(e))
+        else:
+            raise HTTPException(status_code=400, detail=f"Validation error: {e!s}")
+    except Exception as e:
+        import traceback
+        print(f"Unexpected error during TXT import: {e!s}")
+        print(traceback.format_exc())
         raise HTTPException(
             status_code=500,
             detail="Internal server error during file import"

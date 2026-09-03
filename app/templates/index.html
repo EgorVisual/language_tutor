@@ -893,6 +893,13 @@
             word-break: break-word;
         }
 
+        .card-transcription {
+            font-size: 16px;
+            color: var(--text-muted);
+            font-style: italic;
+            margin-top: -6px;
+        }
+
         .card-back {
             font-size: 16px;
             color: var(--text-secondary);
@@ -1463,6 +1470,7 @@
                             <button class="card-action-btn" id="deck-rename-btn" title="Rename deck">✎</button>
                             <button class="card-action-btn delete" id="deck-delete-btn" title="Delete deck">✕</button>
                             <button class="card-action-btn" id="deck-import-btn" title="Import APKG">📥</button>
+                            <button class="card-action-btn" id="deck-import-txt-btn" title="Import TXT">📄</button>
                             <button class="reveal-btn" id="deck-practice-btn">▶ Practice</button>
                         </div>
 
@@ -1493,6 +1501,7 @@
 
                         <div class="review-card" id="review-card" hidden>
                             <div class="card-front" id="card-front"></div>
+                            <div class="card-transcription" id="card-transcription" hidden></div>
                             <button class="speak-front-btn" id="card-speak-btn" title="Read aloud">♪</button>
                             <button class="reveal-btn" id="card-reveal">Show answer</button>
                             <div class="card-back" id="card-back" hidden></div>
@@ -2269,12 +2278,14 @@
         var deckRenameBtn = document.getElementById('deck-rename-btn');
         var deckDeleteBtn = document.getElementById('deck-delete-btn');
         var deckImportBtn = document.getElementById('deck-import-btn');
+        var deckImportTxtBtn = document.getElementById('deck-import-txt-btn');
         var deckPracticeBtn = document.getElementById('deck-practice-btn');
         var cardsModule = document.getElementById('cards-module');
         var reviewDeckLabel = document.getElementById('review-deck-label');
         var reviewCardEl = document.getElementById('review-card');
         var reviewEmpty = document.getElementById('review-empty');
         var cardFrontEl = document.getElementById('card-front');
+        var cardTranscriptionEl = document.getElementById('card-transcription');
         var cardBackEl = document.getElementById('card-back');
         var cardRevealBtn = document.getElementById('card-reveal');
         var cardSpeakBtn = document.getElementById('card-speak-btn');
@@ -2304,6 +2315,26 @@
             
             var file = this.files[0];
             importApkg(file);
+            
+            // Reset input to allow selecting same file again
+            this.value = '';
+        });
+
+        // Create hidden file input for TXT import
+        var importTxtFileInput = document.createElement('input');
+        importTxtFileInput.type = 'file';
+        importTxtFileInput.accept = '.txt';
+        importTxtFileInput.style.display = 'none';
+        document.body.appendChild(importTxtFileInput);
+
+        // Handle TXT file selection
+        importTxtFileInput.addEventListener('change', function() {
+            if (!this.files || this.files.length === 0) {
+                return;
+            }
+            
+            var file = this.files[0];
+            importTxt(file);
             
             // Reset input to allow selecting same file again
             this.value = '';
@@ -2564,6 +2595,99 @@
             }
         }
 
+        async function importTxt(file) {
+            if (!currentDeckId) {
+                alert('Please select a deck first');
+                return;
+            }
+
+            var progressEl = document.getElementById('import-progress');
+            var progressText = document.getElementById('import-progress-text');
+            var progressFill = document.getElementById('import-progress-fill');
+
+            progressEl.hidden = false;
+            progressText.textContent = 'Uploading TXT file...';
+            progressFill.style.width = '30%';
+
+            var formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                progressText.textContent = 'Importing cards...';
+                progressFill.style.width = '60%';
+
+                var response = await fetch("/api/v1/decks/" + currentDeckId + "/import-txt", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    var errorText = await response.text();
+                    throw new Error('Import failed: ' + (response.statusText || errorText));
+                }
+
+                var result = await response.json();
+
+                progressText.textContent = 'Import complete!';
+                progressFill.style.width = '100%';
+
+                var successRate = result.success_rate ? result.success_rate.toFixed(1) : '0.0';
+                var message = '📄 TXT Import Completed\n\n📊 Statistics:\n' +
+                    '• Imported: ' + result.imported + ' cards\n' +
+                    '• Failed: ' + result.failed + ' cards\n' +
+                    '• Duplicates skipped: ' + result.duplicate_skipped + '\n' +
+                    '• Success rate: ' + successRate + '%\n' +
+                    '• Processing time: ' + result.processing_time_seconds + 's\n' +
+                    '• Speed: ' + (result.cards_per_second ? result.cards_per_second.toFixed(1) : '0') + ' cards/s\n\n' +
+                    '📈 Total: ' + result.total_attempted + ' cards processed';
+
+                if (result.errors && result.errors.length > 0) {
+                    message += '\n\n⚠️ Errors (' + result.errors.length + '):';
+                    result.errors.slice(0, 5).forEach(function(error, i) {
+                        message += '\n  ' + (i + 1) + '. ' + error;
+                    });
+                    if (result.errors.length > 5) {
+                        message += '\n  ... and ' + (result.errors.length - 5) + ' more errors';
+                    }
+                }
+
+                alert(message);
+
+                loadDeckCards();
+                loadDecks();
+
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                    progressFill.style.width = '0%';
+                }, 2000);
+
+            } catch (error) {
+                progressText.textContent = 'Import failed';
+                progressFill.style.width = '0%';
+
+                var errorMessage = 'Import failed';
+
+                if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                    errorMessage = 'Network error: Cannot connect to server. Please check your internet connection.';
+                } else if (error.message.includes('404')) {
+                    errorMessage = 'Deck not found. Please refresh the page and try again.';
+                } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
+                    errorMessage = 'File too large. Maximum file size is 50MB.';
+                } else if (error.message.includes('500')) {
+                    errorMessage = 'Server error. Please try again later.';
+                } else {
+                    errorMessage = error.message;
+                }
+
+                alert(errorMessage);
+                console.error('TXT import error:', error);
+
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                }, 1500);
+            }
+        }
+
         function buildCardItem(card, editing) {
             var item = document.createElement('div');
             item.className = 'card-item';
@@ -2784,6 +2908,14 @@
             importFileInput.click();
         });
 
+        deckImportTxtBtn.addEventListener('click', function() {
+            if (!currentDeckId) {
+                alert('Please select a deck first');
+                return;
+            }
+            importTxtFileInput.click();
+        });
+
         function startReview() {
             reviewEmpty.hidden = true;
             reviewCardEl.hidden = true;
@@ -2819,6 +2951,12 @@
              reviewCardEl.hidden = false;
              reviewTimingOverlay.classList.remove('visible');
              cardFrontEl.textContent = card.front;
+             if (card.transcription) {
+                 cardTranscriptionEl.textContent = card.transcription;
+                 cardTranscriptionEl.hidden = false;
+             } else {
+                 cardTranscriptionEl.hidden = true;
+             }
             cardBackEl.textContent = card.example ? card.back + ' — ' + card.example : card.back;
             cardBackEl.hidden = true;
             cardRevealBtn.hidden = false;
@@ -2861,6 +2999,7 @@
                             front: current.front,
                             back: current.back,
                             example: current.example,
+                            transcription: current.transcription,
                             deck_id: current.deck_id,
                             ease_factor: current.ease_factor,
                             interval_minutes: intervalMinutes,

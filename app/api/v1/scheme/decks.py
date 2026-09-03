@@ -19,3 +19,18 @@ class ApkgImportResponse(BaseModel):
     errors: list[str]
     has_more_errors: bool
     error_count: int
+
+
+class TxtImportResponse(BaseModel):
+    deck_id: int
+    deck_name: str
+    imported: int
+    failed: int
+    duplicate_skipped: int
+    total_attempted: int
+    success_rate: float
+    processing_time_seconds: float
+    cards_per_second: float
+    errors: list[str]
+    has_more_errors: bool
+    error_count: int

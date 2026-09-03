@@ -8,6 +8,7 @@ class CardDTO(BaseModel):
     front: str
     back: str
     example: str | None
+    transcription: str | None
     deck_id: int | None
     ease_factor: float
     interval_minutes: int
@@ -27,12 +28,14 @@ class CreateCardCommand(BaseModel):
     back: str = Field(min_length=1)
     deck_id: int
     example: str | None = None
+    transcription: str | None = None
 
 
 class UpdateCardCommand(BaseModel):
     front: str = Field(min_length=1, max_length=200)
     back: str = Field(min_length=1)
     example: str | None = None
+    transcription: str | None = None
 
 
 class ReviewCardCommand(BaseModel):

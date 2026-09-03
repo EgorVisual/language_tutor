@@ -11,6 +11,7 @@ class CardMapper:
             "front": card.front,
             "back": card.back,
             "example": card.example,
+            "transcription": card.transcription,
             "deck_id": card.deck_id,
             "ease_factor": card.ease_factor,
             "interval_minutes": card.interval_minutes,

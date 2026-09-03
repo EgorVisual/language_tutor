@@ -8,6 +8,7 @@ class CreateCardRequest(BaseModel):
     back: str = Field(min_length=1)
     deck_id: int | None = None
     example: str | None = None
+    transcription: str | None = None
 
 
 class ReviewCardRequest(BaseModel):
