@@ -1004,6 +1004,38 @@
             box-shadow: 0 0 0 2px var(--primary-light);
         }
 
+        .add-card-form[hidden] {
+            display: none;
+        }
+
+        .card-toolbar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .card-toolbar .card-toolbar-search {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 12px;
+            border: 1px solid var(--assistant-border);
+            border-radius: var(--radius);
+            font-family: inherit;
+            font-size: 14px;
+            color: var(--text-primary);
+            outline: none;
+            background: var(--surface);
+        }
+
+        .card-toolbar .card-toolbar-search:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+
+        .card-toolbar #add-card-toggle-btn {
+            flex-shrink: 0;
+        }
+
         .cards-list {
             flex: 1;
             overflow-y: auto;
@@ -1029,19 +1061,41 @@
 
         .card-item {
             display: flex;
-            align-items: center;
-            gap: 10px;
+            flex-direction: column;
+            gap: 6px;
             background: var(--surface);
             border: 1px solid var(--assistant-border);
             border-radius: var(--radius);
             padding: 10px 12px;
         }
 
+        .card-item .card-item-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-item .card-item-frontline {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+
         .card-item .card-front-text {
             font-weight: 600;
             font-size: 14px;
             color: var(--text-primary);
-            flex: 1;
+            min-width: 0;
+            overflow-wrap: break-word;
+        }
+
+        .card-item .card-transcription {
+            font-size: 13px;
+            font-style: italic;
+            color: var(--text-muted);
+            margin-top: 0;
             min-width: 0;
             overflow-wrap: break-word;
         }
@@ -1049,7 +1103,15 @@
         .card-item .card-back-text {
             font-size: 13px;
             color: var(--text-secondary);
-            flex: 2;
+            min-width: 0;
+            overflow-wrap: break-word;
+        }
+
+        .card-item .card-example-text {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-style: italic;
+            line-height: 1.4;
             min-width: 0;
             overflow-wrap: break-word;
         }
@@ -1203,9 +1265,14 @@
 
         .card-item .card-edit-form {
             display: flex;
+            flex-direction: column;
             gap: 8px;
-            align-items: flex-start;
             width: 100%;
+        }
+
+        .card-item .card-edit-actions {
+            display: flex;
+            gap: 8px;
         }
 
         .speak-front-btn {
@@ -1474,9 +1541,16 @@
                             <button class="reveal-btn" id="deck-practice-btn">▶ Practice</button>
                         </div>
 
-                        <form class="add-card-form" id="add-card-form">
+                        <div class="card-toolbar">
+                            <input type="text" id="card-search-input" class="card-toolbar-search" placeholder="🔍 Search..." autocomplete="off">
+                            <button class="new-chat-btn" id="add-card-toggle-btn">+ Add card</button>
+                        </div>
+
+                        <form class="add-card-form" id="add-card-form" hidden>
                             <input type="text" id="card-front-input" placeholder="Word / phrase (front)" autocomplete="off">
+                            <input type="text" id="card-transcription-input" placeholder="Transcription (IPA)" autocomplete="off">
                             <textarea id="card-back-input" rows="2" placeholder="Meaning / translation (back)"></textarea>
+                            <textarea id="card-example-input" rows="2" placeholder="Example (optional)"></textarea>
                             <button class="new-chat-btn" type="submit">Add card</button>
                         </form>
                         
@@ -2299,6 +2373,8 @@
         var dueQueue = [];
         var editingCardId = null;
         var deckRefreshTimer = null;
+        var currentCards = [];
+        var cardSearchQuery = '';
         
         // Create hidden file input for APKG import
         var importFileInput = document.createElement('input');
@@ -2367,6 +2443,23 @@
             var diffMs = due - now;
             var diffMin = Math.ceil(diffMs / 60000);
             return "через " + formatDuration(diffMin);
+        }
+
+        function nullIfBlank(value) {
+            var v = (value || '').trim();
+            return v === '' ? null : v;
+        }
+
+        function filterCards(cards, query) {
+            var q = (query || '').trim().toLowerCase();
+            if (!q) return cards;
+            return cards.filter(function(card) {
+                return (
+                    (card.front || '').toLowerCase().indexOf(q) !== -1 ||
+                    (card.transcription || '').toLowerCase().indexOf(q) !== -1 ||
+                    (card.back || '').toLowerCase().indexOf(q) !== -1
+                );
+            });
         }
 
         function startDeckRefreshTimer() {
@@ -2465,6 +2558,25 @@
             loadDeckCards();
         }
 
+        function renderCardList(cards) {
+            var list = document.getElementById('cards-list');
+            list.innerHTML = '';
+            if (cards.length === 0) {
+                var empty = document.createElement('div');
+                empty.className = 'review-empty';
+                if (cardSearchQuery && currentCards.length > 0) {
+                    empty.textContent = 'No cards match "' + cardSearchQuery + '".';
+                } else {
+                    empty.textContent = 'No cards yet. Add words below or chat with the tutor to collect them.';
+                }
+                list.appendChild(empty);
+                return;
+            }
+            cards.forEach(function(card) {
+                list.appendChild(buildCardItem(card, false));
+            });
+        }
+
         function loadDeckCards() {
             if (editingCardId !== null) return;
             var list = document.getElementById('cards-list');
@@ -2472,17 +2584,8 @@
             fetch("/api/v1/cards/?deck_id=" + currentDeckId)
                 .then(function(r) { return r.json(); })
                 .then(function(cards) {
-                    list.innerHTML = '';
-                    if (cards.length === 0) {
-                        var empty = document.createElement('div');
-                        empty.className = 'review-empty';
-                        empty.textContent = 'No cards yet. Add words below or chat with the tutor to collect them.';
-                        list.appendChild(empty);
-                        return;
-                    }
-                    cards.forEach(function(card) {
-                        list.appendChild(buildCardItem(card, false));
-                    });
+                    currentCards = cards;
+                    renderCardList(filterCards(currentCards, cardSearchQuery));
                 })
                 .catch(function(err) {
                     console.error('Failed to load cards:', err);
@@ -2491,6 +2594,11 @@
                     list.classList.remove('fading');
                 });
         }
+
+        document.getElementById('card-search-input').addEventListener('input', function() {
+            cardSearchQuery = this.value;
+            renderCardList(filterCards(currentCards, cardSearchQuery));
+        });
 
         async function importApkg(file) {
             if (!currentDeckId) {
@@ -2698,14 +2806,32 @@
 
                 var frontInput = document.createElement('input');
                 frontInput.className = 'card-edit-input';
+                frontInput.placeholder = 'Word / phrase (front)';
                 frontInput.value = card.front;
                 form.appendChild(frontInput);
+
+                var transcriptionInput = document.createElement('input');
+                transcriptionInput.className = 'card-edit-input';
+                transcriptionInput.placeholder = 'Transcription (IPA)';
+                transcriptionInput.value = card.transcription || '';
+                form.appendChild(transcriptionInput);
 
                 var backInput = document.createElement('textarea');
                 backInput.className = 'card-edit-input';
                 backInput.rows = 2;
+                backInput.placeholder = 'Meaning / translation (back)';
                 backInput.value = card.back;
                 form.appendChild(backInput);
+
+                var exampleInput = document.createElement('textarea');
+                exampleInput.className = 'card-edit-input';
+                exampleInput.rows = 2;
+                exampleInput.placeholder = 'Example (optional)';
+                exampleInput.value = card.example || '';
+                form.appendChild(exampleInput);
+
+                var actions = document.createElement('div');
+                actions.className = 'card-edit-actions';
 
                 var saveBtn = document.createElement('button');
                 saveBtn.className = 'card-save-btn';
@@ -2718,7 +2844,12 @@
                     fetch("/api/v1/cards/" + card.id, {
                         method: "PUT",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ front: front, back: back })
+                        body: JSON.stringify({
+                            front: front,
+                            back: back,
+                            example: nullIfBlank(exampleInput.value),
+                            transcription: nullIfBlank(transcriptionInput.value)
+                        })
                     })
                     .then(function(r) {
                         if (!r.ok) throw new Error('Failed to update card');
@@ -2731,7 +2862,7 @@
                         console.error('Failed to update card:', err);
                     });
                 });
-                form.appendChild(saveBtn);
+                actions.appendChild(saveBtn);
 
                 var cancelBtn = document.createElement('button');
                 cancelBtn.className = 'card-cancel-btn';
@@ -2740,21 +2871,33 @@
                     editingCardId = null;
                     renderDeckDetail();
                 });
-                form.appendChild(cancelBtn);
+                actions.appendChild(cancelBtn);
+
+                form.appendChild(actions);
 
                 item.appendChild(form);
                 return item;
             }
 
+            var header = document.createElement('div');
+            header.className = 'card-item-header';
+
+            var frontWrap = document.createElement('div');
+            frontWrap.className = 'card-item-frontline';
+
             var frontText = document.createElement('span');
             frontText.className = 'card-front-text';
             frontText.textContent = card.front;
-            item.appendChild(frontText);
+            frontWrap.appendChild(frontText);
 
-            var backText = document.createElement('span');
-            backText.className = 'card-back-text';
-            backText.textContent = card.back;
-            item.appendChild(backText);
+            var transcription = card.transcription;
+            if (transcription && transcription.trim()) {
+                var transcriptionEl = document.createElement('span');
+                transcriptionEl.className = 'card-transcription';
+                transcriptionEl.textContent = transcription;
+                frontWrap.appendChild(transcriptionEl);
+            }
+            header.appendChild(frontWrap);
 
             var badge = document.createElement('span');
             badge.className = 'review-badge';
@@ -2777,7 +2920,7 @@
                 badge.classList.add('normal');
                 badge.textContent = formatTimeLeft(card.due_at);
             }
-            item.appendChild(badge);
+            header.appendChild(badge);
 
             var editBtn = document.createElement('button');
             editBtn.className = 'card-action-btn';
@@ -2789,7 +2932,7 @@
                 var fresh = buildCardItem(card, true);
                 parent.replaceChild(fresh, item);
             });
-            item.appendChild(editBtn);
+            header.appendChild(editBtn);
 
             var delBtn = document.createElement('button');
             delBtn.className = 'card-action-btn delete';
@@ -2805,20 +2948,48 @@
                         console.error('Failed to delete card:', err);
                     });
             });
-            item.appendChild(delBtn);
+            header.appendChild(delBtn);
+
+            item.appendChild(header);
+
+            var backText = document.createElement('span');
+            backText.className = 'card-back-text';
+            backText.textContent = card.back;
+            item.appendChild(backText);
+
+            var example = card.example;
+            if (example && example.trim()) {
+                var exampleEl = document.createElement('span');
+                exampleEl.className = 'card-example-text';
+                exampleEl.textContent = example;
+                item.appendChild(exampleEl);
+            }
 
             return item;
         }
+
+        document.getElementById('add-card-toggle-btn').addEventListener('click', function() {
+            var form = document.getElementById('add-card-form');
+            form.hidden = !form.hidden;
+        });
 
         document.getElementById('add-card-form').addEventListener('submit', function(e) {
             e.preventDefault();
             var front = document.getElementById('card-front-input').value.trim();
             var back = document.getElementById('card-back-input').value.trim();
             if (!front || !back || !currentDeckId) return;
+            var transcription = document.getElementById('card-transcription-input').value;
+            var example = document.getElementById('card-example-input').value;
             fetch("/api/v1/cards/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ front: front, back: back, deck_id: currentDeckId })
+                body: JSON.stringify({
+                    front: front,
+                    back: back,
+                    example: nullIfBlank(example),
+                    transcription: nullIfBlank(transcription),
+                    deck_id: currentDeckId
+                })
             })
             .then(function(r) {
                 if (!r.ok) throw new Error('Failed to add card');
@@ -2826,7 +2997,10 @@
             })
             .then(function() {
                 document.getElementById('card-front-input').value = '';
+                document.getElementById('card-transcription-input').value = '';
                 document.getElementById('card-back-input').value = '';
+                document.getElementById('card-example-input').value = '';
+                document.getElementById('add-card-form').hidden = true;
                 renderDeckDetail();
                 loadDecks();
             })
