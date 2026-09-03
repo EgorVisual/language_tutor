@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Сравнение дельта-спецификации и основной спецификации"""
 
-import sys
 import os
+import sys
+
 
 def read_file(path):
-    with open(path, 'r', encoding='utf-8') as f:
+    with open(path, encoding="utf-8") as f:
         return f.read()
 
 def compare_specs():

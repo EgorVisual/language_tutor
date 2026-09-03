@@ -1,7 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import text
-from core.database import Base, engine
+from core.database import engine
 from sqlalchemy.orm import Session
 
 from ..models.card import Card
@@ -12,22 +11,6 @@ DEFAULT_DECK_NAME = "General"
 
 
 class DeckRepository:
-    def __init__(self) -> None:
-        Base.metadata.create_all(bind=engine)
-        with engine.connect() as conn:
-            conn.execute(text("ALTER TABLE cards ADD COLUMN IF NOT EXISTS deck_id INTEGER"))
-            conn.commit()
-        self._assign_orphan_cards()
-
-    def _assign_orphan_cards(self) -> None:
-        with Session(engine) as session:
-            general = self._get_or_create(session, DEFAULT_DECK_NAME)
-            orphaned = session.query(Card).filter(Card.deck_id.is_(None)).all()
-            for card in orphaned:
-                card.deck_id = general.id
-            if orphaned:
-                session.commit()
-
     def _get_or_create(self, session: Session, name: str) -> Deck:
         deck = session.query(Deck).filter(Deck.name == name).first()
         if deck is None:

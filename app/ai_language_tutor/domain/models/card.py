@@ -3,7 +3,9 @@ from datetime import datetime, timezone
 from sqlalchemy import Text, Float, Column, String, Integer, DateTime, ForeignKey
 from core.database import Base
 from sqlalchemy.orm import relationship
-from ai_language_tutor.services.cards.utils.scheduler import SM2Scheduler
+
+
+INITIAL_EASE_FACTOR = 2.5
 
 
 def _now() -> datetime:
@@ -19,7 +21,7 @@ class Card(Base):
     example = Column(Text, nullable=True)
     transcription = Column(String, nullable=True)
     deck_id = Column(Integer, ForeignKey("decks.id", ondelete="CASCADE"), nullable=True, index=True)
-    ease_factor = Column(Float, nullable=False, default=SM2Scheduler.INITIAL_EASE_FACTOR)
+    ease_factor = Column(Float, nullable=False, default=INITIAL_EASE_FACTOR)
     interval_minutes = Column(Integer, nullable=False, default=0)
     repetitions = Column(Integer, nullable=False, default=0)
     due_at = Column(DateTime(timezone=True), nullable=False, default=_now)

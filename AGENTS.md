@@ -4,7 +4,7 @@
 
 ## Стек
 
-- **Backend**: Python 3.12, FastAPI 0.116, SQLAlchemy 2, Pydantic 2 (v1-классы в `config.py`), psycopg2-binary, pydub
+- **Backend**: Python 3.12, FastAPI 0.116, SQLAlchemy 2, Alembic, Pydantic 2 (v1-классы в `config.py`), psycopg2-binary, pydub
 - **Chat LLM**: OpenRouter (`openrouter/free`) через OpenAI SDK (`openai==1.102`)
 - **Speech-to-Text**: Groq Whisper (`whisper-large-v3-turbo`) через OpenAI SDK
 - **TTS**: нативный Web Speech API браузера (без бэкенда)
@@ -16,9 +16,11 @@
 
 ### Локально
 ```
-poetry run python main.py   # в app/, после .env в корне
+cd app && alembic upgrade head && poetry run python main.py   # alembic.ini в app/
 ```
 Локальный `.env` копируется из `.env_example` (нужны `DB_*`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`).
+
+Схема БД управляется **исключительно через Alembic** (`app/alembic.ini`, `app/migrations/`). Никаких авто-миграций в рантайм-коде нет. Новые ревизии: `alembic revision --autogenerate -m "<msg>"` в `app/`. Перед каждым стартом приложения выполняется `alembic upgrade head` (в `startup.sh` для Docker, вручную для локального запуска).
 
 ### Docker (сервер)
 ```
@@ -55,8 +57,8 @@ app/
                                    DEFAULT_PROFILE = "general" (единственное место правки промптов)
     response_parser.py           — класс TutorResponseParser: сырой текст → {answer, correction, why, upgrade, new_words}
     conversations/
-      models.py                  — ORM: Conversation (uuid-строка, profile, blur_enabled, pronunciation_enabled), Message (autoinc int)
-      repository.py              — ConversationRepository: доступ к БД (авто-migration ALTER TABLE ... IF NOT EXISTS в __init__)
+      models.py                  — (устарело) текущие ORM-модели — в ai_language_tutor/domain/models/
+      repository.py              — (устарело) текущие репозитории — в ai_language_tutor/domain/repositories/
       service.py                 — ConversationService: бизнес-логика + сериализация в dict
   templates/index.html           — весь UI
 ```

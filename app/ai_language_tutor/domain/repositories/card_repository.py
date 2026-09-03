@@ -1,53 +1,13 @@
 from datetime import datetime
 
-from sqlalchemy import func, text
-from core.database import Base, engine
+from sqlalchemy import func
+from core.database import engine
 from sqlalchemy.orm import Session
-from ai_language_tutor.services.cards.utils.scheduler import SM2Scheduler
 
 from ..models.card import Card
 
 
 class CardRepository:
-    def __init__(self) -> None:
-        Base.metadata.create_all(bind=engine)
-        with engine.connect() as conn:
-            conn.execute(text("ALTER TABLE cards ADD COLUMN IF NOT EXISTS example TEXT"))
-            conn.execute(text(
-                "ALTER TABLE cards ADD COLUMN IF NOT EXISTS "
-                "ease_factor FLOAT DEFAULT " + str(SM2Scheduler.INITIAL_EASE_FACTOR) + " NOT NULL"
-            ))
-            conn.execute(text(
-                "ALTER TABLE cards ADD COLUMN IF NOT EXISTS "
-                "interval_minutes INTEGER DEFAULT 0 NOT NULL"
-            ))
-            conn.execute(text(
-                "DO $$ "
-                "DECLARE col_exists boolean; "
-                "BEGIN "
-                "SELECT EXISTS (SELECT 1 FROM information_schema.columns "
-                "WHERE table_name = 'cards' AND column_name = 'interval_days') "
-                "INTO col_exists; "
-                "IF col_exists THEN "
-                "EXECUTE 'UPDATE cards SET interval_minutes = interval_days * 1440 "
-                "WHERE interval_days > 0 AND interval_minutes = 0'; "
-                "EXECUTE 'ALTER TABLE cards DROP COLUMN interval_days'; "
-                "END IF; "
-                "END $$;"
-            ))
-            conn.execute(text(
-                "ALTER TABLE cards ADD COLUMN IF NOT EXISTS "
-                "repetitions INTEGER DEFAULT 0 NOT NULL"
-            ))
-            conn.execute(text(
-                "ALTER TABLE cards ADD COLUMN IF NOT EXISTS "
-                "due_at TIMESTAMPTZ DEFAULT now() NOT NULL"
-            ))
-            conn.execute(text("ALTER TABLE cards ADD COLUMN IF NOT EXISTS deck_id INTEGER"))
-            conn.execute(text("ALTER TABLE cards ADD COLUMN IF NOT EXISTS transcription TEXT"))
-            conn.execute(text("ALTER TABLE cards DROP CONSTRAINT IF EXISTS cards_front_key"))
-            conn.commit()
-
     def create(
         self,
         front: str,

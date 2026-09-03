@@ -1,7 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import text
-from core.database import Base, engine
+from core.database import engine
 from sqlalchemy.orm import Session
 from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
 
@@ -9,23 +8,6 @@ from ..models.conversation import Message, Conversation
 
 
 class ConversationRepository:
-    def __init__(self) -> None:
-        Base.metadata.create_all(bind=engine)
-        with engine.connect() as conn:
-            conn.execute(text(
-                "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS "
-                "profile VARCHAR DEFAULT '" + DEFAULT_PROFILE + "' NOT NULL"
-            ))
-            conn.execute(text(
-                "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS "
-                "blur_enabled BOOLEAN DEFAULT FALSE NOT NULL"
-            ))
-            conn.execute(text(
-                "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS "
-                "pronunciation_enabled BOOLEAN DEFAULT TRUE NOT NULL"
-            ))
-            conn.commit()
-
     def create(
         self,
         profile: str = DEFAULT_PROFILE,

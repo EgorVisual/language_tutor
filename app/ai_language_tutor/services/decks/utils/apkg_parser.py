@@ -72,7 +72,7 @@ class APKGParser:
                             cursor.execute("SELECT flds FROM notes LIMIT 1")
                             sample_note = cursor.fetchone()
                             if sample_note and sample_note[0]:
-                                first_field = sample_note[0].split('\x1f')[0] if '\x1f' in sample_note[0] else sample_note[0]
+                                first_field = sample_note[0].split("\x1f")[0] if "\x1f" in sample_note[0] else sample_note[0]
                                 if "Please update to the latest Anki version" in first_field:
                                     raise ValueError(
                                         "APKG file requires Anki update. "

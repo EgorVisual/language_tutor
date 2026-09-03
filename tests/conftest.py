@@ -1,14 +1,15 @@
 """Pytest configuration and fixtures for APKG import tests"""
 
-import pytest
-import tempfile
-import zipfile
-import sqlite3
 import os
-from unittest.mock import Mock, MagicMock
+import sqlite3
+import zipfile
+import tempfile
+from unittest.mock import Mock
 
-from app.ai_language_tutor.services.decks.service import DeckService
+import pytest
+
 from app.ai_language_tutor.services.cards.service import CardService
+from app.ai_language_tutor.services.decks.service import DeckService
 
 
 @pytest.fixture
@@ -17,7 +18,7 @@ def sample_apkg_content():
     # Create a temporary directory
     with tempfile.TemporaryDirectory() as tmpdir:
         # Create SQLite database
-        db_path = os.path.join(tmpdir, 'collection.anki2')
+        db_path = os.path.join(tmpdir, "collection.anki2")
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
         
@@ -64,13 +65,13 @@ def sample_apkg_content():
         conn.close()
         
         # Create ZIP file
-        apkg_path = os.path.join(tmpdir, 'test.apkg')
-        with zipfile.ZipFile(apkg_path, 'w') as z:
-            z.write(db_path, 'collection.anki2')
-            z.writestr('media', '{}')
+        apkg_path = os.path.join(tmpdir, "test.apkg")
+        with zipfile.ZipFile(apkg_path, "w") as z:
+            z.write(db_path, "collection.anki2")
+            z.writestr("media", "{}")
         
         # Read content
-        with open(apkg_path, 'rb') as f:
+        with open(apkg_path, "rb") as f:
             content = f.read()
         
         yield content

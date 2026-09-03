@@ -1,11 +1,11 @@
 """Common utilities for APKG import testing"""
 
 import os
-import tempfile
-import zipfile
-import sqlite3
 import json
-from typing import List, Dict, Any
+from typing import Any, Dict, List
+import sqlite3
+import zipfile
+import tempfile
 
 
 def create_test_apkg_file(
@@ -26,7 +26,7 @@ def create_test_apkg_file(
     """
     with tempfile.TemporaryDirectory() as tmpdir:
         # Create SQLite database
-        db_path = os.path.join(tmpdir, 'collection.anki2')
+        db_path = os.path.join(tmpdir, "collection.anki2")
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
         
@@ -112,7 +112,7 @@ def create_test_apkg_file(
         
         # Insert notes
         for i, note in enumerate(notes, 1):
-            fields = note.get('fields', [])
+            fields = note.get("fields", [])
             flds = "\x1f".join(fields)
             
             cursor.execute(
@@ -133,15 +133,15 @@ def create_test_apkg_file(
         
         # Create ZIP file
         apkg_path = os.path.join(tmpdir, filename)
-        with zipfile.ZipFile(apkg_path, 'w') as z:
-            z.write(db_path, 'collection.anki2')
+        with zipfile.ZipFile(apkg_path, "w") as z:
+            z.write(db_path, "collection.anki2")
             
             if include_media:
                 media_data = {}
-                z.writestr('media', json.dumps(media_data))
+                z.writestr("media", json.dumps(media_data))
         
         # Read content
-        with open(apkg_path, 'rb') as f:
+        with open(apkg_path, "rb") as f:
             content = f.read()
         
         return content
@@ -164,7 +164,7 @@ def create_toefl_apkg(num_cards: int = -1) -> bytes:
     notes = []
     for i in range(num_cards):
         notes.append({
-            'fields': [
+            "fields": [
                 f"word_{i}",  # 0: front
                 f"[pronunciation_{i}]",  # 1: pronunciation
                 f"[sound:sound_{i}.mp3]",  # 2: sound
@@ -195,7 +195,7 @@ def create_basic_apkg(num_cards: int = -1) -> bytes:
     notes = []
     for i in range(num_cards):
         notes.append({
-            'fields': [
+            "fields": [
                 f"word_{i}",
                 f"Definition with spaces for word {i}",
                 f"Example: This is word_{i} in a sentence."
@@ -223,11 +223,11 @@ def create_empty_apkg() -> bytes:
         Empty APKG content as bytes
     """
     with tempfile.TemporaryDirectory() as tmpdir:
-        apkg_path = os.path.join(tmpdir, 'empty.apkg')
-        with zipfile.ZipFile(apkg_path, 'w') as z:
-            z.writestr('test.txt', 'empty')
+        apkg_path = os.path.join(tmpdir, "empty.apkg")
+        with zipfile.ZipFile(apkg_path, "w") as z:
+            z.writestr("test.txt", "empty")
         
-        with open(apkg_path, 'rb') as f:
+        with open(apkg_path, "rb") as f:
             content = f.read()
         
         return content
