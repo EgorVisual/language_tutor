@@ -21,6 +21,24 @@ async def get_due_cards(
     return card_service.get_due(deck_id, bounded_limit)  # type: ignore[no-any-return]
 
 
+@router.get("/session", status_code=HTTPStatus.OK)
+async def get_session_cards(
+    deck_id: int,
+    limit: int = 20,
+    new_pct: int = 10,
+    learning_pct: int = 30,
+    card_service: CardService = Depends(get_card_service),  # noqa: B008
+) -> list[dict[str, Any]]:
+    bounded_limit = min(max(limit, 1), 50)
+    bounded_new = min(max(new_pct, 0), 100)
+    bounded_learning = min(max(learning_pct, 0), 100)
+    if bounded_new + bounded_learning > 100:
+        raise HTTPException(
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY, detail="new_pct + learning_pct must be <= 100"
+        )
+    return card_service.build_session(deck_id, bounded_limit, bounded_new, bounded_learning)  # type: ignore[no-any-return]
+
+
 @router.get("/stats", status_code=HTTPStatus.OK)
 async def get_card_stats(
     deck_id: int | None = None,

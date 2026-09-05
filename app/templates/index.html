@@ -1290,6 +1290,167 @@
             color: var(--primary);
         }
 
+        .session-setting {
+            margin-bottom: 18px;
+        }
+
+        .session-setting-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .session-limit-slider {
+            width: 100%;
+            accent-color: var(--primary);
+        }
+
+        .composition-slider {
+            padding: 22px 10px 8px;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        .composition-track {
+            position: relative;
+            height: 26px;
+            background: var(--assistant-border);
+            border-radius: 13px;
+        }
+
+        .composition-fill {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+        }
+
+        .composition-fill-new {
+            background: var(--primary);
+            border-radius: 13px 0 0 13px;
+        }
+
+        .composition-fill-learning {
+            background: #f59e0b;
+        }
+
+        .composition-fill-review {
+            background: #10b981;
+            border-radius: 0 13px 13px 0;
+        }
+
+        .composition-marker {
+            position: absolute;
+            top: -7px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid var(--primary);
+            transform: translateX(-50%);
+            cursor: grab;
+            box-shadow: var(--shadow-sm);
+            z-index: 2;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .composition-marker:active {
+            cursor: grabbing;
+        }
+
+        .composition-labels {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .session-start-btn {
+            width: 100%;
+            margin-top: 4px;
+        }
+
+        .session-report {
+            max-width: 400px;
+        }
+
+        .report-summary {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .report-section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin: 14px 0 8px;
+        }
+
+        .report-grade-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .report-grade-label {
+            width: 52px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .report-grade-bar {
+            flex: 1;
+            height: 10px;
+            background: var(--assistant-border);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .report-grade-bar-fill {
+            height: 100%;
+            border-radius: 5px;
+        }
+
+        .report-grade-bar-fill.again { background: var(--danger); }
+        .report-grade-bar-fill.hard { background: #f59e0b; }
+        .report-grade-bar-fill.good { background: #10b981; }
+        .report-grade-bar-fill.easy { background: var(--primary); }
+
+        .report-grade-value {
+            width: 64px;
+            font-size: 13px;
+            color: var(--text-primary);
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .report-line {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .report-dynamic {
+            font-size: 13px;
+            margin-top: 10px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: var(--bg);
+        }
+
+        .report-dynamic.report-up { color: #166534; }
+        .report-dynamic.report-down { color: var(--danger); }
+
         body.deck-active .sidebar {
             display: none !important;
         }
@@ -1609,6 +1770,45 @@
             <h3>Choose tutor mode</h3>
             <div class="profile-list" id="profile-list"></div>
             <button class="modal-cancel" id="profile-cancel">Cancel</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="session-settings-modal">
+        <div class="modal">
+            <h3>Practice</h3>
+            <div class="session-setting">
+                <div class="session-setting-label">
+                    <span>Cards per session</span>
+                    <span id="session-limit-value">20</span>
+                </div>
+                <input type="range" class="session-limit-slider" id="session-limit-slider" min="1" max="50" step="1" value="20">
+            </div>
+            <div class="session-setting">
+                <div class="session-setting-label">
+                    <span>Composition (100%)</span>
+                    <span></span>
+                </div>
+                <div class="composition-slider" id="composition-slider">
+                    <div class="composition-track">
+                        <div class="composition-fill composition-fill-new" id="composition-fill-new"></div>
+                        <div class="composition-fill composition-fill-learning" id="composition-fill-learning"></div>
+                        <div class="composition-fill composition-fill-review" id="composition-fill-review"></div>
+                        <div class="composition-marker" id="composition-marker-new"></div>
+                        <div class="composition-marker" id="composition-marker-learning"></div>
+                    </div>
+                </div>
+                <div class="composition-labels" id="composition-labels"></div>
+            </div>
+            <button class="reveal-btn session-start-btn" id="session-start-btn">Start practice</button>
+            <button class="modal-cancel" id="session-cancel-btn">Cancel</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="session-report-modal">
+        <div class="modal session-report">
+            <h3>Session report</h3>
+            <div id="session-report-body"></div>
+            <button class="reveal-btn session-start-btn" id="session-report-finish-btn">Finish</button>
         </div>
     </div>
 
@@ -2375,6 +2575,150 @@
         var deckRefreshTimer = null;
         var currentCards = [];
         var cardSearchQuery = '';
+        var sessionSettings = loadSessionSettings();
+        var sessionCardsAll = [];
+        var sessionLastGrade = {};
+        var sessionGradeEvents = { again: 0, hard: 0, good: 0, easy: 0 };
+        var sessionStartedAt = null;
+        var sessionDeckTotal = null;
+        var sessionSettingsModal = document.getElementById('session-settings-modal');
+        var sessionReportModal = document.getElementById('session-report-modal');
+
+        function clampInt(value, min, max, fallback) {
+            var v = parseInt(value, 10);
+            if (isNaN(v)) return fallback;
+            return Math.min(max, Math.max(min, v));
+        }
+
+        function loadSessionSettings() {
+            var settings = { limit: 20, newPct: 10, learningPct: 30 };
+            try {
+                var saved = JSON.parse(localStorage.getItem('sessionSettings') || '{}');
+                settings.limit = clampInt(saved.limit, 1, 50, 20);
+                settings.newPct = clampInt(saved.newPct, 0, 100, 10);
+                settings.learningPct = clampInt(saved.learningPct, 0, 100, 30);
+                if (settings.newPct + settings.learningPct > 100) {
+                    settings.learningPct = 100 - settings.newPct;
+                }
+            } catch (e) { /* use defaults */ }
+            return settings;
+        }
+
+        function saveSessionSettings() {
+            localStorage.setItem('sessionSettings', JSON.stringify({
+                limit: sessionSettings.limit,
+                newPct: sessionSettings.newPct,
+                learningPct: sessionSettings.learningPct
+            }));
+        }
+
+        function renderComposition() {
+            var newPct = sessionSettings.newPct;
+            var learningPct = sessionSettings.learningPct;
+            if (newPct + learningPct > 100) {
+                learningPct = 100 - newPct;
+                sessionSettings.learningPct = learningPct;
+            }
+            document.getElementById('composition-fill-new').style.width = newPct + '%';
+            document.getElementById('composition-fill-learning').style.left = newPct + '%';
+            document.getElementById('composition-fill-learning').style.width = learningPct + '%';
+            document.getElementById('composition-fill-review').style.left = (newPct + learningPct) + '%';
+            document.getElementById('composition-fill-review').style.width = (100 - newPct - learningPct) + '%';
+            document.getElementById('composition-marker-new').style.left = newPct + '%';
+            document.getElementById('composition-marker-learning').style.left = (newPct + learningPct) + '%';
+            document.getElementById('composition-labels').textContent =
+                'New ' + newPct + '% · Learning ' + learningPct + '% · Review ' + (100 - newPct - learningPct) + '%';
+        }
+
+        function bindCompositionSlider() {
+            var slider = document.getElementById('composition-slider');
+            var track = slider.querySelector('.composition-track');
+            var markerNew = document.getElementById('composition-marker-new');
+            var markerLearn = document.getElementById('composition-marker-learning');
+            var dragMarker = null;
+
+            function pctFromEvent(evt) {
+                var rect = track.getBoundingClientRect();
+                if (rect.width <= 0) return null;
+                var x = evt.clientX - rect.left;
+                return Math.min(100, Math.max(0, Math.round((x / rect.width) * 100)));
+            }
+
+            function applyMove(p) {
+                if (dragMarker === 'new') {
+                    var maxNew = sessionSettings.newPct + sessionSettings.learningPct;
+                    sessionSettings.newPct = Math.min(p, maxNew);
+                } else if (dragMarker === 'learning') {
+                    sessionSettings.learningPct = Math.max(0, p - sessionSettings.newPct);
+                }
+                renderComposition();
+            }
+
+            function startDrag(e, marker) {
+                e.preventDefault();
+                dragMarker = marker;
+                e.currentTarget.setPointerCapture(e.pointerId);
+            }
+
+            function stopDrag() {
+                dragMarker = null;
+            }
+
+            markerNew.addEventListener('pointerdown', function(e) { startDrag(e, 'new'); });
+            markerLearn.addEventListener('pointerdown', function(e) { startDrag(e, 'learning'); });
+            markerNew.addEventListener('pointermove', function(e) {
+                if (dragMarker === 'new') { var p = pctFromEvent(e); if (p !== null) applyMove(p); }
+            });
+            markerLearn.addEventListener('pointermove', function(e) {
+                if (dragMarker === 'learning') { var p = pctFromEvent(e); if (p !== null) applyMove(p); }
+            });
+            markerNew.addEventListener('pointerup', stopDrag);
+            markerNew.addEventListener('pointercancel', stopDrag);
+            markerLearn.addEventListener('pointerup', stopDrag);
+            markerLearn.addEventListener('pointercancel', stopDrag);
+
+            track.addEventListener('pointerdown', function(e) {
+                if (e.target.closest && e.target.closest('.composition-marker')) return;
+                var p = pctFromEvent(e);
+                if (p === null) return;
+                var learnPos = sessionSettings.newPct + sessionSettings.learningPct;
+                if (Math.abs(p - sessionSettings.newPct) <= Math.abs(p - learnPos)) {
+                    sessionSettings.newPct = Math.min(p, learnPos);
+                } else {
+                    sessionSettings.learningPct = Math.max(0, p - sessionSettings.newPct);
+                }
+                renderComposition();
+            });
+        }
+
+        function openSessionSettings() {
+            document.getElementById('session-limit-slider').value = sessionSettings.limit;
+            document.getElementById('session-limit-value').textContent = sessionSettings.limit;
+            renderComposition();
+            sessionSettingsModal.classList.add('open');
+        }
+
+        function closeSessionSettings() {
+            sessionSettingsModal.classList.remove('open');
+        }
+
+        document.getElementById('session-limit-slider').addEventListener('input', function() {
+            sessionSettings.limit = clampInt(this.value, 1, 50, 20);
+            document.getElementById('session-limit-value').textContent = sessionSettings.limit;
+        });
+
+        document.getElementById('session-start-btn').addEventListener('click', function() {
+            saveSessionSettings();
+            closeSessionSettings();
+            stopDeckRefreshTimer();
+            decksModule.hidden = true;
+            cardsModule.hidden = false;
+            startReview();
+        });
+
+        document.getElementById('session-cancel-btn').addEventListener('click', function() {
+            closeSessionSettings();
+        });
         
         // Create hidden file input for APKG import
         var importFileInput = document.createElement('input');
@@ -3068,10 +3412,7 @@
         });
 
         deckPracticeBtn.addEventListener('click', function() {
-            stopDeckRefreshTimer();
-            decksModule.hidden = true;
-            cardsModule.hidden = false;
-            startReview();
+            openSessionSettings();
         });
 
         deckImportBtn.addEventListener('click', function() {
@@ -3101,20 +3442,48 @@
             }
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
             reviewDeckLabel.textContent = 'Practicing: ' + (deck ? deck.name : currentDeckId);
-            fetch("/api/v1/cards/due?deck_id=" + currentDeckId + "&limit=20")
-                .then(function(r) { return r.json(); })
+            sessionLastGrade = {};
+            sessionGradeEvents = { again: 0, hard: 0, good: 0, easy: 0 };
+            sessionStartedAt = Date.now();
+            sessionDeckTotal = null;
+            fetch("/api/v1/cards/session?deck_id=" + currentDeckId
+                    + "&limit=" + sessionSettings.limit
+                    + "&new_pct=" + sessionSettings.newPct
+                    + "&learning_pct=" + sessionSettings.learningPct)
+                .then(function(r) {
+                    if (!r.ok) throw new Error('Failed to build session');
+                    return r.json();
+                })
                 .then(function(data) {
                     dueQueue = data;
+                    sessionCardsAll = data.slice();
+                    if (!dueQueue.length) {
+                        reviewCardEl.hidden = true;
+                        reviewEmpty.hidden = false;
+                        reviewBackBtn.hidden = false;
+                        return;
+                    }
+                    fetch("/api/v1/cards/stats?deck_id=" + currentDeckId)
+                        .then(function(r) { return r.json(); })
+                        .then(function(st) { sessionDeckTotal = st.total; })
+                        .catch(function() { sessionDeckTotal = null; });
                     showNextCard();
                 })
                 .catch(function(err) {
-                    console.error('Failed to load due cards:', err);
+                    console.error('Failed to load session cards:', err);
+                    reviewCardEl.hidden = true;
+                    reviewEmpty.hidden = false;
+                    reviewBackBtn.hidden = false;
                 });
         }
 
         function showNextCard() {
             var card = dueQueue[0];
             if (!card) {
+                if (sessionStartedAt && sessionCardsAll.length > 0) {
+                    showSessionReport();
+                    return;
+                }
                 reviewCardEl.hidden = true;
                 reviewEmpty.hidden = false;
                 reviewBackBtn.hidden = false;
@@ -3162,7 +3531,10 @@
                     return r.json();
                 })
                 .then(function(data) {
+                    var grade = btn.dataset.grade;
                     var intervalMinutes = data.interval_minutes || 0;
+                    sessionGradeEvents[grade] = (sessionGradeEvents[grade] || 0) + 1;
+                    sessionLastGrade[card.id] = grade;
                     reviewTimingText.textContent = formatDuration(intervalMinutes);
                     gradeButtons.hidden = true;
                     reviewTimingOverlay.classList.add('visible');
@@ -3205,6 +3577,106 @@
             startDeckRefreshTimer();
         });
 
+        function formatSessionDuration(ms) {
+            var seconds = Math.round(ms / 1000);
+            if (seconds < 60) return seconds + ' sec';
+            var minutes = Math.round(seconds / 60);
+            return minutes + ' min';
+        }
+
+        function buildSessionReport() {
+            var counts = { again: 0, hard: 0, good: 0, easy: 0 };
+            var newCount = 0;
+            var newLearned = 0;
+            sessionCardsAll.forEach(function(card) {
+                var isNew = card.repetitions === 0 && card.interval_minutes === 0;
+                var grade = sessionLastGrade[card.id];
+                if (isNew) {
+                    newCount++;
+                    if (grade && grade !== 'again') newLearned++;
+                }
+                if (grade && counts[grade] !== undefined) counts[grade]++;
+            });
+            var gradedTotal = counts.again + counts.hard + counts.good + counts.easy;
+            var accuracy = gradedTotal ? Math.round(((gradedTotal - counts.again) / gradedTotal) * 100) : 0;
+            var avgScore = gradedTotal
+                ? (counts.again * 1 + counts.hard * 2 + counts.good * 3 + counts.easy * 4) / gradedTotal
+                : 0;
+            var prevAccuracy = null;
+            try {
+                var prev = JSON.parse(localStorage.getItem('sessionLastReport') || 'null');
+                if (prev && typeof prev.accuracy === 'number') prevAccuracy = prev.accuracy;
+            } catch (e) { /* ignore */ }
+            return {
+                total: sessionCardsAll.length,
+                newCount: newCount,
+                newLearned: newLearned,
+                againFinal: counts.again,
+                counts: counts,
+                gradedTotal: gradedTotal,
+                accuracy: accuracy,
+                avgScore: avgScore,
+                duration: formatSessionDuration(Date.now() - sessionStartedAt),
+                deckTotal: sessionDeckTotal,
+                prevAccuracy: prevAccuracy
+            };
+        }
+
+        function showSessionReport() {
+            var report = buildSessionReport();
+            var order = [['again', 'Again'], ['hard', 'Hard'], ['good', 'Good'], ['easy', 'Easy']];
+            var maxCount = Math.max(report.counts.again, report.counts.hard, report.counts.good, report.counts.easy, 1);
+            var rowsHtml = order.map(function(pair) {
+                var key = pair[0], label = pair[1];
+                var c = report.counts[key];
+                var pct = report.gradedTotal ? Math.round((c / report.gradedTotal) * 100) : 0;
+                var width = Math.round((c / maxCount) * 100);
+                return '<div class="report-grade-row">' +
+                    '<div class="report-grade-label">' + label + '</div>' +
+                    '<div class="report-grade-bar"><div class="report-grade-bar-fill ' + key + '" style="width:' + width + '%"></div></div>' +
+                    '<div class="report-grade-value">' + c + ' · ' + pct + '%</div>' +
+                    '</div>';
+            }).join('');
+
+            var dynamics = '';
+            if (report.prevAccuracy !== null) {
+                var delta = report.accuracy - report.prevAccuracy;
+                var arrow = delta === 0 ? '—' : (delta > 0 ? '▲ +' : '▼ ');
+                var deltaText = delta === 0 ? '0' : (delta > 0 ? delta : Math.abs(delta));
+                var cls = delta > 0 ? 'report-up' : (delta < 0 ? 'report-down' : '');
+                dynamics = '<div class="report-dynamic ' + cls + '">Accuracy vs last session: ' +
+                    report.accuracy + '% (last ' + report.prevAccuracy + '%, ' + arrow + deltaText + '%)</div>';
+            }
+
+            localStorage.setItem('sessionLastReport', JSON.stringify({ accuracy: report.accuracy }));
+
+            document.getElementById('session-report-body').innerHTML =
+                '<div class="report-summary">Cards: <b>' + report.total + '</b> · New: <b>' + report.newCount +
+                '</b> · Time: <b>' + report.duration + '</b></div>' +
+                '<div class="report-section-title">By grade</div>' +
+                rowsHtml +
+                '<div class="report-section-title">Result</div>' +
+                '<div class="report-line">Accuracy (non-again): <b>' + report.accuracy + '%</b></div>' +
+                '<div class="report-line">Average grade: <b>' + report.avgScore.toFixed(1) + '/4</b></div>' +
+                '<div class="report-line">New learned: <b>' + report.newLearned + '</b></div>' +
+                '<div class="report-line">Set aside (Again): <b>' + report.againFinal + '</b></div>' +
+                (report.deckTotal ? '<div class="report-line">Reviewed from deck: <b>' + report.total + '/' + report.deckTotal + '</b></div>' : '') +
+                dynamics;
+
+            sessionReportModal.classList.add('open');
+        }
+
+        document.getElementById('session-report-finish-btn').addEventListener('click', function() {
+            sessionReportModal.classList.remove('open');
+            sessionStartedAt = null;
+            sessionCardsAll = [];
+            cardsModule.hidden = true;
+            decksModule.hidden = false;
+            startDeckRefreshTimer();
+            loadDecks();
+        });
+
+        bindCompositionSlider();
         userInput.focus();
 
         loadProfiles();

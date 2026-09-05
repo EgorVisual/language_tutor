@@ -2,6 +2,7 @@ from typing import Any
 from datetime import datetime, timezone
 
 from ai_language_tutor.response_parser import TutorResponseParser
+from ai_language_tutor.domain.models.card import Card
 from ai_language_tutor.services.cards.utils.scheduler import Grade, SM2Scheduler
 from ai_language_tutor.services.cards.utils.card_utils import extract_new_word_items
 from ai_language_tutor.services.cards.mappers.card_mapper import card_to_dict
@@ -52,6 +53,44 @@ class CardService:
     def get_due(self, deck_id: int, limit: int = 20) -> list[dict[str, Any]]:
         now = datetime.now(timezone.utc)
         return [card_to_dict(card) for card in self._repository.get_due(deck_id, limit, now)]
+
+    def build_session(
+        self, deck_id: int, limit: int, new_pct: int, learning_pct: int
+    ) -> list[dict[str, Any]]:
+        now = datetime.now(timezone.utc)
+        new_count = limit * new_pct // 100
+        learning_count = limit * learning_pct // 100
+        review_count = limit - new_count - learning_count
+
+        new_cards = self._repository.get_due_new(deck_id, new_count, now)
+        learning_cards = self._repository.get_due_learning(deck_id, learning_count, now)
+        review_cards = self._repository.get_due_review(deck_id, review_count, now)
+
+        taken_ids = [c.id for c in new_cards + learning_cards + review_cards]
+
+        extra_learning: list[Card] = []
+        extra_review: list[Card] = []
+        extra_any: list[Card] = []
+        if len(taken_ids) < limit:
+            shortfall = limit - len(taken_ids)
+            extra_learning = self._repository.get_due_learning(
+                deck_id, shortfall, now, exclude_ids=list(taken_ids)
+            )
+            taken_ids.extend(c.id for c in extra_learning)
+        if len(taken_ids) < limit:
+            shortfall = limit - len(taken_ids)
+            extra_review = self._repository.get_due_review(
+                deck_id, shortfall, now, exclude_ids=list(taken_ids)
+            )
+            taken_ids.extend(c.id for c in extra_review)
+        if len(taken_ids) < limit:
+            shortfall = limit - len(taken_ids)
+            extra_any = self._repository.get_any(
+                deck_id, shortfall, now, exclude_ids=list(taken_ids)
+            )
+
+        cards = new_cards + learning_cards + review_cards + extra_learning + extra_review + extra_any
+        return [card_to_dict(card) for card in cards]
 
     def stats(self, deck_id: int | None = None) -> dict[str, int]:
         now = datetime.now(timezone.utc)

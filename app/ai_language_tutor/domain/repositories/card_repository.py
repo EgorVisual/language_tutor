@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import func
+from sqlalchemy import and_, case, func
 from core.database import engine
 from sqlalchemy.orm import Session
 
@@ -53,6 +53,104 @@ class CardRepository:
                 .all()
             )
             return cards  # type: ignore[no-any-return]
+
+    def get_due_new(
+        self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
+    ) -> list[Card]:
+        with Session(engine) as session:
+            filters = [
+                Card.deck_id == deck_id,
+                Card.due_at <= now,
+                Card.repetitions == 0,
+                Card.interval_minutes == 0,
+            ]
+            if exclude_ids:
+                filters.append(Card.id.notin_(exclude_ids))
+            query = (
+                session.query(Card)
+                .filter(*filters)
+                .order_by(Card.due_at)
+                .limit(limit)
+            )
+            return query.all()
+
+    def get_due_learning(
+        self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
+    ) -> list[Card]:
+        with Session(engine) as session:
+            filters = [
+                Card.deck_id == deck_id,
+                Card.due_at <= now,
+                Card.repetitions == 0,
+                Card.interval_minutes > 0,
+            ]
+            if exclude_ids:
+                filters.append(Card.id.notin_(exclude_ids))
+            query = (
+                session.query(Card)
+                .filter(*filters)
+                .order_by(Card.due_at)
+                .limit(limit)
+            )
+            return query.all()
+
+    def get_due_review(
+        self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
+    ) -> list[Card]:
+        with Session(engine) as session:
+            overdue_filters = [
+                Card.deck_id == deck_id,
+                Card.due_at < now,
+                Card.repetitions >= 1,
+            ]
+            if exclude_ids:
+                overdue_filters.append(Card.id.notin_(exclude_ids))
+            overdue_query = (
+                session.query(Card)
+                .filter(*overdue_filters)
+                .order_by(Card.due_at)
+                .limit(limit)
+            )
+            overdue = overdue_query.all()
+            if len(overdue) >= limit:
+                return overdue
+            taken = [c.id for c in overdue] + (exclude_ids or [])
+            remaining = limit - len(overdue)
+            random_filters = [
+                Card.deck_id == deck_id,
+                Card.due_at <= now,
+                Card.repetitions >= 1,
+            ]
+            if taken:
+                random_filters.append(Card.id.notin_(taken))
+            random_query = (
+                session.query(Card)
+                .filter(*random_filters)
+                .order_by(func.random())
+                .limit(remaining)
+            )
+            random_cards = random_query.all()
+            return overdue + random_cards
+
+    def get_any(
+        self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
+    ) -> list[Card]:
+        with Session(engine) as session:
+            filters = [Card.deck_id == deck_id]
+            if exclude_ids:
+                filters.append(Card.id.notin_(exclude_ids))
+            priority = case(
+                (and_(Card.repetitions == 0, Card.interval_minutes > 0), 0),
+                (Card.repetitions >= 1, 1),
+                else_=2,
+            )
+            query = (
+                session.query(Card)
+                .filter(*filters)
+                .order_by(priority, Card.due_at)
+                .limit(limit)
+            )
+            return query.all()
 
     def count_stats(self, deck_id: int | None, now: datetime) -> dict[str, int]:
         with Session(engine) as session:
