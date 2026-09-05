@@ -3,11 +3,15 @@ from datetime import datetime
 from sqlalchemy import and_, case, func
 from core.database import engine
 from sqlalchemy.orm import Session
+from sqlalchemy.engine import Engine
 
 from ..models.card import Card
 
 
 class CardRepository:
+    def __init__(self, db_engine: Engine | None = None) -> None:
+        self._engine = db_engine or engine
+
     def create(
         self,
         front: str,
@@ -16,7 +20,7 @@ class CardRepository:
         example: str | None = None,
         transcription: str | None = None,
     ) -> Card:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             card = Card(front=front, back=back, example=example, deck_id=deck_id, transcription=transcription)
             session.add(card)
             session.commit()
@@ -24,7 +28,7 @@ class CardRepository:
             return card
 
     def get_by_front(self, front: str, deck_id: int) -> Card | None:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             return (
                 session.query(Card)
                 .filter(Card.deck_id == deck_id, func.lower(Card.front) == front.lower())
@@ -32,11 +36,11 @@ class CardRepository:
             )
 
     def get_by_id(self, card_id: int) -> Card | None:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             return session.query(Card).filter(Card.id == card_id).first()
 
     def fetch_all(self, deck_id: int | None = None) -> list[Card]:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             query = session.query(Card).order_by(Card.due_at.asc())
             if deck_id is not None:
                 query = query.filter(Card.deck_id == deck_id)
@@ -44,7 +48,7 @@ class CardRepository:
             return cards  # type: ignore[no-any-return]
 
     def get_due(self, deck_id: int, limit: int, now: datetime) -> list[Card]:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             cards = (
                 session.query(Card)
                 .filter(Card.deck_id == deck_id, Card.due_at <= now)
@@ -57,7 +61,7 @@ class CardRepository:
     def get_due_new(
         self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
     ) -> list[Card]:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             filters = [
                 Card.deck_id == deck_id,
                 Card.due_at <= now,
@@ -77,7 +81,7 @@ class CardRepository:
     def get_due_learning(
         self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
     ) -> list[Card]:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             filters = [
                 Card.deck_id == deck_id,
                 Card.due_at <= now,
@@ -97,7 +101,7 @@ class CardRepository:
     def get_due_review(
         self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
     ) -> list[Card]:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             overdue_filters = [
                 Card.deck_id == deck_id,
                 Card.due_at < now,
@@ -135,8 +139,8 @@ class CardRepository:
     def get_any(
         self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
     ) -> list[Card]:
-        with Session(engine) as session:
-            filters = [Card.deck_id == deck_id]
+        with Session(self._engine) as session:
+            filters = [Card.deck_id == deck_id, Card.due_at <= now]
             if exclude_ids:
                 filters.append(Card.id.notin_(exclude_ids))
             priority = case(
@@ -153,7 +157,7 @@ class CardRepository:
             return query.all()
 
     def count_stats(self, deck_id: int | None, now: datetime) -> dict[str, int]:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             query = session.query(Card)
             if deck_id is not None:
                 query = query.filter(Card.deck_id == deck_id)
@@ -164,12 +168,12 @@ class CardRepository:
             return {"total": total, "new": new_count, "learning": learning, "due": due}
 
     def save(self, card: Card) -> None:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             session.merge(card)
             session.commit()
 
     def delete(self, card_id: int) -> bool:
-        with Session(engine) as session:
+        with Session(self._engine) as session:
             card = session.query(Card).filter(Card.id == card_id).first()
             if card is None:
                 return False

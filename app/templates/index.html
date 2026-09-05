@@ -2700,6 +2700,7 @@
         var sessionSettings = loadSessionSettings();
         var sessionCardsAll = [];
         var sessionLastGrade = {};
+        var sessionCardRepeats = {};
         var sessionGradeEvents = { again: 0, hard: 0, good: 0, easy: 0 };
         var sessionStartedAt = null;
         var sessionDeckTotal = null;
@@ -3583,6 +3584,7 @@
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
             reviewDeckLabel.textContent = 'Practicing: ' + (deck ? deck.name : currentDeckId);
             sessionLastGrade = {};
+            sessionCardRepeats = {};
             sessionGradeEvents = { again: 0, hard: 0, good: 0, easy: 0 };
             sessionStartedAt = Date.now();
             sessionDeckTotal = null;
@@ -3599,6 +3601,7 @@
                     sessionCardsAll = data.slice();
                     dueQueue.forEach(function(c) {
                         if (!c.category) c.category = cardCategory(c);
+                        sessionCardRepeats[c.id] = 1;
                     });
                     if (!dueQueue.length) {
                         reviewCardEl.hidden = true;
@@ -3696,20 +3699,23 @@
                     reviewTimingOverlay.classList.add('visible');
                     var current = dueQueue.shift();
                     if (btn.dataset.grade === 'again' && intervalMinutes > 0) {
-                        dueQueue.push({
-                            id: current.id,
-                            front: current.front,
-                            back: current.back,
-                            example: current.example,
-                            transcription: current.transcription,
-                            deck_id: current.deck_id,
-                            ease_factor: current.ease_factor,
-                            interval_minutes: intervalMinutes,
-                            repetitions: 0,
-                            due_at: data.due_at,
-                            created_at: current.created_at,
-                            category: current.category
-                        });
+                        sessionCardRepeats[current.id] = (sessionCardRepeats[current.id] || 1) + 1;
+                        if (sessionCardRepeats[current.id] <= 3) {
+                            dueQueue.push({
+                                id: current.id,
+                                front: current.front,
+                                back: current.back,
+                                example: current.example,
+                                transcription: current.transcription,
+                                deck_id: current.deck_id,
+                                ease_factor: current.ease_factor,
+                                interval_minutes: intervalMinutes,
+                                repetitions: 0,
+                                due_at: data.due_at,
+                                created_at: current.created_at,
+                                category: current.category
+                            });
+                        }
                     }
                     setTimeout(function() {
                         reviewTimingOverlay.classList.remove('visible');
