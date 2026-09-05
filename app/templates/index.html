@@ -900,6 +900,31 @@
             margin-top: -6px;
         }
 
+        .card-category-badge {
+            display: inline-flex;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: var(--radius-full);
+            padding: 3px 10px;
+            white-space: nowrap;
+        }
+
+        .card-category-badge.new {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        .card-category-badge.learning {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .card-category-badge.review {
+            background: #d1fae5;
+            color: #047857;
+        }
+
         .card-back {
             font-size: 16px;
             color: var(--text-secondary);
@@ -1374,8 +1399,88 @@
             margin-top: 4px;
         }
 
+        .session-setting-checkbox {
+            margin-bottom: 10px;
+        }
+
+        .session-setting-checkbox-label {
+            justify-content: flex-start;
+            gap: 8px;
+            margin-bottom: 0;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .session-setting-checkbox-label input[type="checkbox"] {
+            accent-color: var(--primary);
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
         .session-report {
             max-width: 400px;
+        }
+
+        .session-preview {
+            max-width: 400px;
+        }
+
+        .preview-summary {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .preview-body {
+            max-height: 48vh;
+            overflow-y: auto;
+            margin-bottom: 14px;
+        }
+
+        .preview-group {
+            margin-bottom: 12px;
+        }
+
+        .preview-group-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .preview-group-count {
+            margin-left: auto;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .preview-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .preview-dot.new {
+            background: var(--primary);
+        }
+
+        .preview-dot.learning {
+            background: #f59e0b;
+        }
+
+        .preview-dot.review {
+            background: #10b981;
+        }
+
+        .preview-cards {
+            font-size: 14px;
+            color: var(--text-primary);
+            line-height: 1.5;
         }
 
         .report-summary {
@@ -1735,6 +1840,7 @@
                         <div class="review-deck-label" id="review-deck-label"></div>
 
                         <div class="review-card" id="review-card" hidden>
+                            <div class="card-category-badge" id="card-category-badge" hidden></div>
                             <div class="card-front" id="card-front"></div>
                             <div class="card-transcription" id="card-transcription" hidden></div>
                             <button class="speak-front-btn" id="card-speak-btn" title="Read aloud">♪</button>
@@ -1799,6 +1905,12 @@
                 </div>
                 <div class="composition-labels" id="composition-labels"></div>
             </div>
+            <div class="session-setting session-setting-checkbox">
+                <label class="session-setting-label session-setting-checkbox-label">
+                    <input type="checkbox" id="session-preview-toggle">
+                    <span>Show preview of session cards before starting</span>
+                </label>
+            </div>
             <button class="reveal-btn session-start-btn" id="session-start-btn">Start practice</button>
             <button class="modal-cancel" id="session-cancel-btn">Cancel</button>
         </div>
@@ -1809,6 +1921,16 @@
             <h3>Session report</h3>
             <div id="session-report-body"></div>
             <button class="reveal-btn session-start-btn" id="session-report-finish-btn">Finish</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="session-preview-modal">
+        <div class="modal session-preview">
+            <h3 id="preview-title">Session preview</h3>
+            <div id="preview-summary" class="preview-summary"></div>
+            <div id="preview-body" class="preview-body"></div>
+            <button class="reveal-btn session-start-btn" id="preview-begin-btn">Begin practice</button>
+            <button class="modal-cancel" id="preview-cancel-btn">Cancel</button>
         </div>
     </div>
 
@@ -2583,6 +2705,7 @@
         var sessionDeckTotal = null;
         var sessionSettingsModal = document.getElementById('session-settings-modal');
         var sessionReportModal = document.getElementById('session-report-modal');
+        var sessionPreviewModal = document.getElementById('session-preview-modal');
 
         function clampInt(value, min, max, fallback) {
             var v = parseInt(value, 10);
@@ -2591,12 +2714,13 @@
         }
 
         function loadSessionSettings() {
-            var settings = { limit: 20, newPct: 10, learningPct: 30 };
+            var settings = { limit: 20, newPct: 10, learningPct: 30, previewEnabled: true };
             try {
                 var saved = JSON.parse(localStorage.getItem('sessionSettings') || '{}');
                 settings.limit = clampInt(saved.limit, 1, 50, 20);
                 settings.newPct = clampInt(saved.newPct, 0, 100, 10);
                 settings.learningPct = clampInt(saved.learningPct, 0, 100, 30);
+                settings.previewEnabled = saved.previewEnabled !== false;
                 if (settings.newPct + settings.learningPct > 100) {
                     settings.learningPct = 100 - settings.newPct;
                 }
@@ -2608,7 +2732,8 @@
             localStorage.setItem('sessionSettings', JSON.stringify({
                 limit: sessionSettings.limit,
                 newPct: sessionSettings.newPct,
-                learningPct: sessionSettings.learningPct
+                learningPct: sessionSettings.learningPct,
+                previewEnabled: sessionSettings.previewEnabled
             }));
         }
 
@@ -2694,6 +2819,7 @@
         function openSessionSettings() {
             document.getElementById('session-limit-slider').value = sessionSettings.limit;
             document.getElementById('session-limit-value').textContent = sessionSettings.limit;
+            document.getElementById('session-preview-toggle').checked = sessionSettings.previewEnabled;
             renderComposition();
             sessionSettingsModal.classList.add('open');
         }
@@ -2705,6 +2831,10 @@
         document.getElementById('session-limit-slider').addEventListener('input', function() {
             sessionSettings.limit = clampInt(this.value, 1, 50, 20);
             document.getElementById('session-limit-value').textContent = sessionSettings.limit;
+        });
+
+        document.getElementById('session-preview-toggle').addEventListener('change', function() {
+            sessionSettings.previewEnabled = this.checked;
         });
 
         document.getElementById('session-start-btn').addEventListener('click', function() {
@@ -2793,6 +2923,16 @@
             var v = (value || '').trim();
             return v === '' ? null : v;
         }
+
+        function cardCategory(card) {
+            var reps = card.repetitions || 0;
+            var interval = card.interval_minutes || 0;
+            if (reps >= 1) return 'review';
+            if (interval > 0) return 'learning';
+            return 'new';
+        }
+
+        var CARD_CATEGORY_LABELS = { new: 'Новая', learning: 'На обучении', review: 'Повторение' };
 
         function filterCards(cards, query) {
             var q = (query || '').trim().toLowerCase();
@@ -3457,6 +3597,9 @@
                 .then(function(data) {
                     dueQueue = data;
                     sessionCardsAll = data.slice();
+                    dueQueue.forEach(function(c) {
+                        if (!c.category) c.category = cardCategory(c);
+                    });
                     if (!dueQueue.length) {
                         reviewCardEl.hidden = true;
                         reviewEmpty.hidden = false;
@@ -3467,7 +3610,12 @@
                         .then(function(r) { return r.json(); })
                         .then(function(st) { sessionDeckTotal = st.total; })
                         .catch(function() { sessionDeckTotal = null; });
-                    showNextCard();
+                    if (sessionSettings.previewEnabled) {
+                        renderPreviewSession();
+                        sessionPreviewModal.classList.add('open');
+                    } else {
+                        showNextCard();
+                    }
                 })
                 .catch(function(err) {
                     console.error('Failed to load session cards:', err);
@@ -3500,6 +3648,14 @@
              } else {
                  cardTranscriptionEl.hidden = true;
              }
+            var categoryBadge = document.getElementById('card-category-badge');
+            if (card.category && CARD_CATEGORY_LABELS[card.category]) {
+                categoryBadge.textContent = CARD_CATEGORY_LABELS[card.category];
+                categoryBadge.className = 'card-category-badge ' + card.category;
+                categoryBadge.hidden = false;
+            } else {
+                categoryBadge.hidden = true;
+            }
             cardBackEl.textContent = card.example ? card.back + ' — ' + card.example : card.back;
             cardBackEl.hidden = true;
             cardRevealBtn.hidden = false;
@@ -3551,7 +3707,8 @@
                             interval_minutes: intervalMinutes,
                             repetitions: 0,
                             due_at: data.due_at,
-                            created_at: current.created_at
+                            created_at: current.created_at,
+                            category: current.category
                         });
                     }
                     setTimeout(function() {
@@ -3576,6 +3733,49 @@
             decksModule.hidden = false;
             startDeckRefreshTimer();
         });
+
+        function renderPreviewSession() {
+            var deck = decks.find(function(d) { return d.id === currentDeckId; });
+            document.getElementById('preview-title').textContent = 'Practice' + (deck ? ' · ' + deck.name : '');
+            var total = sessionCardsAll.length;
+            document.getElementById('preview-summary').textContent =
+                total + ' ' + pluralize(total, 'карта', 'карты', 'карт') + ' in session';
+
+            var groups = [
+                { key: 'new', label: CARD_CATEGORY_LABELS.new },
+                { key: 'learning', label: CARD_CATEGORY_LABELS.learning },
+                { key: 'review', label: CARD_CATEGORY_LABELS.review }
+            ];
+            var body = document.getElementById('preview-body');
+            body.innerHTML = '';
+            groups.forEach(function(g) {
+                var cards = sessionCardsAll.filter(function(c) { return c.category === g.key; });
+                if (!cards.length) return;
+                var group = document.createElement('div');
+                group.className = 'preview-group';
+
+                var title = document.createElement('div');
+                title.className = 'preview-group-title';
+                var dot = document.createElement('span');
+                dot.className = 'preview-dot ' + g.key;
+                var name = document.createElement('span');
+                name.textContent = g.label;
+                var count = document.createElement('span');
+                count.className = 'preview-group-count';
+                count.textContent = cards.length;
+                title.appendChild(dot);
+                title.appendChild(name);
+                title.appendChild(count);
+
+                var list = document.createElement('div');
+                list.className = 'preview-cards';
+                list.textContent = cards.map(function(c) { return c.front; }).join(' · ');
+
+                group.appendChild(title);
+                group.appendChild(list);
+                body.appendChild(group);
+            });
+        }
 
         function formatSessionDuration(ms) {
             var seconds = Math.round(ms / 1000);
@@ -3670,6 +3870,22 @@
             sessionReportModal.classList.remove('open');
             sessionStartedAt = null;
             sessionCardsAll = [];
+            cardsModule.hidden = true;
+            decksModule.hidden = false;
+            startDeckRefreshTimer();
+            loadDecks();
+        });
+
+        document.getElementById('preview-begin-btn').addEventListener('click', function() {
+            sessionPreviewModal.classList.remove('open');
+            showNextCard();
+        });
+
+        document.getElementById('preview-cancel-btn').addEventListener('click', function() {
+            sessionPreviewModal.classList.remove('open');
+            sessionStartedAt = null;
+            sessionCardsAll = [];
+            dueQueue = [];
             cardsModule.hidden = true;
             decksModule.hidden = false;
             startDeckRefreshTimer();
