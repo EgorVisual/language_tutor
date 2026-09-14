@@ -9,6 +9,7 @@ class CardDTO(BaseModel):
     back: str
     example: str | None
     transcription: str | None
+    difficulty: int | None
     deck_id: int | None
     ease_factor: float
     interval_minutes: int

@@ -1011,7 +1011,8 @@
         }
 
         .add-card-form input,
-        .add-card-form textarea {
+        .add-card-form textarea,
+        .add-card-form select {
             padding: 9px 12px;
             border: 1px solid var(--assistant-border);
             border-radius: var(--radius);
@@ -1024,7 +1025,8 @@
         }
 
         .add-card-form input:focus,
-        .add-card-form textarea:focus {
+        .add-card-form textarea:focus,
+        .add-card-form select:focus {
             border-color: var(--primary);
             box-shadow: 0 0 0 2px var(--primary-light);
         }
@@ -1197,6 +1199,94 @@
         .review-badge.learning {
             background: #fefce8;
             color: #a16207;
+        }
+
+        .difficulty-badge {
+            display: inline-flex;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: var(--radius-full);
+            padding: 3px 8px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .difficulty-badge.d-easy {
+            background: #d1fae5;
+            color: #047857;
+        }
+
+        .difficulty-badge.d-basic {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .difficulty-badge.d-medium {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .difficulty-badge.d-hard {
+            background: #ffedd5;
+            color: #c2410c;
+        }
+
+        .difficulty-badge.d-extreme {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .deck-summary {
+            margin-top: -6px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .difficulty-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: var(--surface);
+            border: 1px solid var(--assistant-border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 8px;
+        }
+
+        .difficulty-panel[hidden] {
+            display: none;
+        }
+
+        .difficulty-panel-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .difficulty-panel-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .difficulty-panel-row input[type="range"] {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .difficulty-panel-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            min-width: 24px;
+            text-align: right;
+        }
+
+        .difficulty-panel-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
 
         .review-timing-overlay {
@@ -1804,7 +1894,21 @@
                             <button class="card-action-btn delete" id="deck-delete-btn" title="Delete deck">✕</button>
                             <button class="card-action-btn" id="deck-import-btn" title="Import APKG">📥</button>
                             <button class="card-action-btn" id="deck-import-txt-btn" title="Import TXT">📄</button>
+                            <button class="card-action-btn" id="deck-difficulty-btn" title="Rate difficulty">⚡</button>
                             <button class="reveal-btn" id="deck-practice-btn">▶ Practice</button>
+                        </div>
+                        <div class="deck-summary" id="deck-summary" hidden></div>
+
+                        <div class="difficulty-panel" id="difficulty-panel" hidden>
+                            <div class="difficulty-panel-title">Rate difficulty of cards</div>
+                            <div class="difficulty-panel-row">
+                                <input type="range" id="difficulty-count-slider" min="1" max="50" value="50">
+                                <span class="difficulty-panel-value" id="difficulty-panel-value">50</span>
+                            </div>
+                            <div class="difficulty-panel-actions">
+                                <button class="new-chat-btn" id="difficulty-start-btn">Rate</button>
+                                <button class="card-action-btn" id="difficulty-cancel-btn">Cancel</button>
+                            </div>
                         </div>
 
                         <div class="card-toolbar">
@@ -1817,6 +1921,7 @@
                             <input type="text" id="card-transcription-input" placeholder="Transcription (IPA)" autocomplete="off">
                             <textarea id="card-back-input" rows="2" placeholder="Meaning / translation (back)"></textarea>
                             <textarea id="card-example-input" rows="2" placeholder="Example (optional)"></textarea>
+                            <select id="card-difficulty-input" class="card-edit-input"></select>
                             <button class="new-chat-btn" type="submit">Add card</button>
                         </form>
                         
@@ -1841,6 +1946,7 @@
 
                         <div class="review-card" id="review-card" hidden>
                             <div class="card-category-badge" id="card-category-badge" hidden></div>
+                            <div class="difficulty-badge" id="card-difficulty" hidden></div>
                             <div class="card-front" id="card-front"></div>
                             <div class="card-transcription" id="card-transcription" hidden></div>
                             <button class="speak-front-btn" id="card-speak-btn" title="Read aloud">♪</button>
@@ -2675,6 +2781,13 @@
         var deckDeleteBtn = document.getElementById('deck-delete-btn');
         var deckImportBtn = document.getElementById('deck-import-btn');
         var deckImportTxtBtn = document.getElementById('deck-import-txt-btn');
+        var deckDifficultyBtn = document.getElementById('deck-difficulty-btn');
+        var deckSummaryEl = document.getElementById('deck-summary');
+        var difficultyPanel = document.getElementById('difficulty-panel');
+        var difficultySlider = document.getElementById('difficulty-count-slider');
+        var difficultyPanelValue = document.getElementById('difficulty-panel-value');
+        var difficultyStartBtn = document.getElementById('difficulty-start-btn');
+        var difficultyCancelBtn = document.getElementById('difficulty-cancel-btn');
         var deckPracticeBtn = document.getElementById('deck-practice-btn');
         var cardsModule = document.getElementById('cards-module');
         var reviewDeckLabel = document.getElementById('review-deck-label');
@@ -2697,6 +2810,7 @@
         var deckRefreshTimer = null;
         var currentCards = [];
         var cardSearchQuery = '';
+        var difficultyScoring = false;
         var sessionSettings = loadSessionSettings();
         var sessionCardsAll = [];
         var sessionLastGrade = {};
@@ -3040,7 +3154,24 @@
             deckDetail.hidden = false;
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
             deckTitle.textContent = deck ? deck.name : '';
+            updateDeckSummary(deck);
             loadDeckCards();
+        }
+
+        function updateDeckSummary(deck) {
+            if (!deck) {
+                deckSummaryEl.hidden = true;
+                return;
+            }
+            var parts = [
+                deck.card_count + ' ' + pluralize(deck.card_count, 'карта', 'карты', 'карт'),
+                deck.due_count + ' ' + pluralize(deck.due_count, 'карта', 'карты', 'карт') + ' к тренировке'
+            ];
+            if (deck.scored_count > 0 && deck.avg_difficulty != null) {
+                parts.push('сложность ' + Number(deck.avg_difficulty).toFixed(1) + ' (оценено ' + deck.scored_count + ' из ' + deck.card_count + ')');
+            }
+            deckSummaryEl.textContent = parts.join(' · ');
+            deckSummaryEl.hidden = false;
         }
 
         function renderCardList(cards) {
@@ -3281,6 +3412,106 @@
             }
         }
 
+        var DIFFICULTY_GRADES = [
+            { max: 2, cls: 'd-easy' },
+            { max: 4, cls: 'd-basic' },
+            { max: 6, cls: 'd-medium' },
+            { max: 8, cls: 'd-hard' },
+            { max: 10, cls: 'd-extreme' }
+        ];
+
+        var DIFFICULTY_LABELS = {
+            0: 'no score',
+            1: '1 · trivial',
+            2: '2 · easy',
+            3: '3 · basic',
+            4: '4 · simple',
+            5: '5 · moderate',
+            6: '6 · medium',
+            7: '7 · hard',
+            8: '8 · very hard',
+            9: '9 · extreme',
+            10: '10 · nearly impossible'
+        };
+
+        function difficultyBadgeClass(score) {
+            for (var i = 0; i < DIFFICULTY_GRADES.length; i++) {
+                if (score <= DIFFICULTY_GRADES[i].max) return DIFFICULTY_GRADES[i].cls;
+            }
+            return 'd-extreme';
+        }
+
+        function buildDifficultyBadge(score) {
+            if (!score) return null;
+            var el = document.createElement('span');
+            el.className = 'difficulty-badge ' + difficultyBadgeClass(score);
+            el.textContent = score + '/10';
+            el.title = 'Сложность: ' + score + ' из 10';
+            return el;
+        }
+
+        function applyDifficultyBadge(el, score) {
+            el.hidden = !score;
+            if (!score) return;
+            el.className = 'difficulty-badge ' + difficultyBadgeClass(score);
+            el.textContent = score + '/10';
+            el.title = 'Сложность: ' + score + ' из 10';
+        }
+
+        function difficultyOptionsHtml(selected) {
+            var html = '';
+            for (var i = 0; i <= 10; i++) {
+                var label = DIFFICULTY_LABELS[i] || String(i);
+                var sel = String(i) === String(selected || 0) ? ' selected' : '';
+                html += '<option value="' + i + '"' + sel + '>' + label + '</option>';
+            }
+            return html;
+        }
+
+        function scoreDifficulty(rescoreAll, limit) {
+            if (!currentDeckId || difficultyScoring) return;
+            var progressEl = document.getElementById('import-progress');
+            var progressText = document.getElementById('import-progress-text');
+            var progressFill = document.getElementById('import-progress-fill');
+            difficultyScoring = true;
+            deckDifficultyBtn.disabled = true;
+            progressEl.hidden = false;
+            progressText.textContent = rescoreAll ? 'Re-rating difficulty for all cards...' : 'Rating difficulty...';
+            progressFill.style.width = '40%';
+
+            fetch("/api/v1/decks/" + currentDeckId + "/score-complexity", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ rescore_all: !!rescoreAll, limit: limit || null })
+            })
+            .then(function(r) {
+                if (!r.ok) throw new Error('Rating failed');
+                return r.json();
+            })
+            .then(function(result) {
+                progressText.textContent = 'Done: scored ' + result.scored + ', skipped ' + result.failed;
+                progressFill.style.width = '100%';
+                loadDeckCards();
+                loadDecks();
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                    progressFill.style.width = '0%';
+                }, 2500);
+            })
+            .catch(function(err) {
+                console.error('Failed to rate difficulty:', err);
+                progressText.textContent = 'Rating failed';
+                progressFill.style.width = '0%';
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                }, 2000);
+            })
+            .finally(function() {
+                difficultyScoring = false;
+                deckDifficultyBtn.disabled = false;
+            });
+        }
+
         function buildCardItem(card, editing) {
             var item = document.createElement('div');
             item.className = 'card-item';
@@ -3315,6 +3546,11 @@
                 exampleInput.value = card.example || '';
                 form.appendChild(exampleInput);
 
+                var difficultySelect = document.createElement('select');
+                difficultySelect.className = 'card-edit-input';
+                difficultySelect.innerHTML = difficultyOptionsHtml(card.difficulty);
+                form.appendChild(difficultySelect);
+
                 var actions = document.createElement('div');
                 actions.className = 'card-edit-actions';
 
@@ -3325,6 +3561,7 @@
                     var front = frontInput.value.trim();
                     var back = backInput.value.trim();
                     if (!front || !back) return;
+                    var difficulty = difficultySelect.value ? parseInt(difficultySelect.value, 10) : null;
                     editingCardId = null;
                     fetch("/api/v1/cards/" + card.id, {
                         method: "PUT",
@@ -3333,7 +3570,8 @@
                             front: front,
                             back: back,
                             example: nullIfBlank(exampleInput.value),
-                            transcription: nullIfBlank(transcriptionInput.value)
+                            transcription: nullIfBlank(transcriptionInput.value),
+                            difficulty: difficulty
                         })
                     })
                     .then(function(r) {
@@ -3381,6 +3619,11 @@
                 transcriptionEl.className = 'card-transcription';
                 transcriptionEl.textContent = transcription;
                 frontWrap.appendChild(transcriptionEl);
+            }
+
+            var diffBadge = buildDifficultyBadge(card.difficulty);
+            if (diffBadge) {
+                frontWrap.appendChild(diffBadge);
             }
             header.appendChild(frontWrap);
 
@@ -3465,6 +3708,8 @@
             if (!front || !back || !currentDeckId) return;
             var transcription = document.getElementById('card-transcription-input').value;
             var example = document.getElementById('card-example-input').value;
+            var difficultyVal = document.getElementById('card-difficulty-input').value;
+            var difficulty = difficultyVal ? parseInt(difficultyVal, 10) : null;
             fetch("/api/v1/cards/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -3473,7 +3718,8 @@
                     back: back,
                     example: nullIfBlank(example),
                     transcription: nullIfBlank(transcription),
-                    deck_id: currentDeckId
+                    deck_id: currentDeckId,
+                    difficulty: difficulty
                 })
             })
             .then(function(r) {
@@ -3485,6 +3731,7 @@
                 document.getElementById('card-transcription-input').value = '';
                 document.getElementById('card-back-input').value = '';
                 document.getElementById('card-example-input').value = '';
+                document.getElementById('card-difficulty-input').value = '0';
                 document.getElementById('add-card-form').hidden = true;
                 renderDeckDetail();
                 loadDecks();
@@ -3571,6 +3818,43 @@
             }
             importTxtFileInput.click();
         });
+
+        deckDifficultyBtn.addEventListener('click', function() {
+            if (!currentDeckId) {
+                alert('Please select a deck first');
+                return;
+            }
+            var deck = decks.find(function(d) { return d.id === currentDeckId; });
+            var unscored = deck ? (deck.card_count - (deck.scored_count || 0)) : 0;
+            if (unscored <= 0) {
+                if (window.confirm('All cards in this deck are already rated. Re-rate difficulty for ALL cards? This will overwrite existing ratings, including manual changes.')) {
+                    scoreDifficulty(true);
+                }
+                return;
+            }
+            var unscoredMax = Math.min(unscored, 1000);
+            difficultySlider.max = String(unscoredMax);
+            difficultySlider.value = String(unscoredMax);
+            difficultyPanelValue.textContent = String(unscoredMax);
+            difficultyPanel.hidden = false;
+        });
+
+        difficultySlider.addEventListener('input', function() {
+            difficultyPanelValue.textContent = difficultySlider.value;
+        });
+
+        difficultyStartBtn.addEventListener('click', function() {
+            var limit = parseInt(difficultySlider.value, 10);
+            difficultyPanel.hidden = true;
+            scoreDifficulty(false, limit);
+        });
+
+        difficultyCancelBtn.addEventListener('click', function() {
+            difficultyPanel.hidden = true;
+        });
+
+        var cardDifficultyInput = document.getElementById('card-difficulty-input');
+        cardDifficultyInput.innerHTML = difficultyOptionsHtml(0);
 
         function startReview() {
             reviewEmpty.hidden = true;
@@ -3659,6 +3943,7 @@
             } else {
                 categoryBadge.hidden = true;
             }
+            applyDifficultyBadge(document.getElementById('card-difficulty'), card.difficulty);
             cardBackEl.textContent = card.example ? card.back + ' — ' + card.example : card.back;
             cardBackEl.hidden = true;
             cardRevealBtn.hidden = false;

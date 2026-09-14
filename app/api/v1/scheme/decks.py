@@ -34,3 +34,15 @@ class TxtImportResponse(BaseModel):
     errors: list[str]
     has_more_errors: bool
     error_count: int
+
+
+class ScoreComplexityRequest(BaseModel):
+    rescore_all: bool = False
+    limit: int | None = Field(default=None, ge=1, le=1000)
+
+
+class ScoreComplexityResponse(BaseModel):
+    scored: int
+    failed: int
+    total: int
+    rescore_all: bool

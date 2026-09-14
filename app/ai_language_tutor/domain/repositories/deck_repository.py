@@ -1,5 +1,7 @@
+from typing import Any
 from datetime import datetime
 
+from sqlalchemy import func
 from core.database import engine
 from sqlalchemy.orm import Session
 
@@ -40,9 +42,9 @@ class DeckRepository:
             decks = session.query(Deck).order_by(Deck.created_at).all()
             return decks  # type: ignore[no-any-return]
 
-    def fetch_with_stats(self, now: datetime) -> list[tuple[Deck, int, int]]:
+    def fetch_with_stats(self, now: datetime) -> list[tuple[Deck, int, int, Any, int, int]]:
         with Session(engine) as session:
-            result: list[tuple[Deck, int, int]] = []
+            result: list[tuple[Deck, int, int, Any, int, int]] = []
             for deck in session.query(Deck).order_by(Deck.created_at).all():
                 total = session.query(Card).filter(Card.deck_id == deck.id).count()
                 due = (
@@ -50,7 +52,18 @@ class DeckRepository:
                     .filter(Card.deck_id == deck.id, Card.due_at <= now)
                     .count()
                 )
-                result.append((deck, total, due))
+                avg_difficulty = (
+                    session.query(func.avg(Card.difficulty))
+                    .filter(Card.deck_id == deck.id, Card.difficulty.isnot(None))
+                    .scalar()
+                )
+                scored = (
+                    session.query(Card)
+                    .filter(Card.deck_id == deck.id, Card.difficulty.isnot(None))
+                    .count()
+                )
+                unscored = total - scored
+                result.append((deck, total, due, avg_difficulty, scored, unscored))
             return result
 
     def rename(self, deck_id: int, name: str) -> bool:

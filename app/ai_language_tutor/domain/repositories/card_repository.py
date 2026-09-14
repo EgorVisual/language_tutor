@@ -19,9 +19,17 @@ class CardRepository:
         deck_id: int,
         example: str | None = None,
         transcription: str | None = None,
+        difficulty: int | None = None,
     ) -> Card:
         with Session(self._engine) as session:
-            card = Card(front=front, back=back, example=example, deck_id=deck_id, transcription=transcription)
+            card = Card(
+                front=front,
+                back=back,
+                example=example,
+                deck_id=deck_id,
+                transcription=transcription,
+                difficulty=difficulty,
+            )
             session.add(card)
             session.commit()
             session.refresh(card)
@@ -45,7 +53,17 @@ class CardRepository:
             if deck_id is not None:
                 query = query.filter(Card.deck_id == deck_id)
             cards = query.all()
-            return cards  # type: ignore[no-any-return]
+            return cards
+
+    def fetch_unscored(self, deck_id: int) -> list[Card]:
+        with Session(self._engine) as session:
+            cards = (
+                session.query(Card)
+                .filter(Card.deck_id == deck_id, Card.difficulty.is_(None))
+                .order_by(Card.due_at.asc())
+                .all()
+            )
+            return cards
 
     def get_due(self, deck_id: int, limit: int, now: datetime) -> list[Card]:
         with Session(self._engine) as session:
@@ -56,7 +74,7 @@ class CardRepository:
                 .limit(limit)
                 .all()
             )
-            return cards  # type: ignore[no-any-return]
+            return cards
 
     def get_due_new(
         self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
@@ -171,6 +189,15 @@ class CardRepository:
         with Session(self._engine) as session:
             session.merge(card)
             session.commit()
+
+    def update_difficulty(self, card_id: int, value: int) -> bool:
+        with Session(self._engine) as session:
+            card = session.query(Card).filter(Card.id == card_id).first()
+            if card is None:
+                return False
+            card.difficulty = value  # type: ignore[assignment]
+            session.commit()
+            return True
 
     def delete(self, card_id: int) -> bool:
         with Session(self._engine) as session:

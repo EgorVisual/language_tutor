@@ -19,8 +19,15 @@ class DeckService:
     def list_decks(self) -> list[dict[str, Any]]:
         now = datetime.now(timezone.utc)
         return [
-            deck_to_dict(deck, card_count=total, due_count=due)
-            for deck, total, due in self._repository.fetch_with_stats(now)
+            deck_to_dict(
+                deck,
+                card_count=total,
+                due_count=due,
+                avg_difficulty=float(avg) if avg is not None else None,
+                scored_count=scored,
+                unscored_count=unscored,
+            )
+            for deck, total, due, avg, scored, unscored in self._repository.fetch_with_stats(now)
         ]
 
     def get_deck(self, deck_id: int) -> dict[str, Any] | None:

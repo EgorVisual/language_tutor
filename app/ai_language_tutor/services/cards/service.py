@@ -103,13 +103,19 @@ class CardService:
         deck_id: int,
         example: str | None = None,
         transcription: str | None = None,
+        difficulty: int | None = None,
     ) -> dict[str, Any]:
         if self._deck_repository.get_by_id(deck_id) is None:
             raise DeckNotFoundError(deck_id)
         if self._repository.get_by_front(front, deck_id) is not None:
             raise CardAlreadyExistsError(front)
         card = self._repository.create(
-            front=front, back=back, deck_id=deck_id, example=example, transcription=transcription
+            front=front,
+            back=back,
+            deck_id=deck_id,
+            example=example,
+            transcription=transcription,
+            difficulty=difficulty,
         )
         return card_to_dict(card)
 
@@ -120,6 +126,7 @@ class CardService:
         back: str,
         example: str | None = None,
         transcription: str | None = None,
+        difficulty: int | None = None,
     ) -> dict[str, Any] | None:
         card = self._repository.get_by_id(card_id)
         if card is None:
@@ -133,6 +140,7 @@ class CardService:
         card.back = back
         card.example = example
         card.transcription = transcription
+        card.difficulty = difficulty
         self._repository.save(card)
         return card_to_dict(card)
 

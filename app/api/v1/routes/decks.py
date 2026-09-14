@@ -3,11 +3,21 @@ from typing import Any
 
 from fastapi import File, Depends, APIRouter, UploadFile, HTTPException
 from core.dependecies.cards import get_card_service
-from core.dependecies.decks import get_deck_service
-from ai_language_tutor.services.cards.service import CardService
+from core.dependecies.decks import get_deck_service, get_difficulty_scoring_service
+from ai_language_tutor.services.cards.service import (
+    CardService,
+    DeckNotFoundError as CardDeckNotFoundError,
+)
 from ai_language_tutor.services.decks.service import DeckService
+from ai_language_tutor.services.decks.difficulty_scoring.service import DifficultyScoringService
 
-from api.v1.scheme.decks import DeckRequest, TxtImportResponse, ApkgImportResponse
+from api.v1.scheme.decks import (
+    DeckRequest,
+    TxtImportResponse,
+    ApkgImportResponse,
+    ScoreComplexityRequest,
+    ScoreComplexityResponse,
+)
 
 
 router = APIRouter(prefix="/decks")
@@ -47,6 +57,19 @@ async def delete_deck(
     if not deck_service.delete_deck(deck_id):
         raise HTTPException(status_code=404, detail="Deck not found")
     return {"ok": True}
+
+
+@router.post("/{deck_id}/score-complexity", status_code=HTTPStatus.OK, response_model=ScoreComplexityResponse)
+async def score_complexity(
+    deck_id: int,
+    body: ScoreComplexityRequest,
+    scoring_service: DifficultyScoringService = Depends(get_difficulty_scoring_service),  # noqa: B008
+) -> ScoreComplexityResponse:
+    try:
+        result = scoring_service.score_deck(deck_id, rescore_all=body.rescore_all, limit=body.limit)
+    except CardDeckNotFoundError:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    return ScoreComplexityResponse(**result)
 
 
 @router.post("/{deck_id}/import-apkg", status_code=HTTPStatus.OK, response_model=ApkgImportResponse)

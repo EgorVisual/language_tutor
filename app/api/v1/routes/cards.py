@@ -63,7 +63,14 @@ async def create_card(
     if body.deck_id is None:
         raise HTTPException(status_code=422, detail="deck_id is required")
     try:
-        return card_service.create_card(body.front, body.back, body.deck_id, body.example, body.transcription)  # type: ignore[no-any-return]
+        return card_service.create_card(  # type: ignore[no-any-return]
+            front=body.front,
+            back=body.back,
+            deck_id=body.deck_id,
+            example=body.example,
+            transcription=body.transcription,
+            difficulty=body.difficulty,
+        )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")
     except DeckNotFoundError:
@@ -89,7 +96,9 @@ async def update_card(
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, Any]:
     try:
-        result = card_service.update_card(card_id, body.front, body.back, body.example, body.transcription)
+        result = card_service.update_card(
+            card_id, body.front, body.back, body.example, body.transcription, body.difficulty,
+        )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")
     if result is None:
