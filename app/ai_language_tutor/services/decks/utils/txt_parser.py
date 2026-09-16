@@ -8,6 +8,7 @@ class TxtCard:
     back: str
     example: str | None = None
     transcription: str | None = None
+    part_of_speech: str | None = None
 
 
 @dataclass
@@ -35,12 +36,15 @@ def _is_ipa_field(text: str) -> bool:
     stripped = text.strip()
     if not stripped:
         return False
-    if stripped.startswith("[") and stripped.endswith("]"):
-        inner = stripped[1:-1]
+    bracketed = stripped.startswith("[") and stripped.endswith("]")
+    if bracketed:
+        inner = stripped[1:-1].strip()
     else:
         inner = stripped
     if not inner:
         return False
+    if bracketed and " " not in inner and not any(ch.isdigit() for ch in inner):
+        return True
     ipa_count = sum(1 for ch in inner if ch in _IPA_CHARS)
     has_accent = _COMBINING_ACUTE in inner or any(ch in inner for ch in _ACCENT_VOWELS)
     has_stress = "ˈ" in inner or "ˌ" in inner
@@ -105,6 +109,42 @@ def _is_word_candidate(text: str) -> bool:
     if _is_technical_id(stripped):
         return False
     return True
+
+
+_POS_VOCAB = frozenset(
+    {
+        "noun",
+        "verb",
+        "adjective",
+        "adverb",
+        "preposition",
+        "conjunction",
+        "pronoun",
+        "interjection",
+        "article",
+        "determiner",
+        "numeral",
+    }
+)
+
+_SECTION_MARKER_RE = re.compile(r"^\s*Word List\s+\d+\s*$", re.IGNORECASE)
+
+
+def _is_pos_field(text: str) -> bool:
+    return text.strip().lower() in _POS_VOCAB
+
+
+def _is_section_marker(text: str) -> bool:
+    return _SECTION_MARKER_RE.match(text) is not None
+
+
+def _is_sentence_field(text: str) -> bool:
+    stripped = text.strip()
+    if _word_count(stripped) < 4:
+        return False
+    if not stripped[0].isupper():
+        return False
+    return stripped.endswith((".", "!", "?"))
 
 
 class TxtParser:
@@ -199,7 +239,7 @@ class TxtParser:
         return header
 
     def _classify_fields(self, fields: list[str], skip_cols: set[int]) -> TxtCard | None:
-        candidates: list[str] = []
+        selected: list[tuple[str, str]] = []
         for i, field_text in enumerate(fields):
             if i in skip_cols:
                 continue
@@ -211,10 +251,15 @@ class TxtParser:
                 continue
             if _is_media_field(cleaned):
                 continue
-            candidates.append(cleaned)
+            if _is_section_marker(cleaned):
+                continue
+            selected.append((raw_unescaped, cleaned))
 
-        if not candidates:
+        if not selected:
             return None
+
+        candidates = [c for _, c in selected]
+        raws = [r for r, _ in selected]
 
         ipa_candidates: list[tuple[int, str]] = []
         for idx, c in enumerate(candidates):
@@ -259,6 +304,43 @@ class TxtParser:
 
         transcription = " | ".join(transcription_parts) if transcription_parts else None
 
+        part_of_speech: str | None = None
+        for idx, c in enumerate(candidates):
+            if idx in used_indices:
+                continue
+            if _is_pos_field(c):
+                part_of_speech = c.strip().lower()
+                used_indices.add(idx)
+                break
+
+        example: str | None = None
+        ex_idx: int | None = None
+        for idx, (raw, c) in enumerate(zip(raws, candidates)):
+            if idx in used_indices:
+                continue
+            if "<b>" in raw.lower():
+                example = c
+                ex_idx = idx
+                break
+
+        if example is None:
+            desc_idx: int | None = None
+            for idx in range(len(candidates)):
+                if idx not in used_indices:
+                    desc_idx = idx
+                    break
+            if desc_idx is not None:
+                for idx, c in enumerate(candidates):
+                    if idx <= desc_idx or idx in used_indices:
+                        continue
+                    if _is_sentence_field(c):
+                        example = c
+                        ex_idx = idx
+                        break
+
+        if ex_idx is not None:
+            used_indices.add(ex_idx)
+
         back_parts: list[str] = []
         for idx, c in enumerate(candidates):
             if idx in used_indices:
@@ -279,4 +361,6 @@ class TxtParser:
             front=word,
             back=back,
             transcription=transcription,
+            example=example,
+            part_of_speech=part_of_speech,
         )

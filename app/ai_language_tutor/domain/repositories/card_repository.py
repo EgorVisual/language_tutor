@@ -20,6 +20,7 @@ class CardRepository:
         example: str | None = None,
         transcription: str | None = None,
         difficulty: int | None = None,
+        part_of_speech: str | None = None,
     ) -> Card:
         with Session(self._engine) as session:
             card = Card(
@@ -29,6 +30,7 @@ class CardRepository:
                 deck_id=deck_id,
                 transcription=transcription,
                 difficulty=difficulty,
+                part_of_speech=part_of_speech,
             )
             session.add(card)
             session.commit()

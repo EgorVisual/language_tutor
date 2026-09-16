@@ -157,6 +157,8 @@ class DeckService:
                     back=txt_card.back,
                     deck_id=deck_id,
                     transcription=txt_card.transcription,
+                    example=txt_card.example,
+                    part_of_speech=txt_card.part_of_speech,
                 )
                 imported += 1
             except CardAlreadyExistsError:

@@ -10,6 +10,7 @@ class CreateCardRequest(BaseModel):
     example: str | None = None
     transcription: str | None = None
     difficulty: int | None = Field(default=None, ge=1, le=10)
+    part_of_speech: str | None = Field(default=None, max_length=50)
 
 
 class ReviewCardRequest(BaseModel):

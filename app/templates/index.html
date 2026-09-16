@@ -1278,6 +1278,19 @@
             color: #b91c1c;
         }
 
+        .pos-badge {
+            display: inline-flex;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: var(--radius-full);
+            padding: 3px 8px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
         .deck-summary {
             margin-top: -6px;
             font-size: 13px;
@@ -1960,6 +1973,7 @@
                         <form class="add-card-form" id="add-card-form" hidden>
                             <input type="text" id="card-front-input" placeholder="Word / phrase (front)" autocomplete="off">
                             <input type="text" id="card-transcription-input" placeholder="Transcription (IPA)" autocomplete="off">
+                            <input type="text" id="card-pos-input" placeholder="Part of speech (optional)" autocomplete="off">
                             <textarea id="card-back-input" rows="2" placeholder="Meaning / translation (back)"></textarea>
                             <textarea id="card-example-input" rows="2" placeholder="Example (optional)"></textarea>
                             <select id="card-difficulty-input" class="card-edit-input"></select>
@@ -1993,6 +2007,7 @@
                                 <div class="session-progress-text" id="session-progress-text"></div>
                             </div>
                             <div class="card-category-badge" id="card-category-badge" hidden></div>
+                            <div class="pos-badge" id="card-pos" hidden></div>
                             <div class="difficulty-badge" id="card-difficulty" hidden></div>
                             <div class="card-front" id="card-front"></div>
                             <div class="card-transcription" id="card-transcription" hidden></div>
@@ -3595,6 +3610,12 @@
                 transcriptionInput.value = card.transcription || '';
                 form.appendChild(transcriptionInput);
 
+                var partOfSpeechInput = document.createElement('input');
+                partOfSpeechInput.className = 'card-edit-input';
+                partOfSpeechInput.placeholder = 'Part of speech (optional)';
+                partOfSpeechInput.value = card.part_of_speech || '';
+                form.appendChild(partOfSpeechInput);
+
                 var backInput = document.createElement('textarea');
                 backInput.className = 'card-edit-input';
                 backInput.rows = 2;
@@ -3634,6 +3655,7 @@
                             back: back,
                             example: nullIfBlank(exampleInput.value),
                             transcription: nullIfBlank(transcriptionInput.value),
+                            part_of_speech: nullIfBlank(partOfSpeechInput.value),
                             difficulty: difficulty
                         })
                     })
@@ -3687,6 +3709,12 @@
             var diffBadge = buildDifficultyBadge(card.difficulty);
             if (diffBadge) {
                 frontWrap.appendChild(diffBadge);
+            }
+            if (card.part_of_speech) {
+                var posBadge = document.createElement('span');
+                posBadge.className = 'pos-badge';
+                posBadge.textContent = card.part_of_speech;
+                frontWrap.appendChild(posBadge);
             }
             header.appendChild(frontWrap);
 
@@ -3771,6 +3799,7 @@
             if (!front || !back || !currentDeckId) return;
             var transcription = document.getElementById('card-transcription-input').value;
             var example = document.getElementById('card-example-input').value;
+            var pos = document.getElementById('card-pos-input').value;
             var difficultyVal = document.getElementById('card-difficulty-input').value;
             var difficulty = Number(difficultyVal) || null;
             fetch("/api/v1/cards/", {
@@ -3781,6 +3810,7 @@
                     back: back,
                     example: nullIfBlank(example),
                     transcription: nullIfBlank(transcription),
+                    part_of_speech: nullIfBlank(pos),
                     deck_id: currentDeckId,
                     difficulty: difficulty
                 })
@@ -3792,6 +3822,7 @@
             .then(function() {
                 document.getElementById('card-front-input').value = '';
                 document.getElementById('card-transcription-input').value = '';
+                document.getElementById('card-pos-input').value = '';
                 document.getElementById('card-back-input').value = '';
                 document.getElementById('card-example-input').value = '';
                 document.getElementById('card-difficulty-input').value = '0';
@@ -4034,6 +4065,13 @@
                 categoryBadge.hidden = true;
             }
             applyDifficultyBadge(document.getElementById('card-difficulty'), card.difficulty);
+            var posBadge = document.getElementById('card-pos');
+            if (card.part_of_speech) {
+                posBadge.textContent = card.part_of_speech;
+                posBadge.hidden = false;
+            } else {
+                posBadge.hidden = true;
+            }
             cardBackText.textContent = card.back;
             cardBackEl.hidden = true;
             if (card.example) {

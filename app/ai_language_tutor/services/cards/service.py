@@ -104,6 +104,7 @@ class CardService:
         example: str | None = None,
         transcription: str | None = None,
         difficulty: int | None = None,
+        part_of_speech: str | None = None,
     ) -> dict[str, Any]:
         if self._deck_repository.get_by_id(deck_id) is None:
             raise DeckNotFoundError(deck_id)
@@ -116,6 +117,7 @@ class CardService:
             example=example,
             transcription=transcription,
             difficulty=difficulty,
+            part_of_speech=part_of_speech,
         )
         return card_to_dict(card)
 
@@ -127,6 +129,7 @@ class CardService:
         example: str | None = None,
         transcription: str | None = None,
         difficulty: int | None = None,
+        part_of_speech: str | None = None,
     ) -> dict[str, Any] | None:
         card = self._repository.get_by_id(card_id)
         if card is None:
@@ -141,6 +144,7 @@ class CardService:
         card.example = example
         card.transcription = transcription
         card.difficulty = difficulty
+        card.part_of_speech = part_of_speech
         self._repository.save(card)
         return card_to_dict(card)
 

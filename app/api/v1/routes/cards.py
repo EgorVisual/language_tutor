@@ -70,6 +70,7 @@ async def create_card(
             example=body.example,
             transcription=body.transcription,
             difficulty=body.difficulty,
+            part_of_speech=body.part_of_speech,
         )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")
@@ -98,6 +99,7 @@ async def update_card(
     try:
         result = card_service.update_card(
             card_id, body.front, body.back, body.example, body.transcription, body.difficulty,
+            body.part_of_speech,
         )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")
