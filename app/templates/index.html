@@ -886,6 +886,40 @@
             position: relative;
         }
 
+        .session-progress {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .session-progress[hidden] {
+            display: none;
+        }
+
+        .session-progress-bar {
+            width: 100%;
+            height: 3px;
+            background: var(--assistant-border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .session-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--primary);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        .session-progress-text {
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: 0.02em;
+        }
+
         .card-front {
             font-size: 26px;
             font-weight: 700;
@@ -1952,6 +1986,12 @@
                         <div class="review-deck-label" id="review-deck-label"></div>
 
                         <div class="review-card" id="review-card" hidden>
+                            <div class="session-progress" id="session-progress">
+                                <div class="session-progress-bar">
+                                    <div class="session-progress-fill" id="session-progress-fill"></div>
+                                </div>
+                                <div class="session-progress-text" id="session-progress-text"></div>
+                            </div>
                             <div class="card-category-badge" id="card-category-badge" hidden></div>
                             <div class="difficulty-badge" id="card-difficulty" hidden></div>
                             <div class="card-front" id="card-front"></div>
@@ -2822,6 +2862,9 @@
         var reviewBackBtn = document.getElementById('review-back-btn');
         var reviewTimingOverlay = document.getElementById('review-timing-overlay');
         var reviewTimingText = document.getElementById('review-timing-text');
+        var sessionProgressEl = document.getElementById('session-progress');
+        var sessionProgressFill = document.getElementById('session-progress-fill');
+        var sessionProgressText = document.getElementById('session-progress-text');
         var decks = [];
         var currentDeckId = null;
         var dueQueue = [];
@@ -2835,6 +2878,7 @@
         var sessionLastGrade = {};
         var sessionCardRepeats = {};
         var sessionGradeEvents = { again: 0, hard: 0, good: 0, easy: 0 };
+        var sessionGradedCount = 0;
         var sessionStartedAt = null;
         var sessionDeckTotal = null;
         var sessionSettingsModal = document.getElementById('session-settings-modal');
@@ -3889,6 +3933,7 @@
             sessionLastGrade = {};
             sessionCardRepeats = {};
             sessionGradeEvents = { again: 0, hard: 0, good: 0, easy: 0 };
+            sessionGradedCount = 0;
             sessionStartedAt = Date.now();
             sessionDeckTotal = null;
             fetch("/api/v1/cards/session?deck_id=" + currentDeckId
@@ -3931,6 +3976,31 @@
                 });
         }
 
+        function formatRemaining(seconds) {
+            if (seconds <= 0) return "сейчас";
+            if (seconds < 60) return "~" + Math.ceil(seconds) + " сек";
+            return "~" + Math.ceil(seconds / 60) + " мин";
+        }
+
+        function updateSessionProgress() {
+            var total = sessionCardsAll.length;
+            if (!total) {
+                sessionProgressEl.hidden = true;
+                return;
+            }
+            sessionProgressEl.hidden = false;
+            var pct = Math.min(100, Math.round(sessionGradedCount / total * 100));
+            sessionProgressFill.style.width = pct + '%';
+            var text = sessionGradedCount + '/' + total;
+            if (sessionGradedCount > 0 && dueQueue.length > 0) {
+                var elapsedMs = Date.now() - sessionStartedAt;
+                var avgPerCardMs = elapsedMs / sessionGradedCount;
+                var remainingSeconds = avgPerCardMs * dueQueue.length / 1000;
+                text += "  ·  " + formatRemaining(remainingSeconds);
+            }
+            sessionProgressText.textContent = text;
+        }
+
         function showNextCard() {
             var card = dueQueue[0];
             if (!card) {
@@ -3946,6 +4016,7 @@
             }
              reviewEmpty.hidden = true;
              reviewCardEl.hidden = false;
+             updateSessionProgress();
              reviewTimingOverlay.classList.remove('visible');
              cardFrontEl.textContent = card.front;
              if (card.transcription) {
@@ -4016,6 +4087,9 @@
                     var grade = btn.dataset.grade;
                     var intervalMinutes = data.interval_minutes || 0;
                     sessionGradeEvents[grade] = (sessionGradeEvents[grade] || 0) + 1;
+                    if (grade !== 'again') {
+                        sessionGradedCount += 1;
+                    }
                     sessionLastGrade[card.id] = grade;
                     reviewTimingText.textContent = formatDuration(intervalMinutes);
                     gradeButtons.hidden = true;
@@ -4040,6 +4114,7 @@
                             });
                         }
                     }
+                    updateSessionProgress();
                     setTimeout(function() {
                         reviewTimingOverlay.classList.remove('visible');
                         showNextCard();
