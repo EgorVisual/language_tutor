@@ -3561,7 +3561,7 @@
                     var front = frontInput.value.trim();
                     var back = backInput.value.trim();
                     if (!front || !back) return;
-                    var difficulty = difficultySelect.value ? parseInt(difficultySelect.value, 10) : null;
+                    var difficulty = Number(difficultySelect.value) || null;
                     editingCardId = null;
                     fetch("/api/v1/cards/" + card.id, {
                         method: "PUT",
@@ -3709,7 +3709,7 @@
             var transcription = document.getElementById('card-transcription-input').value;
             var example = document.getElementById('card-example-input').value;
             var difficultyVal = document.getElementById('card-difficulty-input').value;
-            var difficulty = difficultyVal ? parseInt(difficultyVal, 10) : null;
+            var difficulty = Number(difficultyVal) || null;
             fetch("/api/v1/cards/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
