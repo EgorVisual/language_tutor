@@ -926,10 +926,17 @@
         }
 
         .card-back {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
             font-size: 16px;
             color: var(--text-secondary);
             line-height: 1.5;
             word-break: break-word;
+        }
+
+        .card-back span {
+            flex: 1;
         }
 
         .reveal-btn {
@@ -1951,7 +1958,14 @@
                             <div class="card-transcription" id="card-transcription" hidden></div>
                             <button class="speak-front-btn" id="card-speak-btn" title="Read aloud">♪</button>
                             <button class="reveal-btn" id="card-reveal">Show answer</button>
-                            <div class="card-back" id="card-back" hidden></div>
+                            <div class="card-back" id="card-back" hidden>
+                                <span id="card-back-text"></span>
+                                <button class="speak-front-btn" id="card-speak-back-btn" title="Read back aloud">♪</button>
+                            </div>
+                            <div class="card-back" id="card-example" hidden>
+                                <span id="card-example-text"></span>
+                                <button class="speak-front-btn" id="card-speak-example-btn" title="Read example aloud">♪</button>
+                            </div>
                             <div class="grade-buttons" id="grade-buttons" hidden>
                                 <button class="grade-btn g-again" data-grade="again">Again</button>
                                 <button class="grade-btn g-hard" data-grade="hard">Hard</button>
@@ -2796,6 +2810,11 @@
         var cardFrontEl = document.getElementById('card-front');
         var cardTranscriptionEl = document.getElementById('card-transcription');
         var cardBackEl = document.getElementById('card-back');
+        var cardBackText = document.getElementById('card-back-text');
+        var cardExampleEl = document.getElementById('card-example');
+        var cardExampleText = document.getElementById('card-example-text');
+        var cardSpeakBackBtn = document.getElementById('card-speak-back-btn');
+        var cardSpeakExampleBtn = document.getElementById('card-speak-example-btn');
         var cardRevealBtn = document.getElementById('card-reveal');
         var cardSpeakBtn = document.getElementById('card-speak-btn');
         var gradeButtons = document.getElementById('grade-buttons');
@@ -3944,14 +3963,23 @@
                 categoryBadge.hidden = true;
             }
             applyDifficultyBadge(document.getElementById('card-difficulty'), card.difficulty);
-            cardBackEl.textContent = card.example ? card.back + ' — ' + card.example : card.back;
+            cardBackText.textContent = card.back;
             cardBackEl.hidden = true;
+            if (card.example) {
+                cardExampleText.textContent = card.example;
+            } else {
+                cardExampleText.textContent = '';
+            }
+            cardExampleEl.hidden = true;
             cardRevealBtn.hidden = false;
             gradeButtons.hidden = true;
         }
 
         cardRevealBtn.addEventListener('click', function() {
             cardBackEl.hidden = false;
+            if (cardExampleText.textContent) {
+                cardExampleEl.hidden = false;
+            }
             cardRevealBtn.hidden = true;
             gradeButtons.hidden = false;
         });
@@ -3959,6 +3987,16 @@
         cardSpeakBtn.addEventListener('click', function() {
             var card = dueQueue[0];
             if (card) toggleSpeech(card.front, cardSpeakBtn);
+        });
+
+        cardSpeakBackBtn.addEventListener('click', function() {
+            var card = dueQueue[0];
+            if (card) toggleSpeech(card.back, cardSpeakBackBtn);
+        });
+
+        cardSpeakExampleBtn.addEventListener('click', function() {
+            var card = dueQueue[0];
+            if (card && card.example) toggleSpeech(card.example, cardSpeakExampleBtn);
         });
 
         document.querySelectorAll('.grade-btn').forEach(function(btn) {
