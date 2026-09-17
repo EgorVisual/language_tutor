@@ -3,6 +3,7 @@ from typing import Any
 
 from fastapi import Depends, APIRouter, HTTPException
 from core.dependecies.cards import get_card_service
+from ai_language_tutor.domain.difficulty import FOCUS_ANY, VALID_FOCUSES
 from ai_language_tutor.services.cards.service import CardService, DeckNotFoundError, CardAlreadyExistsError
 
 from api.v1.scheme.cards import CreateCardRequest, ReviewCardRequest
@@ -27,6 +28,7 @@ async def get_session_cards(
     limit: int = 20,
     new_pct: int = 10,
     learning_pct: int = 30,
+    difficulty_focus: str = FOCUS_ANY,
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
     bounded_limit = min(max(limit, 1), 50)
@@ -36,7 +38,14 @@ async def get_session_cards(
         raise HTTPException(
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY, detail="new_pct + learning_pct must be <= 100"
         )
-    return card_service.build_session(deck_id, bounded_limit, bounded_new, bounded_learning)  # type: ignore[no-any-return]
+    if difficulty_focus not in VALID_FOCUSES:
+        raise HTTPException(
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            detail="difficulty_focus must be one of any|hard|medium|low",
+        )
+    return card_service.build_session(  # type: ignore[no-any-return]
+        deck_id, bounded_limit, bounded_new, bounded_learning, difficulty_focus
+    )
 
 
 @router.get("/stats", status_code=HTTPStatus.OK)

@@ -1,3 +1,4 @@
+from typing import Any
 from datetime import datetime
 
 from sqlalchemy import and_, case, func
@@ -5,7 +6,13 @@ from core.database import engine
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
 
+from ..difficulty import FOCUS_ANY, difficulty_rank_expression
 from ..models.card import Card
+
+
+def _focus_order(focus: str) -> list[Any]:
+    expression = difficulty_rank_expression(focus)
+    return [] if expression is None else [expression]
 
 
 class CardRepository:
@@ -79,7 +86,12 @@ class CardRepository:
             return cards
 
     def get_due_new(
-        self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
+        self,
+        deck_id: int,
+        limit: int,
+        now: datetime,
+        exclude_ids: list[int] | None = None,
+        difficulty_focus: str = FOCUS_ANY,
     ) -> list[Card]:
         with Session(self._engine) as session:
             filters = [
@@ -93,13 +105,18 @@ class CardRepository:
             query = (
                 session.query(Card)
                 .filter(*filters)
-                .order_by(Card.due_at)
+                .order_by(*_focus_order(difficulty_focus), Card.due_at)
                 .limit(limit)
             )
             return query.all()
 
     def get_due_learning(
-        self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
+        self,
+        deck_id: int,
+        limit: int,
+        now: datetime,
+        exclude_ids: list[int] | None = None,
+        difficulty_focus: str = FOCUS_ANY,
     ) -> list[Card]:
         with Session(self._engine) as session:
             filters = [
@@ -113,13 +130,18 @@ class CardRepository:
             query = (
                 session.query(Card)
                 .filter(*filters)
-                .order_by(Card.due_at)
+                .order_by(*_focus_order(difficulty_focus), Card.due_at)
                 .limit(limit)
             )
             return query.all()
 
     def get_due_review(
-        self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
+        self,
+        deck_id: int,
+        limit: int,
+        now: datetime,
+        exclude_ids: list[int] | None = None,
+        difficulty_focus: str = FOCUS_ANY,
     ) -> list[Card]:
         with Session(self._engine) as session:
             overdue_filters = [
@@ -132,7 +154,7 @@ class CardRepository:
             overdue_query = (
                 session.query(Card)
                 .filter(*overdue_filters)
-                .order_by(Card.due_at)
+                .order_by(*_focus_order(difficulty_focus), Card.due_at)
                 .limit(limit)
             )
             overdue = overdue_query.all()
@@ -150,14 +172,19 @@ class CardRepository:
             random_query = (
                 session.query(Card)
                 .filter(*random_filters)
-                .order_by(func.random())
+                .order_by(*_focus_order(difficulty_focus), func.random())
                 .limit(remaining)
             )
             random_cards = random_query.all()
             return overdue + random_cards
 
     def get_any(
-        self, deck_id: int, limit: int, now: datetime, exclude_ids: list[int] | None = None
+        self,
+        deck_id: int,
+        limit: int,
+        now: datetime,
+        exclude_ids: list[int] | None = None,
+        difficulty_focus: str = FOCUS_ANY,
     ) -> list[Card]:
         with Session(self._engine) as session:
             filters = [Card.deck_id == deck_id, Card.due_at <= now]
@@ -171,7 +198,7 @@ class CardRepository:
             query = (
                 session.query(Card)
                 .filter(*filters)
-                .order_by(priority, Card.due_at)
+                .order_by(*_focus_order(difficulty_focus), priority, Card.due_at)
                 .limit(limit)
             )
             return query.all()

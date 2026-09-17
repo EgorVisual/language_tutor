@@ -1538,6 +1538,34 @@
             text-align: center;
         }
 
+        .difficulty-focus-segments {
+            display: flex;
+            gap: 6px;
+            background: var(--assistant-border);
+            border-radius: var(--radius-full);
+            padding: 4px;
+        }
+
+        .difficulty-focus-segment {
+            flex: 1;
+            padding: 8px 4px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            font-family: inherit;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .difficulty-focus-segment.active {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: var(--shadow-sm);
+        }
+
         .session-start-btn {
             width: 100%;
             margin-top: 4px;
@@ -2079,6 +2107,18 @@
                     </div>
                 </div>
                 <div class="composition-labels" id="composition-labels"></div>
+            </div>
+            <div class="session-setting">
+                <div class="session-setting-label">
+                    <span>Difficulty focus</span>
+                    <span id="difficulty-focus-value">Any</span>
+                </div>
+                <div class="difficulty-focus-segments" id="difficulty-focus-segments">
+                    <button type="button" class="difficulty-focus-segment" data-focus="any">Any</button>
+                    <button type="button" class="difficulty-focus-segment" data-focus="hard">Hard</button>
+                    <button type="button" class="difficulty-focus-segment" data-focus="medium">Medium</button>
+                    <button type="button" class="difficulty-focus-segment" data-focus="low">Low</button>
+                </div>
             </div>
             <div class="session-setting session-setting-checkbox">
                 <label class="session-setting-label session-setting-checkbox-label">
@@ -2906,14 +2946,20 @@
             return Math.min(max, Math.max(min, v));
         }
 
+        var DIFFICULTY_FOCUSES = ['any', 'hard', 'medium', 'low'];
+        var DIFFICULTY_FOCUS_LABELS = { any: 'Any', hard: 'Hard', medium: 'Medium', low: 'Low' };
+
         function loadSessionSettings() {
-            var settings = { limit: 20, newPct: 10, learningPct: 30, previewEnabled: true };
+            var settings = { limit: 20, newPct: 10, learningPct: 30, previewEnabled: true, difficultyFocus: 'any' };
             try {
                 var saved = JSON.parse(localStorage.getItem('sessionSettings') || '{}');
                 settings.limit = clampInt(saved.limit, 1, 50, 20);
                 settings.newPct = clampInt(saved.newPct, 0, 100, 10);
                 settings.learningPct = clampInt(saved.learningPct, 0, 100, 30);
                 settings.previewEnabled = saved.previewEnabled !== false;
+                if (DIFFICULTY_FOCUSES.indexOf(saved.difficultyFocus) !== -1) {
+                    settings.difficultyFocus = saved.difficultyFocus;
+                }
                 if (settings.newPct + settings.learningPct > 100) {
                     settings.learningPct = 100 - settings.newPct;
                 }
@@ -2926,8 +2972,35 @@
                 limit: sessionSettings.limit,
                 newPct: sessionSettings.newPct,
                 learningPct: sessionSettings.learningPct,
-                previewEnabled: sessionSettings.previewEnabled
+                previewEnabled: sessionSettings.previewEnabled,
+                difficultyFocus: sessionSettings.difficultyFocus
             }));
+        }
+
+        function renderDifficultyFocus() {
+            var segments = document.getElementById('difficulty-focus-segments').children;
+            for (var i = 0; i < segments.length; i++) {
+                var focus = segments[i].getAttribute('data-focus');
+                if (focus === sessionSettings.difficultyFocus) {
+                    segments[i].classList.add('active');
+                } else {
+                    segments[i].classList.remove('active');
+                }
+            }
+            document.getElementById('difficulty-focus-value').textContent =
+                DIFFICULTY_FOCUS_LABELS[sessionSettings.difficultyFocus] || 'Any';
+        }
+
+        function bindDifficultyFocus() {
+            var container = document.getElementById('difficulty-focus-segments');
+            container.addEventListener('click', function(e) {
+                var target = e.target.closest ? e.target.closest('.difficulty-focus-segment') : null;
+                if (!target) return;
+                var focus = target.getAttribute('data-focus');
+                if (DIFFICULTY_FOCUSES.indexOf(focus) === -1) return;
+                sessionSettings.difficultyFocus = focus;
+                renderDifficultyFocus();
+            });
         }
 
         function renderComposition() {
@@ -3014,6 +3087,7 @@
             document.getElementById('session-limit-value').textContent = sessionSettings.limit;
             document.getElementById('session-preview-toggle').checked = sessionSettings.previewEnabled;
             renderComposition();
+            renderDifficultyFocus();
             sessionSettingsModal.classList.add('open');
         }
 
@@ -3970,7 +4044,8 @@
             fetch("/api/v1/cards/session?deck_id=" + currentDeckId
                     + "&limit=" + sessionSettings.limit
                     + "&new_pct=" + sessionSettings.newPct
-                    + "&learning_pct=" + sessionSettings.learningPct)
+                    + "&learning_pct=" + sessionSettings.learningPct
+                    + "&difficulty_focus=" + encodeURIComponent(sessionSettings.difficultyFocus))
                 .then(function(r) {
                     if (!r.ok) throw new Error('Failed to build session');
                     return r.json();
@@ -4136,20 +4211,11 @@
                     if (btn.dataset.grade === 'again' && intervalMinutes > 0) {
                         sessionCardRepeats[current.id] = (sessionCardRepeats[current.id] || 1) + 1;
                         if (sessionCardRepeats[current.id] <= 3) {
-                            dueQueue.push({
-                                id: current.id,
-                                front: current.front,
-                                back: current.back,
-                                example: current.example,
-                                transcription: current.transcription,
-                                deck_id: current.deck_id,
-                                ease_factor: current.ease_factor,
+                            dueQueue.push(Object.assign({}, current, {
                                 interval_minutes: intervalMinutes,
                                 repetitions: 0,
-                                due_at: data.due_at,
-                                created_at: current.created_at,
-                                category: current.category
-                            });
+                                due_at: data.due_at
+                            }));
                         }
                     }
                     updateSessionProgress();
@@ -4335,6 +4401,7 @@
         });
 
         bindCompositionSlider();
+        bindDifficultyFocus();
         userInput.focus();
 
         loadProfiles();

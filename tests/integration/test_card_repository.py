@@ -24,7 +24,7 @@ def build() -> tuple[object, CardRepository, CardService, int]:
 
 def add_card(
     engine, deck_id: int, front: str, due_at: datetime,
-    repetitions: int = 0, interval_minutes: int = 0,
+    repetitions: int = 0, interval_minutes: int = 0, difficulty: int | None = None,
 ) -> None:
     with engine.begin() as conn:
         conn.execute(
@@ -35,6 +35,7 @@ def add_card(
                 due_at=due_at,
                 repetitions=repetitions,
                 interval_minutes=interval_minutes,
+                difficulty=difficulty,
             )
         )
 
@@ -71,3 +72,101 @@ def test_build_session_does_not_include_not_due_cards() -> None:
     result = service.build_session(deck_id=deck_id, limit=20, new_pct=10, learning_pct=30)
 
     assert [c["front"] for c in result] == ["due_old"]
+
+
+def add_difficulty_set(engine, deck_id: int, now: datetime, repetitions: int, interval_minutes: int) -> None:
+    add_card(engine, deck_id, "easy", now - timedelta(days=1), repetitions=repetitions,
+             interval_minutes=interval_minutes, difficulty=2)
+    add_card(engine, deck_id, "hard", now - timedelta(days=1), repetitions=repetitions,
+             interval_minutes=interval_minutes, difficulty=9)
+    add_card(engine, deck_id, "medium", now - timedelta(days=1), repetitions=repetitions,
+             interval_minutes=interval_minutes, difficulty=5)
+
+
+def test_get_due_new_default_focus_keeps_due_order() -> None:
+    engine, repo, _service, deck_id = build()
+    now = _now()
+    add_card(engine, deck_id, "first", now - timedelta(days=3), difficulty=2)
+    add_card(engine, deck_id, "second", now - timedelta(days=1), difficulty=9)
+
+    result = repo.get_due_new(deck_id, limit=10, now=now)
+
+    assert [c.front for c in result] == ["first", "second"]
+
+
+def test_get_due_new_orders_by_difficulty_focus() -> None:
+    engine, repo, _service, deck_id = build()
+    now = _now()
+    add_difficulty_set(engine, deck_id, now, repetitions=0, interval_minutes=0)
+
+    result = repo.get_due_new(deck_id, limit=10, now=now, difficulty_focus="hard")
+
+    assert [c.front for c in result] == ["hard", "medium", "easy"]
+
+
+def test_get_due_learning_orders_by_difficulty_focus() -> None:
+    engine, repo, _service, deck_id = build()
+    now = _now()
+    add_difficulty_set(engine, deck_id, now, repetitions=0, interval_minutes=10)
+
+    result = repo.get_due_learning(deck_id, limit=10, now=now, difficulty_focus="low")
+
+    assert [c.front for c in result] == ["easy", "medium", "hard"]
+
+
+def test_get_due_review_orders_by_difficulty_focus() -> None:
+    engine, repo, _service, deck_id = build()
+    now = _now()
+    add_difficulty_set(engine, deck_id, now, repetitions=2, interval_minutes=100)
+
+    result = repo.get_due_review(deck_id, limit=10, now=now, difficulty_focus="hard")
+
+    assert [c.front for c in result] == ["hard", "medium", "easy"]
+
+
+def test_get_any_orders_by_difficulty_focus() -> None:
+    engine, repo, _service, deck_id = build()
+    now = _now()
+    add_difficulty_set(engine, deck_id, now, repetitions=2, interval_minutes=100)
+
+    result = repo.get_any(deck_id, limit=10, now=now, difficulty_focus="medium")
+
+    assert [c.front for c in result] == ["medium", "easy", "hard"]
+
+
+def test_build_session_difficulty_focus_reorders_and_keeps_unscored_last() -> None:
+    engine, _repo, service, deck_id = build()
+    now = _now()
+    add_card(engine, deck_id, "easy", now - timedelta(days=1), repetitions=2, difficulty=2)
+    add_card(engine, deck_id, "hard", now - timedelta(days=1), repetitions=2, difficulty=9)
+    add_card(engine, deck_id, "unscored", now - timedelta(days=1), repetitions=2)
+
+    result = service.build_session(
+        deck_id=deck_id, limit=3, new_pct=0, learning_pct=0, difficulty_focus="hard"
+    )
+
+    assert [c["front"] for c in result] == ["hard", "easy", "unscored"]
+
+
+def test_build_session_all_difficulty_focuses_smoke() -> None:
+    engine, _repo, service, deck_id = build()
+    now = _now()
+    add_card(engine, deck_id, "hard", now - timedelta(days=4), repetitions=2,
+             interval_minutes=100, difficulty=9)
+    add_card(engine, deck_id, "medium", now - timedelta(days=3), repetitions=2,
+             interval_minutes=100, difficulty=5)
+    add_card(engine, deck_id, "low", now - timedelta(days=2), repetitions=2,
+             interval_minutes=100, difficulty=2)
+    add_card(engine, deck_id, "unscored", now - timedelta(days=1), repetitions=2,
+             interval_minutes=100)
+
+    def session(focus: str) -> list[str]:
+        result = service.build_session(
+            deck_id=deck_id, limit=4, new_pct=0, learning_pct=0, difficulty_focus=focus
+        )
+        return [c["front"] for c in result]
+
+    assert session("any") == ["hard", "medium", "low", "unscored"]
+    assert session("hard") == ["hard", "medium", "low", "unscored"]
+    assert session("medium") == ["medium", "low", "unscored", "hard"]
+    assert session("low") == ["low", "unscored", "medium", "hard"]
