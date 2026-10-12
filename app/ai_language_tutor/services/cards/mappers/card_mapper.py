@@ -10,6 +10,7 @@ class CardMapper:
             "id": card.id,
             "front": card.front,
             "back": card.back,
+            "translation": card.translation,
             "example": card.example,
             "transcription": card.transcription,
             "difficulty": card.difficulty,

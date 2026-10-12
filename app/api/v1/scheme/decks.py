@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import Field, BaseModel
 
 
@@ -36,13 +38,15 @@ class TxtImportResponse(BaseModel):
     error_count: int
 
 
-class ScoreComplexityRequest(BaseModel):
-    rescore_all: bool = False
+class ProcessDeckRequest(BaseModel):
+    operations: list[Literal["score", "translate"]] = Field(min_length=1)
+    overwrite_all: bool = False
     limit: int | None = Field(default=None, ge=1, le=1000)
 
 
-class ScoreComplexityResponse(BaseModel):
+class ProcessDeckResponse(BaseModel):
     scored: int
+    translated: int
     failed: int
     total: int
-    rescore_all: bool
+    overwrite_all: bool

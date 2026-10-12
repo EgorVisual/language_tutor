@@ -7,6 +7,7 @@ class CardDTO(BaseModel):
     id: int
     front: str
     back: str
+    translation: str | None
     example: str | None
     transcription: str | None
     difficulty: int | None
@@ -28,6 +29,7 @@ class CreateCardCommand(BaseModel):
     front: str = Field(min_length=1, max_length=200)
     back: str = Field(min_length=1)
     deck_id: int
+    translation: str | None = None
     example: str | None = None
     transcription: str | None = None
 
@@ -35,6 +37,7 @@ class CreateCardCommand(BaseModel):
 class UpdateCardCommand(BaseModel):
     front: str = Field(min_length=1, max_length=200)
     back: str = Field(min_length=1)
+    translation: str | None = None
     example: str | None = None
     transcription: str | None = None
 

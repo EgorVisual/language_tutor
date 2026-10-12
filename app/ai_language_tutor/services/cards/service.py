@@ -10,6 +10,8 @@ from ai_language_tutor.services.cards.mappers.card_mapper import card_to_dict
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from ai_language_tutor.services.cards.utils.session_ordering import order_session
+from ai_language_tutor.services.decks.translation.translator import WordTranslator
+from ai_language_tutor.services.decks.translation.openrouter_translator import OpenRouterWordTranslator
 
 
 class CardAlreadyExistsError(Exception):
@@ -20,6 +22,10 @@ class DeckNotFoundError(Exception):
     pass
 
 
+class TranslationUnavailableError(Exception):
+    pass
+
+
 class CardService:
     def __init__(
         self,
@@ -27,11 +33,13 @@ class CardService:
         scheduler: SM2Scheduler | None = None,
         parser: TutorResponseParser | None = None,
         deck_repository: DeckRepository | None = None,
+        translator: WordTranslator | None = None,
     ) -> None:
         self._repository = repository
         self._scheduler = scheduler or SM2Scheduler()
         self._parser = parser or TutorResponseParser()
         self._deck_repository = deck_repository or DeckRepository()
+        self._translator = translator or OpenRouterWordTranslator()
 
     def collect_from_exchange(self, assistant_raw_text: str) -> int:
         new_words = extract_new_word_items(assistant_raw_text, self._parser)
@@ -117,6 +125,7 @@ class CardService:
         transcription: str | None = None,
         difficulty: int | None = None,
         part_of_speech: str | None = None,
+        translation: str | None = None,
     ) -> dict[str, Any]:
         if self._deck_repository.get_by_id(deck_id) is None:
             raise DeckNotFoundError(deck_id)
@@ -130,6 +139,7 @@ class CardService:
             transcription=transcription,
             difficulty=difficulty,
             part_of_speech=part_of_speech,
+            translation=translation,
         )
         return card_to_dict(card)
 
@@ -142,6 +152,7 @@ class CardService:
         transcription: str | None = None,
         difficulty: int | None = None,
         part_of_speech: str | None = None,
+        translation: str | None = None,
     ) -> dict[str, Any] | None:
         card = self._repository.get_by_id(card_id)
         if card is None:
@@ -153,10 +164,26 @@ class CardService:
 
         card.front = front
         card.back = back
+        card.translation = translation
         card.example = example
         card.transcription = transcription
         card.difficulty = difficulty
         card.part_of_speech = part_of_speech
+        self._repository.save(card)
+        return card_to_dict(card)
+
+    def translate_card(self, card_id: int) -> dict[str, Any] | None:
+        card = self._repository.get_by_id(card_id)
+        if card is None:
+            return None
+        if card.translation:
+            return card_to_dict(card)
+
+        translated = self._translator.translate_batch([(card.front, card.back)])
+        if not translated:
+            raise TranslationUnavailableError(card_id)
+
+        card.translation = translated[0].translation
         self._repository.save(card)
         return card_to_dict(card)
 

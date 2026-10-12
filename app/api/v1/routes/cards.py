@@ -4,9 +4,14 @@ from typing import Any
 from fastapi import Depends, APIRouter, HTTPException
 from core.dependecies.cards import get_card_service
 from ai_language_tutor.domain.difficulty import FOCUS_ANY, VALID_FOCUSES
-from ai_language_tutor.services.cards.service import CardService, DeckNotFoundError, CardAlreadyExistsError
+from ai_language_tutor.services.cards.service import (
+    CardService,
+    DeckNotFoundError,
+    CardAlreadyExistsError,
+    TranslationUnavailableError,
+)
 
-from api.v1.scheme.cards import CreateCardRequest, ReviewCardRequest
+from api.v1.scheme.cards import CreateCardRequest, ReviewCardRequest, TranslateCardResponse
 
 
 router = APIRouter(prefix="/cards")
@@ -80,11 +85,26 @@ async def create_card(
             transcription=body.transcription,
             difficulty=body.difficulty,
             part_of_speech=body.part_of_speech,
+            translation=body.translation,
         )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
+
+
+@router.post("/{card_id}/translate", status_code=HTTPStatus.OK)
+async def translate_card(
+    card_id: int,
+    card_service: CardService = Depends(get_card_service),  # noqa: B008
+) -> TranslateCardResponse:
+    try:
+        result = card_service.translate_card(card_id)
+    except TranslationUnavailableError:
+        raise HTTPException(status_code=502, detail="Translation failed")
+    if result is None:
+        raise HTTPException(status_code=404, detail="Card not found")
+    return TranslateCardResponse(translation=result["translation"])
 
 
 @router.post("/{card_id}/review", status_code=HTTPStatus.OK)
@@ -108,7 +128,7 @@ async def update_card(
     try:
         result = card_service.update_card(
             card_id, body.front, body.back, body.example, body.transcription, body.difficulty,
-            body.part_of_speech,
+            body.part_of_speech, body.translation,
         )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")

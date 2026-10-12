@@ -3,20 +3,20 @@ from typing import Any
 
 from fastapi import File, Depends, APIRouter, UploadFile, HTTPException
 from core.dependecies.cards import get_card_service
-from core.dependecies.decks import get_deck_service, get_difficulty_scoring_service
+from core.dependecies.decks import get_deck_service, get_deck_processing_service
 from ai_language_tutor.services.cards.service import (
     CardService,
     DeckNotFoundError as CardDeckNotFoundError,
 )
 from ai_language_tutor.services.decks.service import DeckService
-from ai_language_tutor.services.decks.difficulty_scoring.service import DifficultyScoringService
+from ai_language_tutor.services.decks.processing.service import DeckProcessingService
 
 from api.v1.scheme.decks import (
     DeckRequest,
     TxtImportResponse,
     ApkgImportResponse,
-    ScoreComplexityRequest,
-    ScoreComplexityResponse,
+    ProcessDeckRequest,
+    ProcessDeckResponse,
 )
 
 
@@ -59,17 +59,22 @@ async def delete_deck(
     return {"ok": True}
 
 
-@router.post("/{deck_id}/score-complexity", status_code=HTTPStatus.OK, response_model=ScoreComplexityResponse)
-async def score_complexity(
+@router.post("/{deck_id}/process", status_code=HTTPStatus.OK, response_model=ProcessDeckResponse)
+async def process_deck(
     deck_id: int,
-    body: ScoreComplexityRequest,
-    scoring_service: DifficultyScoringService = Depends(get_difficulty_scoring_service),  # noqa: B008
-) -> ScoreComplexityResponse:
+    body: ProcessDeckRequest,
+    processing_service: DeckProcessingService = Depends(get_deck_processing_service),  # noqa: B008
+) -> ProcessDeckResponse:
     try:
-        result = scoring_service.score_deck(deck_id, rescore_all=body.rescore_all, limit=body.limit)
+        result = processing_service.process_deck(
+            deck_id,
+            operations=list(body.operations),
+            overwrite_all=body.overwrite_all,
+            limit=body.limit,
+        )
     except CardDeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
-    return ScoreComplexityResponse(**result)
+    return ProcessDeckResponse(**result)
 
 
 @router.post("/{deck_id}/import-apkg", status_code=HTTPStatus.OK, response_model=ApkgImportResponse)

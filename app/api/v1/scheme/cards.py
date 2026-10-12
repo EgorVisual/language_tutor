@@ -7,6 +7,7 @@ class CreateCardRequest(BaseModel):
     front: str = Field(min_length=1, max_length=200)
     back: str = Field(min_length=1)
     deck_id: int | None = None
+    translation: str | None = None
     example: str | None = None
     transcription: str | None = None
     difficulty: int | None = Field(default=None, ge=1, le=10)
@@ -15,3 +16,7 @@ class CreateCardRequest(BaseModel):
 
 class ReviewCardRequest(BaseModel):
     grade: Grade
+
+
+class TranslateCardResponse(BaseModel):
+    translation: str

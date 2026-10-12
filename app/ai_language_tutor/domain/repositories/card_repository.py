@@ -28,11 +28,13 @@ class CardRepository:
         transcription: str | None = None,
         difficulty: int | None = None,
         part_of_speech: str | None = None,
+        translation: str | None = None,
     ) -> Card:
         with Session(self._engine) as session:
             card = Card(
                 front=front,
                 back=back,
+                translation=translation,
                 example=example,
                 deck_id=deck_id,
                 transcription=transcription,
@@ -225,6 +227,15 @@ class CardRepository:
             if card is None:
                 return False
             card.difficulty = value  # type: ignore[assignment]
+            session.commit()
+            return True
+
+    def update_translation(self, card_id: int, value: str) -> bool:
+        with Session(self._engine) as session:
+            card = session.query(Card).filter(Card.id == card_id).first()
+            if card is None:
+                return False
+            card.translation = value  # type: ignore[assignment]
             session.commit()
             return True
 

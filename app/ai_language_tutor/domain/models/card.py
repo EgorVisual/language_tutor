@@ -18,6 +18,7 @@ class Card(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     front = Column(String, nullable=False)
     back = Column(Text, nullable=False)
+    translation = Column(Text, nullable=True)
     example = Column(Text, nullable=True)
     transcription = Column(String, nullable=True)
     part_of_speech = Column(String, nullable=True)
