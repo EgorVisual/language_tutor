@@ -1080,6 +1080,7 @@
             display: flex;
             gap: 8px;
             align-items: center;
+            flex-wrap: wrap;
         }
 
         .card-toolbar .card-toolbar-search {
@@ -1100,8 +1101,43 @@
             box-shadow: 0 0 0 2px var(--primary-light);
         }
 
+        .card-toolbar .card-toolbar-sort {
+            flex: 0 1 auto;
+            max-width: 170px;
+            padding: 8px 10px;
+            border: 1px solid var(--assistant-border);
+            border-radius: var(--radius);
+            font-family: inherit;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: var(--surface);
+            outline: none;
+        }
+
+        .card-toolbar .card-toolbar-sort:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+
+        .card-toolbar .card-toolbar-dir {
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--assistant-border);
+            border-radius: var(--radius);
+            background: var(--surface);
+            color: var(--text-primary);
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
         .card-toolbar #add-card-toggle-btn {
             flex-shrink: 0;
+        }
+
+        .cards-sentinel {
+            height: 1px;
         }
 
         .cards-list {
@@ -1995,6 +2031,8 @@
 
                         <div class="card-toolbar">
                             <input type="text" id="card-search-input" class="card-toolbar-search" placeholder="🔍 Search..." autocomplete="off">
+                            <select id="card-sort-select" class="card-toolbar-sort" title="Sort cards"></select>
+                            <button class="card-toolbar-dir" id="card-sort-dir-btn" title="По возрастанию">↑</button>
                             <button class="new-chat-btn" id="add-card-toggle-btn">+ Add card</button>
                         </div>
 
@@ -2927,6 +2965,13 @@
         var deckRefreshTimer = null;
         var currentCards = [];
         var cardSearchQuery = '';
+        var CARD_PAGE_SIZE = 50;
+        var cardSortKey = 'status';
+        var cardSortDir = 'asc';
+        var visibleCount = CARD_PAGE_SIZE;
+        var renderedCardCount = 0;
+        var cardSortedCards = [];
+        var cardListObserver = null;
         var difficultyScoring = false;
         var sessionSettings = loadSessionSettings();
         var sessionCardsAll = [];
@@ -3201,6 +3246,85 @@
 
         var CARD_CATEGORY_LABELS = { new: 'Новая', learning: 'На обучении', review: 'Повторение' };
 
+        function cardStatus(card) {
+            var now = new Date();
+            var due = card.due_at && new Date(card.due_at);
+            var isDue = !!due && due <= now;
+            var reps = card.repetitions || 0;
+            var interval = card.interval_minutes || 0;
+            if (reps === 0 && interval === 0) {
+                return { key: 'new', label: 'Новая', cls: 'new-card' };
+            }
+            if (isDue && reps > 0) {
+                return { key: 'overdue', label: 'Просрочена', cls: 'overdue' };
+            }
+            if (isDue) {
+                return { key: 'due', label: 'готово', cls: 'normal' };
+            }
+            if (reps === 0 && interval > 0) {
+                return { key: 'learning', label: 'На обучении', cls: 'learning' };
+            }
+            return { key: 'waiting', label: formatTimeLeft(card.due_at), cls: 'normal' };
+        }
+
+        var CARD_CATEGORY_RANK = { new: 0, learning: 1, review: 2 };
+        var CARD_STATUS_RANK = { overdue: 0, due: 1, learning: 2, new: 3, waiting: 4 };
+
+        var CARD_SORT_KEYS = [
+            { key: 'created_at', label: 'Дата добавления' },
+            { key: 'category', label: 'Тип' },
+            { key: 'difficulty', label: 'Сложность' },
+            { key: 'ease_factor', label: 'Лёгкость' },
+            { key: 'part_of_speech', label: 'Часть речи' },
+            { key: 'front', label: 'Алфавит' },
+            { key: 'status', label: 'Статус готовности' },
+            { key: 'interval_minutes', label: 'Интервал' },
+            { key: 'updated_at', label: 'Дата изменения' },
+            { key: 'repetitions', label: 'Повторения' },
+        ];
+
+        function cardSortValue(card, key) {
+            switch (key) {
+                case 'category': return CARD_CATEGORY_RANK[cardCategory(card)];
+                case 'status': return CARD_STATUS_RANK[cardStatus(card).key];
+                case 'created_at': return card.created_at ? new Date(card.created_at).getTime() : null;
+                case 'updated_at': return card.updated_at ? new Date(card.updated_at).getTime() : null;
+                case 'difficulty': return card.difficulty;
+                case 'ease_factor': return card.ease_factor;
+                case 'part_of_speech': return card.part_of_speech;
+                case 'front': return (card.front || '').toLowerCase();
+                case 'interval_minutes': return card.interval_minutes;
+                case 'repetitions': return card.repetitions;
+                default: return null;
+            }
+        }
+
+        function cardTiebreak(a, b) {
+            var ad = a.due_at ? new Date(a.due_at).getTime() : 0;
+            var bd = b.due_at ? new Date(b.due_at).getTime() : 0;
+            if (ad !== bd) return ad - bd;
+            return (a.id || 0) - (b.id || 0);
+        }
+
+        function sortCards(cards, key, dir) {
+            var desc = dir === 'desc';
+            var sorted = cards.slice();
+            sorted.sort(function(a, b) {
+                var av = cardSortValue(a, key);
+                var bv = cardSortValue(b, key);
+                var aNull = av === null || av === undefined || av === '';
+                var bNull = bv === null || bv === undefined || bv === '';
+                if (aNull || bNull) {
+                    if (aNull && bNull) return cardTiebreak(a, b);
+                    return aNull ? 1 : -1;
+                }
+                var cmp = av < bv ? -1 : (av > bv ? 1 : 0);
+                if (cmp !== 0) return desc ? -cmp : cmp;
+                return cardTiebreak(a, b);
+            });
+            return sorted;
+        }
+
         function filterCards(cards, query) {
             var q = (query || '').trim().toLowerCase();
             if (!q) return cards;
@@ -3213,14 +3337,17 @@
             });
         }
 
+        var DECK_REFRESH_INTERVAL_MS = 180000;
+
         function startDeckRefreshTimer() {
             stopDeckRefreshTimer();
             deckRefreshTimer = setInterval(function() {
+                if (document.visibilityState !== 'visible') return;
                 if (editingCardId !== null) return;
                 if (deckView.hidden) return;
                 if (decksModule.hidden) return;
                 loadDeckCards();
-            }, 30000);
+            }, DECK_REFRESH_INTERVAL_MS);
         }
 
         function stopDeckRefreshTimer() {
@@ -3229,6 +3356,15 @@
                 deckRefreshTimer = null;
             }
         }
+
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState !== 'visible') return;
+            if (deckView.hidden) return;
+            if (decksModule.hidden) return;
+            if (editingCardId !== null) return;
+            if (!currentDeckId) return;
+            loadDeckCards();
+        });
 
         function switchTab(tab) {
             var isChat = tab === 'chat';
@@ -3307,6 +3443,7 @@
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
             deckTitle.textContent = deck ? deck.name : '';
             updateDeckSummary(deck);
+            visibleCount = CARD_PAGE_SIZE;
             loadDeckCards();
         }
 
@@ -3326,23 +3463,89 @@
             deckSummaryEl.hidden = false;
         }
 
-        function renderCardList(cards) {
+        function currentSortedCards() {
+            return sortCards(filterCards(currentCards, cardSearchQuery), cardSortKey, cardSortDir);
+        }
+
+        function appendCardEmptyState(list) {
+            var empty = document.createElement('div');
+            empty.className = 'review-empty';
+            if (cardSearchQuery && currentCards.length > 0) {
+                empty.textContent = 'No cards match "' + cardSearchQuery + '".';
+            } else {
+                empty.textContent = 'No cards yet. Add words below or chat with the tutor to collect them.';
+            }
+            list.appendChild(empty);
+        }
+
+        function loadCardList() {
+            if (cardListObserver) {
+                cardListObserver.disconnect();
+                cardListObserver = null;
+            }
+            cardSortedCards = currentSortedCards();
+            renderedCardCount = 0;
             var list = document.getElementById('cards-list');
             list.innerHTML = '';
-            if (cards.length === 0) {
-                var empty = document.createElement('div');
-                empty.className = 'review-empty';
-                if (cardSearchQuery && currentCards.length > 0) {
-                    empty.textContent = 'No cards match "' + cardSearchQuery + '".';
-                } else {
-                    empty.textContent = 'No cards yet. Add words below or chat with the tutor to collect them.';
+            renderCardPage();
+        }
+
+        function resetCardListWindow(scrollTop) {
+            visibleCount = CARD_PAGE_SIZE;
+            loadCardList();
+            if (scrollTop) {
+                var list = document.getElementById('cards-list');
+                if (list) list.scrollTop = 0;
+            }
+        }
+
+        function renderCardPage() {
+            var list = document.getElementById('cards-list');
+            var sentinel = list.querySelector('.cards-sentinel');
+            if (sentinel) sentinel.remove();
+
+            if (cardSortedCards.length === 0) {
+                if (!list.querySelector('.review-empty')) {
+                    list.innerHTML = '';
+                    appendCardEmptyState(list);
                 }
-                list.appendChild(empty);
                 return;
             }
-            cards.forEach(function(card) {
-                list.appendChild(buildCardItem(card, false));
-            });
+            var empty = list.querySelector('.review-empty');
+            if (empty) empty.remove();
+
+            var target = Math.min(visibleCount, cardSortedCards.length);
+            var frag = document.createDocumentFragment();
+            for (var i = renderedCardCount; i < target; i++) {
+                frag.appendChild(buildCardItem(cardSortedCards[i], false));
+            }
+            renderedCardCount = target;
+            list.appendChild(frag);
+
+            if (renderedCardCount < cardSortedCards.length) {
+                var marker = document.createElement('div');
+                marker.className = 'cards-sentinel';
+                list.appendChild(marker);
+                observeCardSentinel(marker);
+            }
+        }
+
+        function loadMoreCards() {
+            if (renderedCardCount >= cardSortedCards.length) return;
+            visibleCount = Math.min(visibleCount + CARD_PAGE_SIZE, cardSortedCards.length);
+            renderCardPage();
+        }
+
+        function observeCardSentinel(sentinel) {
+            if (!('IntersectionObserver' in window)) return;
+            if (cardListObserver) cardListObserver.disconnect();
+            var list = document.getElementById('cards-list');
+            cardListObserver = new IntersectionObserver(function(entries) {
+                if (entries.some(function(entry) { return entry.isIntersecting; })) {
+                    loadMoreCards();
+                }
+            }, { root: list, rootMargin: '200px' });
+            cardListObserver.observe(sentinel);
         }
 
         function loadDeckCards() {
@@ -3353,7 +3556,7 @@
                 .then(function(r) { return r.json(); })
                 .then(function(cards) {
                     currentCards = cards;
-                    renderCardList(filterCards(currentCards, cardSearchQuery));
+                    loadCardList();
                 })
                 .catch(function(err) {
                     console.error('Failed to load cards:', err);
@@ -3365,8 +3568,55 @@
 
         document.getElementById('card-search-input').addEventListener('input', function() {
             cardSearchQuery = this.value;
-            renderCardList(filterCards(currentCards, cardSearchQuery));
+            resetCardListWindow(true);
         });
+
+        function loadCardSort() {
+            try {
+                var saved = JSON.parse(localStorage.getItem('cardSort') || '{}');
+                if (CARD_SORT_KEYS.some(function(k) { return k.key === saved.key; })) {
+                    cardSortKey = saved.key;
+                }
+                if (saved.dir === 'asc' || saved.dir === 'desc') {
+                    cardSortDir = saved.dir;
+                }
+            } catch (e) { /* use defaults */ }
+        }
+
+        function saveCardSort() {
+            try {
+                localStorage.setItem('cardSort', JSON.stringify({ key: cardSortKey, dir: cardSortDir }));
+            } catch (e) { /* ignore */ }
+        }
+
+        function updateSortDirButton() {
+            var btn = document.getElementById('card-sort-dir-btn');
+            btn.textContent = cardSortDir === 'asc' ? '↑' : '↓';
+            btn.title = cardSortDir === 'asc' ? 'По возрастанию' : 'По убыванию';
+        }
+
+        function initCardSortControl() {
+            loadCardSort();
+            var select = document.getElementById('card-sort-select');
+            select.innerHTML = CARD_SORT_KEYS.map(function(k) {
+                return '<option value="' + k.key + '">' + k.label + '</option>';
+            }).join('');
+            select.value = cardSortKey;
+            updateSortDirButton();
+            select.addEventListener('change', function() {
+                cardSortKey = this.value;
+                saveCardSort();
+                resetCardListWindow(true);
+            });
+            document.getElementById('card-sort-dir-btn').addEventListener('click', function() {
+                cardSortDir = cardSortDir === 'asc' ? 'desc' : 'asc';
+                saveCardSort();
+                updateSortDirButton();
+                resetCardListWindow(true);
+            });
+        }
+
+        initCardSortControl();
 
         async function importApkg(file) {
             if (!currentDeckId) {
@@ -3794,25 +4044,9 @@
 
             var badge = document.createElement('span');
             badge.className = 'review-badge';
-            var cardNow = new Date();
-            var cardDue = card.due_at && new Date(card.due_at);
-            var isDue = !!cardDue && cardDue <= cardNow;
-            if (card.repetitions === 0 && card.interval_minutes === 0) {
-                badge.classList.add('new-card');
-                badge.textContent = 'Новая';
-            } else if (isDue && card.repetitions > 0) {
-                badge.classList.add('overdue');
-                badge.textContent = 'Просрочена';
-            } else if (isDue) {
-                badge.classList.add('normal');
-                badge.textContent = 'готово';
-            } else if (card.repetitions === 0 && card.interval_minutes > 0) {
-                badge.classList.add('learning');
-                badge.textContent = 'На обучении';
-            } else {
-                badge.classList.add('normal');
-                badge.textContent = formatTimeLeft(card.due_at);
-            }
+            var status = cardStatus(card);
+            badge.classList.add(status.cls);
+            badge.textContent = status.label;
             header.appendChild(badge);
 
             var editBtn = document.createElement('button');
