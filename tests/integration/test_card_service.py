@@ -141,6 +141,8 @@ def test_review_card_applies_schedule_and_saves() -> None:
     card.repetitions = 0
     card.ease_factor = 2.5
     card.interval_minutes = 0
+    card.review_count = 0
+    card.lapses = 0
     repo = Mock()
     repo.get_by_id.return_value = card
     service = build_service(repo)
@@ -152,6 +154,28 @@ def test_review_card_applies_schedule_and_saves() -> None:
     assert result["grade"] == "good"
     assert card.repetitions == 1
     assert card.interval_minutes == 1440
+    assert card.review_count == 1
+    assert card.lapses == 0
+    repo.save.assert_called_once_with(card)
+
+
+def test_review_card_again_increments_lapses() -> None:
+    card = Mock()
+    card.id = 1
+    card.repetitions = 2
+    card.ease_factor = 2.5
+    card.interval_minutes = 1440
+    card.review_count = 3
+    card.lapses = 1
+    repo = Mock()
+    repo.get_by_id.return_value = card
+    service = build_service(repo)
+
+    result = service.review_card(1, Grade.AGAIN)
+
+    assert result is not None
+    assert card.review_count == 4
+    assert card.lapses == 2
     repo.save.assert_called_once_with(card)
 
 
@@ -170,6 +194,8 @@ def test_review_card_response_uses_interval_minutes_for_format_duration() -> Non
     card.repetitions = 3
     card.ease_factor = 2.5
     card.interval_minutes = 8640
+    card.review_count = 0
+    card.lapses = 0
     repo = Mock()
     repo.get_by_id.return_value = card
     service = build_service(repo)

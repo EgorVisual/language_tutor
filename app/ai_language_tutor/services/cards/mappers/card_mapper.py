@@ -19,6 +19,8 @@ class CardMapper:
             "ease_factor": card.ease_factor,
             "interval_minutes": card.interval_minutes,
             "repetitions": card.repetitions,
+            "review_count": card.review_count,
+            "lapses": card.lapses,
             "due_at": card.due_at.isoformat(),
             "created_at": card.created_at.isoformat(),
             "learning": card.repetitions == 0 and card.interval_minutes > 0,

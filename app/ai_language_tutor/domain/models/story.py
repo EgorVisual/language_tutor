@@ -1,0 +1,34 @@
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, Column, String, Integer, DateTime, ForeignKey
+from core.database import Base
+from sqlalchemy.orm import relationship
+from sqlalchemy.dialects.postgresql import JSONB
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _uuid() -> str:
+    return str(uuid.uuid4())
+
+
+_JSON_TYPE = JSON().with_variant(JSONB, "postgresql")
+
+
+class Story(Base):
+    __tablename__ = "stories"
+
+    id = Column(String, primary_key=True, default=_uuid)
+    deck_id = Column(Integer, ForeignKey("decks.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = Column(String, nullable=False)
+    size = Column(String, nullable=False)
+    level = Column(Integer, nullable=False)
+    sentences = Column(_JSON_TYPE, nullable=False, default=list)
+    target_words = Column(_JSON_TYPE, nullable=False, default=list)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=_now, onupdate=_now)
+
+    deck = relationship("Deck")

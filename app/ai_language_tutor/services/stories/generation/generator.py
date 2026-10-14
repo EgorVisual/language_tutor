@@ -1,0 +1,35 @@
+from abc import ABC, abstractmethod
+from dataclasses import field, dataclass
+
+
+@dataclass(frozen=True)
+class GeneratedSentence:
+    en: str
+    ru: str
+
+
+@dataclass(frozen=True)
+class GeneratedStory:
+    title: str
+    sentences: list[GeneratedSentence]
+
+
+@dataclass(frozen=True)
+class StoryRequest:
+    level: int
+    size: str
+    target_words: list[str] = field(default_factory=list)
+    recent_titles: list[str] = field(default_factory=list)
+    genre: str = ""
+    setting: str = ""
+    tone: str = ""
+
+
+class StoryGenerator(ABC):
+    @abstractmethod
+    def generate(self, request: StoryRequest) -> GeneratedStory | None:
+        """Генерирует историю по параметрам запроса.
+
+        Возвращает None, если получить валидную историю не удалось.
+        """
+        raise NotImplementedError

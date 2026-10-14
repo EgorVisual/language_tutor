@@ -1969,6 +1969,232 @@
             margin-top: 16px;
         }
 
+        .modal.story-modal {
+            max-width: 440px;
+        }
+
+        .story-generate-status {
+            margin: 10px 0 0;
+            font-size: 13px;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .story-generate-status.error {
+            color: #d9534f;
+        }
+
+        .story-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .story-list-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-top: 18px;
+        }
+
+        .story-list-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid var(--assistant-border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            background: var(--bg);
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .story-list-item:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .story-list-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .story-list-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            overflow-wrap: break-word;
+        }
+
+        .story-list-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .story-list-delete {
+            border: none;
+            background: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 15px;
+            padding: 4px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .story-list-delete:hover {
+            color: #d9534f;
+        }
+
+        .story-empty {
+            font-size: 13px;
+            color: var(--text-muted);
+            padding: 10px 0;
+        }
+
+        .story-reader {
+            position: fixed;
+            inset: 0;
+            background: var(--surface);
+            z-index: 120;
+            display: none;
+            flex-direction: column;
+        }
+
+        .story-reader.open {
+            display: flex;
+        }
+
+        .story-reader-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--assistant-border);
+        }
+
+        .story-reader-headings {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .story-reader-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            overflow-wrap: break-word;
+        }
+
+        .story-reader-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .story-reader-close {
+            border: none;
+            background: var(--bg);
+            color: var(--text-secondary);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 14px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .story-reader-close:hover {
+            color: var(--text-primary);
+        }
+
+        .story-reader-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .story-sentence {
+            margin-bottom: 12px;
+        }
+
+        .story-sentence-en {
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .story-sentence-translation {
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-muted);
+            margin-top: 4px;
+            filter: blur(5px);
+            transition: filter 0.2s;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .story-sentence-translation.revealed {
+            filter: none;
+            user-select: text;
+        }
+
+        .story-frag-panel {
+            position: fixed;
+            z-index: 130;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 160px;
+            max-width: 260px;
+            background: var(--surface);
+            border: 1px solid var(--assistant-border);
+            border-radius: 12px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+            padding: 8px;
+        }
+
+        .story-frag-panel.open {
+            display: flex;
+        }
+
+        .story-frag-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .story-frag-btn {
+            flex: 1;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--bg);
+            color: var(--text-primary);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .story-frag-btn.primary {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .story-frag-result {
+            font-size: 13px;
+            color: var(--text-primary);
+            line-height: 1.4;
+            overflow-wrap: break-word;
+        }
+
+        .story-frag-result.error {
+            color: #d9534f;
+        }
+
         ::-webkit-scrollbar {
             width: 4px;
         }
@@ -2045,6 +2271,7 @@
                             <button class="card-action-btn" id="deck-import-btn" title="Import APKG">📥</button>
                             <button class="card-action-btn" id="deck-import-txt-btn" title="Import TXT">📄</button>
                             <button class="card-action-btn" id="deck-difficulty-btn" title="Rate difficulty">⚡</button>
+                            <button class="card-action-btn" id="deck-story-btn" title="Read a story">📖 Story</button>
                             <button class="reveal-btn" id="deck-practice-btn">▶ Practice</button>
                         </div>
                         <div class="deck-summary" id="deck-summary" hidden></div>
@@ -2232,6 +2459,59 @@
             <button class="reveal-btn session-start-btn" id="preview-begin-btn">Begin practice</button>
             <button class="modal-cancel" id="preview-cancel-btn">Cancel</button>
         </div>
+    </div>
+
+    <div class="modal-overlay" id="story-modal">
+        <div class="modal story-modal">
+            <h3>📖 Story</h3>
+            <div class="session-setting">
+                <div class="session-setting-label">
+                    <span>Size</span>
+                    <span id="story-size-value">Medium</span>
+                </div>
+                <div class="difficulty-focus-segments" id="story-size-segments">
+                    <button type="button" class="difficulty-focus-segment" data-size="small">Small</button>
+                    <button type="button" class="difficulty-focus-segment active" data-size="medium">Medium</button>
+                    <button type="button" class="difficulty-focus-segment" data-size="large">Large</button>
+                </div>
+            </div>
+            <div class="session-setting">
+                <div class="session-setting-label">
+                    <span>Level</span>
+                    <span id="story-level-value">3</span>
+                </div>
+                <div class="difficulty-focus-segments" id="story-level-segments">
+                    <button type="button" class="difficulty-focus-segment" data-level="1">1</button>
+                    <button type="button" class="difficulty-focus-segment" data-level="2">2</button>
+                    <button type="button" class="difficulty-focus-segment active" data-level="3">3</button>
+                    <button type="button" class="difficulty-focus-segment" data-level="4">4</button>
+                    <button type="button" class="difficulty-focus-segment" data-level="5">5</button>
+                </div>
+            </div>
+            <button class="reveal-btn session-start-btn" id="story-generate-btn">Generate story</button>
+            <div class="story-generate-status" id="story-generate-status" hidden></div>
+            <div class="story-list" id="story-list"></div>
+            <button class="modal-cancel" id="story-cancel-btn">Cancel</button>
+        </div>
+    </div>
+
+    <div class="story-reader" id="story-reader">
+        <div class="story-reader-header">
+            <div class="story-reader-headings">
+                <div class="story-reader-title" id="story-reader-title"></div>
+                <div class="story-reader-meta" id="story-reader-meta"></div>
+            </div>
+            <button class="story-reader-close" id="story-reader-close">Close</button>
+        </div>
+        <div class="story-reader-body" id="story-reader-body"></div>
+    </div>
+
+    <div class="story-frag-panel" id="story-frag-panel">
+        <div class="story-frag-actions">
+            <button class="story-frag-btn" id="story-frag-translate-btn">Перевести</button>
+            <button class="story-frag-btn primary" id="story-frag-save-btn">В деку</button>
+        </div>
+        <div class="story-frag-result" id="story-frag-result" hidden></div>
     </div>
 
     <script>
@@ -4762,6 +5042,380 @@
             decksModule.hidden = false;
             startDeckRefreshTimer();
             loadDecks();
+        });
+
+        // --- Story reading ---
+        var deckStoryBtn = document.getElementById('deck-story-btn');
+        var storyModal = document.getElementById('story-modal');
+        var storyCancelBtn = document.getElementById('story-cancel-btn');
+        var storySizeSegments = document.getElementById('story-size-segments');
+        var storyLevelSegments = document.getElementById('story-level-segments');
+        var storySizeValue = document.getElementById('story-size-value');
+        var storyLevelValue = document.getElementById('story-level-value');
+        var storyGenerateBtn = document.getElementById('story-generate-btn');
+        var storyGenerateStatus = document.getElementById('story-generate-status');
+        var storyListEl = document.getElementById('story-list');
+        var storyReader = document.getElementById('story-reader');
+        var storyReaderTitle = document.getElementById('story-reader-title');
+        var storyReaderMeta = document.getElementById('story-reader-meta');
+        var storyReaderBody = document.getElementById('story-reader-body');
+        var storyReaderClose = document.getElementById('story-reader-close');
+        var storyFragPanel = document.getElementById('story-frag-panel');
+        var storyFragTranslateBtn = document.getElementById('story-frag-translate-btn');
+        var storyFragSaveBtn = document.getElementById('story-frag-save-btn');
+        var storyFragResult = document.getElementById('story-frag-result');
+
+        var STORY_SIZE_LABELS = { small: 'Small', medium: 'Medium', large: 'Large' };
+        var storySize = 'medium';
+        var storyLevel = 3;
+        var storyDeckId = null;
+        var currentStory = null;
+        var storySelectionText = '';
+        var storySelectionSentence = '';
+        var storyGenerating = false;
+
+        function openStoryModal() {
+            if (!currentDeckId) {
+                alert('Please select a deck first');
+                return;
+            }
+            storyDeckId = currentDeckId;
+            hideStoryFragPanel();
+            setStoryStatus('', false);
+            storyModal.classList.add('open');
+            loadStoryList();
+        }
+
+        function closeStoryModal() {
+            storyModal.classList.remove('open');
+        }
+
+        deckStoryBtn.addEventListener('click', openStoryModal);
+        storyCancelBtn.addEventListener('click', closeStoryModal);
+        storyModal.addEventListener('click', function(e) {
+            if (e.target === storyModal) closeStoryModal();
+        });
+
+        function selectStorySize(size) {
+            storySize = size;
+            storySizeValue.textContent = STORY_SIZE_LABELS[size] || size;
+            Array.prototype.forEach.call(storySizeSegments.children, function(btn) {
+                btn.classList.toggle('active', btn.dataset.size === size);
+            });
+        }
+
+        function selectStoryLevel(level) {
+            storyLevel = level;
+            storyLevelValue.textContent = String(level);
+            Array.prototype.forEach.call(storyLevelSegments.children, function(btn) {
+                btn.classList.toggle('active', parseInt(btn.dataset.level, 10) === level);
+            });
+        }
+
+        Array.prototype.forEach.call(storySizeSegments.children, function(btn) {
+            btn.addEventListener('click', function() { selectStorySize(btn.dataset.size); });
+        });
+        Array.prototype.forEach.call(storyLevelSegments.children, function(btn) {
+            btn.addEventListener('click', function() { selectStoryLevel(parseInt(btn.dataset.level, 10)); });
+        });
+
+        function formatStoryMeta(story) {
+            var size = STORY_SIZE_LABELS[story.size] || story.size;
+            var created = story.created_at ? new Date(story.created_at).toLocaleDateString() : '';
+            return size + ' · Level ' + story.level + (created ? ' · ' + created : '');
+        }
+
+        function loadStoryList() {
+            if (!storyDeckId) return;
+            fetch("/api/v1/stories/?deck_id=" + storyDeckId)
+                .then(function(r) { return r.json(); })
+                .then(function(stories) { renderStoryList(stories); })
+                .catch(function(err) {
+                    console.error('Failed to load stories:', err);
+                });
+        }
+
+        function renderStoryList(stories) {
+            storyListEl.innerHTML = '';
+            if (!stories || stories.length === 0) {
+                var empty = document.createElement('div');
+                empty.className = 'story-empty';
+                empty.textContent = 'No stories yet. Generate one above.';
+                storyListEl.appendChild(empty);
+                return;
+            }
+            var heading = document.createElement('div');
+            heading.className = 'story-list-title';
+            heading.textContent = 'Recent stories';
+            storyListEl.appendChild(heading);
+
+            stories.forEach(function(story) {
+                var item = document.createElement('div');
+                item.className = 'story-list-item';
+
+                var main = document.createElement('div');
+                main.className = 'story-list-main';
+
+                var name = document.createElement('div');
+                name.className = 'story-list-name';
+                name.textContent = story.title;
+                main.appendChild(name);
+
+                var meta = document.createElement('div');
+                meta.className = 'story-list-meta';
+                meta.textContent = formatStoryMeta(story);
+                main.appendChild(meta);
+
+                main.addEventListener('click', function() { openStoryById(story.id); });
+                item.appendChild(main);
+
+                var del = document.createElement('button');
+                del.className = 'story-list-delete';
+                del.title = 'Delete story';
+                del.textContent = '✕';
+                del.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    deleteStory(story.id);
+                });
+                item.appendChild(del);
+
+                storyListEl.appendChild(item);
+            });
+        }
+
+        function openStoryById(storyId) {
+            fetch("/api/v1/stories/" + storyId)
+                .then(function(r) { return r.json(); })
+                .then(function(story) { openStoryReader(story); })
+                .catch(function(err) {
+                    console.error('Failed to open story:', err);
+                });
+        }
+
+        function deleteStory(storyId) {
+            if (!window.confirm('Delete this story?')) return;
+            fetch("/api/v1/stories/" + storyId, { method: 'DELETE' })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('Failed to delete story');
+                    loadStoryList();
+                })
+                .catch(function(err) {
+                    console.error('Failed to delete story:', err);
+                });
+        }
+
+        function setStoryStatus(text, isError) {
+            if (!text) {
+                storyGenerateStatus.hidden = true;
+                storyGenerateStatus.textContent = '';
+                storyGenerateStatus.classList.remove('error');
+                return;
+            }
+            storyGenerateStatus.hidden = false;
+            storyGenerateStatus.textContent = text;
+            storyGenerateStatus.classList.toggle('error', !!isError);
+        }
+
+        function generateStory() {
+            if (!storyDeckId || storyGenerating) return;
+            storyGenerating = true;
+            storyGenerateBtn.disabled = true;
+            setStoryStatus('Generating story…', false);
+
+            fetch("/api/v1/stories/", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ deck_id: storyDeckId, size: storySize, level: storyLevel })
+            })
+                .then(function(r) {
+                    if (r.status === 404) throw new Error('Deck not found');
+                    if (!r.ok) throw new Error('Generation failed');
+                    return r.json();
+                })
+                .then(function(story) {
+                    setStoryStatus('', false);
+                    loadStoryList();
+                    openStoryReader(story);
+                })
+                .catch(function(err) {
+                    console.error('Story generation failed:', err);
+                    setStoryStatus('Could not generate a story. Please try again.', true);
+                })
+                .finally(function() {
+                    storyGenerating = false;
+                    storyGenerateBtn.disabled = false;
+                });
+        }
+
+        storyGenerateBtn.addEventListener('click', generateStory);
+
+        function openStoryReader(story) {
+            currentStory = story;
+            storyReaderTitle.textContent = story.title || '';
+            storyReaderMeta.textContent = formatStoryMeta(story);
+            renderStorySentences(story.sentences || []);
+            hideStoryFragPanel();
+            storyReader.classList.add('open');
+            storyReaderBody.scrollTop = 0;
+        }
+
+        function renderStorySentences(sentences) {
+            storyReaderBody.innerHTML = '';
+            sentences.forEach(function(sentence) {
+                var wrap = document.createElement('div');
+                wrap.className = 'story-sentence';
+
+                var en = document.createElement('div');
+                en.className = 'story-sentence-en';
+                en.textContent = sentence.en;
+                wrap.appendChild(en);
+
+                var ru = document.createElement('div');
+                ru.className = 'story-sentence-translation';
+                ru.textContent = sentence.ru;
+                wrap.appendChild(ru);
+
+                wrap.addEventListener('click', function() {
+                    var sel = window.getSelection();
+                    if (sel && sel.toString().trim()) return;
+                    ru.classList.toggle('revealed');
+                });
+
+                storyReaderBody.appendChild(wrap);
+            });
+        }
+
+        function closeStoryReader() {
+            storyReader.classList.remove('open');
+            hideStoryFragPanel();
+            currentStory = null;
+        }
+
+        storyReaderClose.addEventListener('click', closeStoryReader);
+
+        function getSelectionInfo() {
+            var sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0) return null;
+            var text = sel.toString().trim();
+            if (!text) return null;
+            var range = sel.getRangeAt(0);
+            if (!storyReaderBody.contains(range.startContainer) || !storyReaderBody.contains(range.endContainer)) {
+                return null;
+            }
+            var node = range.startContainer;
+            if (node.nodeType === 3) node = node.parentNode;
+            var sentence = node.closest ? node.closest('.story-sentence') : null;
+            return { range: range, sentence: sentence, text: text };
+        }
+
+        function showStoryFragPanel(text, sentence, rect) {
+            storySelectionText = text;
+            var enEl = sentence ? sentence.querySelector('.story-sentence-en') : null;
+            storySelectionSentence = enEl ? enEl.textContent : text;
+            storyFragResult.hidden = true;
+            storyFragResult.textContent = '';
+            storyFragResult.classList.remove('error');
+            storyFragPanel.classList.add('open');
+            var panelWidth = storyFragPanel.offsetWidth || 200;
+            var left = rect.left + rect.width / 2 - panelWidth / 2;
+            left = Math.max(8, Math.min(left, window.innerWidth - panelWidth - 8));
+            var top = rect.bottom + 8;
+            if (top + 90 > window.innerHeight) {
+                top = Math.max(8, rect.top - 90);
+            }
+            storyFragPanel.style.left = left + 'px';
+            storyFragPanel.style.top = top + 'px';
+        }
+
+        function hideStoryFragPanel() {
+            storyFragPanel.classList.remove('open');
+            storySelectionText = '';
+            storySelectionSentence = '';
+        }
+
+        function handleStorySelection() {
+            if (!storyReader.classList.contains('open')) return;
+            var info = getSelectionInfo();
+            if (!info) {
+                hideStoryFragPanel();
+                return;
+            }
+            showStoryFragPanel(info.text, info.sentence, info.range.getBoundingClientRect());
+        }
+
+        storyReaderBody.addEventListener('mouseup', function() {
+            setTimeout(handleStorySelection, 0);
+        });
+        storyReaderBody.addEventListener('touchend', function() {
+            setTimeout(handleStorySelection, 0);
+        });
+        storyReaderBody.addEventListener('scroll', hideStoryFragPanel);
+
+        document.addEventListener('mousedown', function(e) {
+            if (!storyFragPanel.classList.contains('open')) return;
+            if (storyFragPanel.contains(e.target)) return;
+            if (storyReaderBody.contains(e.target)) return;
+            hideStoryFragPanel();
+        });
+
+        storyFragTranslateBtn.addEventListener('click', function() {
+            var text = storySelectionText;
+            if (!text) return;
+            storyFragResult.hidden = false;
+            storyFragResult.classList.remove('error');
+            storyFragResult.textContent = 'Перевод…';
+            fetch("/api/v1/translate/", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('Translation failed');
+                    return r.json();
+                })
+                .then(function(data) {
+                    storyFragResult.textContent = data.translation;
+                })
+                .catch(function(err) {
+                    console.error('Translation failed:', err);
+                    storyFragResult.classList.add('error');
+                    storyFragResult.textContent = 'Не удалось перевести.';
+                });
+        });
+
+        storyFragSaveBtn.addEventListener('click', function() {
+            if (!currentStory || !storySelectionText) return;
+            var text = storySelectionText;
+            var sentence = storySelectionSentence;
+            if (!window.confirm('Add "' + text + '" to this deck?')) return;
+            storyFragResult.hidden = false;
+            storyFragResult.classList.remove('error');
+            storyFragResult.textContent = 'Сохранение…';
+            fetch("/api/v1/stories/" + currentStory.id + "/save-card", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ front: text, sentence: sentence || null })
+            })
+                .then(function(r) {
+                    if (r.status === 409) {
+                        storyFragResult.classList.add('error');
+                        storyFragResult.textContent = 'Такая карточка уже есть в деке.';
+                        return null;
+                    }
+                    if (!r.ok) throw new Error('Save failed');
+                    return r.json();
+                })
+                .then(function(data) {
+                    if (!data) return;
+                    storyFragResult.classList.remove('error');
+                    storyFragResult.textContent = 'Добавлено в деку ✓';
+                    loadDeckCards();
+                })
+                .catch(function(err) {
+                    console.error('Failed to save card:', err);
+                    storyFragResult.classList.add('error');
+                    storyFragResult.textContent = 'Не удалось добавить карточку.';
+                });
         });
 
         bindCompositionSlider();

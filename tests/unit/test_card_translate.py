@@ -27,6 +27,8 @@ def make_card(translation: str | None) -> Mock:
     card.ease_factor = 2.5
     card.interval_minutes = 0
     card.repetitions = 0
+    card.review_count = 0
+    card.lapses = 0
     card.due_at = datetime.now(timezone.utc)
     card.created_at = datetime.now(timezone.utc)
     return card

@@ -1,0 +1,110 @@
+from typing import Any
+
+from ai_language_tutor.services.cards.service import CardService
+from ai_language_tutor.services.stories.selection import select_target_words
+from ai_language_tutor.domain.repositories.card_repository import CardRepository
+from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
+from ai_language_tutor.services.stories.generation.variety import pick_variety
+from ai_language_tutor.domain.repositories.story_repository import StoryRepository
+from ai_language_tutor.services.decks.translation.translator import WordTranslator
+from ai_language_tutor.services.stories.generation.generator import StoryRequest, StoryGenerator
+from ai_language_tutor.services.stories.mappers.story_mapper import story_to_dict, story_summary_to_dict
+
+
+RECENT_TITLES_LIMIT = 5
+
+
+class StoryDeckNotFoundError(Exception):
+    pass
+
+
+class StoryNotFoundError(Exception):
+    pass
+
+
+class StoryGenerationError(Exception):
+    pass
+
+
+class StoryTranslationUnavailableError(Exception):
+    pass
+
+
+class StoryService:
+    def __init__(
+        self,
+        story_repository: StoryRepository,
+        card_repository: CardRepository,
+        deck_repository: DeckRepository,
+        generator: StoryGenerator,
+        card_service: CardService,
+        translator: WordTranslator,
+    ) -> None:
+        self._story_repository = story_repository
+        self._card_repository = card_repository
+        self._deck_repository = deck_repository
+        self._generator = generator
+        self._card_service = card_service
+        self._translator = translator
+
+    def generate(self, deck_id: int, size: str, level: int) -> dict[str, Any]:
+        if self._deck_repository.get_by_id(deck_id) is None:
+            raise StoryDeckNotFoundError(deck_id)
+
+        cards = self._card_repository.fetch_all(deck_id)
+        target_words = select_target_words(cards, size)
+        recent_titles = self._story_repository.fetch_recent_titles(deck_id, RECENT_TITLES_LIMIT)
+        genre, setting, tone = pick_variety()
+
+        request = StoryRequest(
+            level=level,
+            size=size,
+            target_words=target_words,
+            recent_titles=recent_titles,
+            genre=genre,
+            setting=setting,
+            tone=tone,
+        )
+        generated = self._generator.generate(request)
+        if generated is None:
+            raise StoryGenerationError(deck_id)
+
+        story = self._story_repository.create(
+            deck_id=deck_id,
+            title=generated.title,
+            size=size,
+            level=level,
+            sentences=[{"en": s.en, "ru": s.ru} for s in generated.sentences],
+            target_words=target_words,
+        )
+        return story_to_dict(story)  # type: ignore[no-any-return]
+
+    def list_stories(self, deck_id: int) -> list[dict[str, Any]]:
+        return [story_summary_to_dict(story) for story in self._story_repository.fetch_by_deck(deck_id)]
+
+    def get_story(self, story_id: str) -> dict[str, Any] | None:
+        story = self._story_repository.get_by_id(story_id)
+        if story is None:
+            return None
+        return story_to_dict(story)  # type: ignore[no-any-return]
+
+    def delete_story(self, story_id: str) -> bool:
+        return self._story_repository.delete(story_id)  # type: ignore[no-any-return]
+
+    def save_card(self, story_id: str, front: str, sentence: str | None) -> dict[str, Any]:
+        story = self._story_repository.get_by_id(story_id)
+        if story is None:
+            raise StoryNotFoundError(story_id)
+
+        translated = self._translator.translate_batch([(front, sentence or "")])
+        if not translated:
+            raise StoryTranslationUnavailableError(story_id)
+        translation = translated[0].translation
+
+        return self._card_service.create_card(  # type: ignore[no-any-return]
+            front=front,
+            back=translation,
+            deck_id=story.deck_id,
+            example=sentence,
+            translation=translation,
+        )

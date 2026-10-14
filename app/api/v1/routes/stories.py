@@ -1,0 +1,94 @@
+from http import HTTPStatus
+from typing import Any
+
+from fastapi import Depends, APIRouter, HTTPException
+from core.dependecies.stories import get_story_service
+from core.dependecies.translation import get_word_translator
+from ai_language_tutor.services.cards.service import CardAlreadyExistsError
+from ai_language_tutor.services.stories.service import (
+    StoryService,
+    StoryNotFoundError,
+    StoryGenerationError,
+    StoryDeckNotFoundError,
+    StoryTranslationUnavailableError,
+)
+from ai_language_tutor.services.decks.translation.translator import WordTranslator
+
+from api.v1.scheme.stories import (
+    SaveCardRequest,
+    TranslateRequest,
+    TranslateResponse,
+    GenerateStoryRequest,
+)
+
+
+router = APIRouter()
+
+
+@router.post("/stories/", status_code=HTTPStatus.CREATED)
+async def generate_story(
+    body: GenerateStoryRequest,
+    story_service: StoryService = Depends(get_story_service),  # noqa: B008
+) -> dict[str, Any]:
+    try:
+        return story_service.generate(body.deck_id, body.size, body.level)  # type: ignore[no-any-return]
+    except StoryDeckNotFoundError:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    except StoryGenerationError:
+        raise HTTPException(status_code=502, detail="Story generation failed")
+
+
+@router.get("/stories/", status_code=HTTPStatus.OK)
+async def list_stories(
+    deck_id: int,
+    story_service: StoryService = Depends(get_story_service),  # noqa: B008
+) -> list[dict[str, Any]]:
+    return story_service.list_stories(deck_id)  # type: ignore[no-any-return]
+
+
+@router.get("/stories/{story_id}", status_code=HTTPStatus.OK)
+async def get_story(
+    story_id: str,
+    story_service: StoryService = Depends(get_story_service),  # noqa: B008
+) -> dict[str, Any]:
+    story: dict[str, Any] | None = story_service.get_story(story_id)
+    if story is None:
+        raise HTTPException(status_code=404, detail="Story not found")
+    return story
+
+
+@router.delete("/stories/{story_id}", status_code=HTTPStatus.OK)
+async def delete_story(
+    story_id: str,
+    story_service: StoryService = Depends(get_story_service),  # noqa: B008
+) -> dict[str, bool]:
+    if not story_service.delete_story(story_id):
+        raise HTTPException(status_code=404, detail="Story not found")
+    return {"ok": True}
+
+
+@router.post("/stories/{story_id}/save-card", status_code=HTTPStatus.CREATED)
+async def save_card_from_story(
+    story_id: str,
+    body: SaveCardRequest,
+    story_service: StoryService = Depends(get_story_service),  # noqa: B008
+) -> dict[str, Any]:
+    try:
+        return story_service.save_card(story_id, body.front, body.sentence)  # type: ignore[no-any-return]
+    except StoryNotFoundError:
+        raise HTTPException(status_code=404, detail="Story not found")
+    except CardAlreadyExistsError:
+        raise HTTPException(status_code=409, detail="Card already exists")
+    except StoryTranslationUnavailableError:
+        raise HTTPException(status_code=502, detail="Translation failed")
+
+
+@router.post("/translate/", status_code=HTTPStatus.OK)
+async def translate_text(
+    body: TranslateRequest,
+    translator: WordTranslator = Depends(get_word_translator),  # noqa: B008
+) -> TranslateResponse:
+    translated = translator.translate_batch([(body.text, "")])
+    if not translated:
+        raise HTTPException(status_code=502, detail="Translation failed")
+    return TranslateResponse(translation=translated[0].translation)

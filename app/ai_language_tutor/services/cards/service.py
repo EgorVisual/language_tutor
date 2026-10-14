@@ -202,6 +202,9 @@ class CardService:
         card.ease_factor = outcome.ease_factor
         card.interval_minutes = outcome.interval_minutes
         card.due_at = outcome.due_at
+        card.review_count = (card.review_count or 0) + 1
+        if grade is Grade.AGAIN:
+            card.lapses = (card.lapses or 0) + 1
         self._repository.save(card)
 
         return {
