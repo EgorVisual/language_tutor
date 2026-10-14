@@ -45,7 +45,7 @@ def test_raises_when_deck_missing() -> None:
     service = DeckProcessingService(card_repo, deck_repo, Mock(), Mock())
 
     with pytest.raises(DeckNotFoundError):
-        service.process_deck(99, ["score"])
+        service.process_deck(99, "u1", ["score"])
 
 
 def test_score_operation_only_touches_unscored_cards() -> None:
@@ -55,7 +55,7 @@ def test_score_operation_only_touches_unscored_cards() -> None:
     scorer.score_batch.return_value = [ScoredWord(word="alpha", score=3)]
     service, card_repo, _, translator = build_service([unscored, scored], scorer=scorer)
 
-    result = service.process_deck(1, ["score"])
+    result = service.process_deck(1, "u1", ["score"])
 
     assert result == {"scored": 1, "translated": 0, "failed": 0, "total": 1, "overwrite_all": False}
     card_repo.update_difficulty.assert_called_once_with(1, 3)
@@ -70,7 +70,7 @@ def test_translate_operation_only_touches_untranslated_cards() -> None:
     translator.translate_batch.return_value = [TranslatedWord(word="alpha", translation="альфа")]
     service, card_repo, scorer, _ = build_service([untranslated, translated], translator=translator)
 
-    result = service.process_deck(1, ["translate"])
+    result = service.process_deck(1, "u1", ["translate"])
 
     assert result == {"scored": 0, "translated": 1, "failed": 0, "total": 1, "overwrite_all": False}
     card_repo.update_translation.assert_called_once_with(1, "альфа")
@@ -86,7 +86,7 @@ def test_combined_operations_apply_both() -> None:
     translator.translate_batch.return_value = [TranslatedWord(word="alpha", translation="альфа")]
     service, card_repo, _, _ = build_service([card], scorer=scorer, translator=translator)
 
-    result = service.process_deck(1, ["score", "translate"])
+    result = service.process_deck(1, "u1", ["score", "translate"])
 
     assert result == {"scored": 1, "translated": 1, "failed": 0, "total": 1, "overwrite_all": False}
     card_repo.update_difficulty.assert_called_once_with(1, 7)
@@ -100,7 +100,7 @@ def test_overwrite_all_processes_every_card() -> None:
     scorer.score_batch.return_value = [ScoredWord(word="alpha", score=1), ScoredWord(word="beta", score=9)]
     service, card_repo, _, _ = build_service([first, second], scorer=scorer)
 
-    result = service.process_deck(1, ["score"], overwrite_all=True, limit=1)
+    result = service.process_deck(1, "u1", ["score"], overwrite_all=True, limit=1)
 
     assert result == {"scored": 2, "translated": 0, "failed": 0, "total": 2, "overwrite_all": True}
     assert card_repo.update_difficulty.call_count == 2
@@ -113,7 +113,7 @@ def test_counts_unparsed_cards_as_failed() -> None:
     scorer.score_batch.return_value = [ScoredWord(word="alpha", score=4)]
     service, card_repo, _, _ = build_service([first, second], scorer=scorer)
 
-    result = service.process_deck(1, ["score"])
+    result = service.process_deck(1, "u1", ["score"])
 
     assert result == {"scored": 1, "translated": 0, "failed": 1, "total": 2, "overwrite_all": False}
     card_repo.update_difficulty.assert_called_once_with(1, 4)
@@ -125,7 +125,7 @@ def test_limit_caps_processed_cards() -> None:
     scorer.score_batch.return_value = [ScoredWord(word="word1", score=5)]
     service, card_repo, _, _ = build_service(cards, scorer=scorer)
 
-    result = service.process_deck(1, ["score"], limit=1)
+    result = service.process_deck(1, "u1", ["score"], limit=1)
 
     assert result["total"] == 1
     assert result["scored"] == 1

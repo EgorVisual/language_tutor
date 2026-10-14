@@ -5,9 +5,9 @@ from unittest.mock import Mock, patch, AsyncMock
 from fastapi import HTTPException, UploadFile
 from io import BytesIO
 
-from app.api.v1.routes.decks import import_apkg
-from app.ai_language_tutor.services.decks.service import DeckService
-from app.ai_language_tutor.services.cards.service import CardService
+from api.v1.routes.decks import import_apkg
+from ai_language_tutor.services.decks.service import DeckService
+from ai_language_tutor.services.cards.service import CardService
 
 
 class TestAPKGImportAPI:

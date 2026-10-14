@@ -8,6 +8,7 @@ from sqlalchemy.engine import Engine
 
 from ..difficulty import FOCUS_ANY, difficulty_rank_expression
 from ..models.card import Card
+from ..models.deck import Deck
 
 
 def _focus_order(focus: str) -> list[Any]:
@@ -46,24 +47,36 @@ class CardRepository:
             session.refresh(card)
             return card
 
-    def get_by_front(self, front: str, deck_id: int) -> Card | None:
+    def get_by_front(self, front: str, deck_id: int, user_id: str | None = None) -> Card | None:
         with Session(self._engine) as session:
-            return (
-                session.query(Card)
-                .filter(Card.deck_id == deck_id, func.lower(Card.front) == front.lower())
-                .first()
-            )
+            query = session.query(Card).filter(Card.deck_id == deck_id, func.lower(Card.front) == front.lower())
+            if user_id is not None:
+                deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
+                if deck is None:
+                    return None
+            return query.first()
 
     def get_by_id(self, card_id: int) -> Card | None:
         with Session(self._engine) as session:
             return session.query(Card).filter(Card.id == card_id).first()
 
-    def fetch_all(self, deck_id: int | None = None) -> list[Card]:
+    def get_by_id_for_user(self, card_id: int, user_id: str) -> Card | None:
         with Session(self._engine) as session:
-            query = session.query(Card).order_by(Card.due_at.asc())
+            return (
+                session.query(Card)
+                .join(Deck, Card.deck_id == Deck.id)
+                .filter(Card.id == card_id, Deck.user_id == user_id)
+                .first()
+            )
+
+    def fetch_all(self, deck_id: int | None = None, user_id: str | None = None) -> list[Card]:
+        with Session(self._engine) as session:
+            query = session.query(Card)
             if deck_id is not None:
                 query = query.filter(Card.deck_id == deck_id)
-            cards = query.all()
+            if user_id is not None:
+                query = query.join(Deck, Card.deck_id == Deck.id).filter(Deck.user_id == user_id)
+            cards = query.order_by(Card.due_at.asc()).all()
             return cards
 
     def fetch_unscored(self, deck_id: int) -> list[Card]:
@@ -205,9 +218,11 @@ class CardRepository:
             )
             return query.all()
 
-    def count_stats(self, deck_id: int | None, now: datetime) -> dict[str, int]:
+    def count_stats(self, deck_id: int | None, now: datetime, user_id: str | None = None) -> dict[str, int]:
         with Session(self._engine) as session:
             query = session.query(Card)
+            if user_id is not None:
+                query = query.join(Deck, Card.deck_id == Deck.id).filter(Deck.user_id == user_id)
             if deck_id is not None:
                 query = query.filter(Card.deck_id == deck_id)
             total = query.count()

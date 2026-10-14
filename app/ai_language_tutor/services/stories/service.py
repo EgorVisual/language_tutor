@@ -47,8 +47,8 @@ class StoryService:
         self._card_service = card_service
         self._translator = translator
 
-    def generate(self, deck_id: int, size: str, level: int) -> dict[str, Any]:
-        if self._deck_repository.get_by_id(deck_id) is None:
+    def generate(self, deck_id: int, user_id: str, size: str, level: int) -> dict[str, Any]:
+        if self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise StoryDeckNotFoundError(deck_id)
 
         cards = self._card_repository.fetch_all(deck_id)
@@ -79,20 +79,25 @@ class StoryService:
         )
         return story_to_dict(story)  # type: ignore[no-any-return]
 
-    def list_stories(self, deck_id: int) -> list[dict[str, Any]]:
+    def list_stories(self, deck_id: int, user_id: str) -> list[dict[str, Any]]:
+        if self._deck_repository.get_by_id(deck_id, user_id) is None:
+            raise StoryDeckNotFoundError(deck_id)
         return [story_summary_to_dict(story) for story in self._story_repository.fetch_by_deck(deck_id)]
 
-    def get_story(self, story_id: str) -> dict[str, Any] | None:
-        story = self._story_repository.get_by_id(story_id)
+    def get_story(self, story_id: str, user_id: str) -> dict[str, Any] | None:
+        story = self._story_repository.get_by_id_for_user(story_id, user_id)
         if story is None:
             return None
         return story_to_dict(story)  # type: ignore[no-any-return]
 
-    def delete_story(self, story_id: str) -> bool:
+    def delete_story(self, story_id: str, user_id: str) -> bool:
+        story = self._story_repository.get_by_id_for_user(story_id, user_id)
+        if story is None:
+            return False
         return self._story_repository.delete(story_id)  # type: ignore[no-any-return]
 
-    def save_card(self, story_id: str, front: str, sentence: str | None) -> dict[str, Any]:
-        story = self._story_repository.get_by_id(story_id)
+    def save_card(self, story_id: str, user_id: str, front: str, sentence: str | None) -> dict[str, Any]:
+        story = self._story_repository.get_by_id_for_user(story_id, user_id)
         if story is None:
             raise StoryNotFoundError(story_id)
 
@@ -107,4 +112,5 @@ class StoryService:
             deck_id=story.deck_id,
             example=sentence,
             translation=translation,
+            user_id=user_id,
         )

@@ -3,6 +3,7 @@ from unittest.mock import Mock
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from ai_language_tutor.services.cards.service import CardService
 
@@ -39,7 +40,7 @@ def test_build_session_applies_category_quotas() -> None:
     repo.get_due_review.return_value = [make_card(i) for i in range(20, 32)]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, limit=20, new_pct=10, learning_pct=30)
+    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=10, learning_pct=30)
 
     assert len(result) == 20
     repo.get_due_new.assert_called_once()
@@ -59,7 +60,7 @@ def test_build_session_review_count_is_remainder() -> None:
     repo.get_due_review.return_value = [make_card(i) for i in range(6, 16)]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, limit=15, new_pct=10, learning_pct=30)
+    result = service.build_session(deck_id=5, user_id="u1", limit=15, new_pct=10, learning_pct=30)
 
     assert len(result) == 15
     assert repo.get_due_new.call_args.args[1] == 1
@@ -78,7 +79,7 @@ def test_build_session_fills_shortfall_from_learning_reserve() -> None:
     repo.get_due_review.return_value = [make_card(i) for i in range(30, 42)]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, limit=20, new_pct=10, learning_pct=30)
+    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=10, learning_pct=30)
 
     assert len(result) == 20
     assert repo.get_due_learning.call_count == 2
@@ -103,7 +104,7 @@ def test_build_session_fills_shortfall_from_review_when_learning_exhausted() -> 
     repo.get_any.return_value = []
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, limit=20, new_pct=40, learning_pct=40)
+    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=40, learning_pct=40)
 
     assert len(result) == 14
     assert repo.get_due_learning.call_count == 2
@@ -123,7 +124,7 @@ def test_build_session_single_category_100_percent() -> None:
     repo.get_due_review.return_value = []
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, limit=20, new_pct=100, learning_pct=0)
+    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=100, learning_pct=0)
 
     assert len(result) == 20
     assert repo.get_due_new.call_args.args[1] == 20
@@ -139,7 +140,7 @@ def test_build_session_empty_when_no_cards() -> None:
     repo.get_any.return_value = []
     service = build_service(repo)
 
-    assert service.build_session(deck_id=5, limit=20, new_pct=10, learning_pct=30) == []
+    assert service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=10, learning_pct=30) == []
 
 
 def test_build_session_tops_up_with_undue_cards() -> None:
@@ -156,7 +157,7 @@ def test_build_session_tops_up_with_undue_cards() -> None:
     repo.get_any.return_value = [make_card(i) for i in range(30, 39)]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, limit=20, new_pct=40, learning_pct=40)
+    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=40, learning_pct=40)
 
     assert len(result) == 20
     any_call = repo.get_any.call_args_list[0]
@@ -172,7 +173,7 @@ def test_build_session_tops_up_all_new_deck() -> None:
     repo.get_any.return_value = [make_card(i) for i in range(100, 118)]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, limit=20, new_pct=10, learning_pct=30)
+    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=10, learning_pct=30)
 
     assert len(result) == 20
     any_call = repo.get_any.call_args_list[0]
@@ -184,6 +185,7 @@ def build_client(service_mock: Mock) -> TestClient:
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_card_service] = lambda: service_mock
+    app.dependency_overrides[get_current_user] = lambda: Mock(id="u1")
     return TestClient(app)
 
 
@@ -195,7 +197,7 @@ def test_session_endpoint_delegates_with_defaults() -> None:
     response = client.get("/cards/session?deck_id=5")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, 20, 10, 30, "any")
+    service.build_session.assert_called_once_with(5, "u1", 20, 10, 30, "any")
 
 
 def test_session_endpoint_passes_settings() -> None:
@@ -206,7 +208,7 @@ def test_session_endpoint_passes_settings() -> None:
     response = client.get("/cards/session?deck_id=5&limit=50&new_pct=100&learning_pct=0")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, 50, 100, 0, "any")
+    service.build_session.assert_called_once_with(5, "u1", 50, 100, 0, "any")
 
 
 def test_session_endpoint_clamps_limit_range() -> None:
@@ -217,7 +219,7 @@ def test_session_endpoint_clamps_limit_range() -> None:
     response = client.get("/cards/session?deck_id=5&limit=999")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, 50, 10, 30, "any")
+    service.build_session.assert_called_once_with(5, "u1", 50, 10, 30, "any")
 
 
 def test_session_endpoint_passes_difficulty_focus() -> None:
@@ -228,7 +230,7 @@ def test_session_endpoint_passes_difficulty_focus() -> None:
     response = client.get("/cards/session?deck_id=5&difficulty_focus=hard")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, 20, 10, 30, "hard")
+    service.build_session.assert_called_once_with(5, "u1", 20, 10, 30, "hard")
 
 
 def test_session_endpoint_rejects_unknown_difficulty_focus() -> None:
@@ -248,7 +250,7 @@ def test_build_session_passes_difficulty_focus_to_repository() -> None:
     repo.get_due_review.return_value = [make_card(3, difficulty=2, repetitions=4)]
     service = build_service(repo)
 
-    service.build_session(deck_id=5, limit=3, new_pct=34, learning_pct=33, difficulty_focus="hard")
+    service.build_session(deck_id=5, user_id="u1", limit=3, new_pct=34, learning_pct=33, difficulty_focus="hard")
 
     assert repo.get_due_new.call_args.kwargs["difficulty_focus"] == "hard"
     assert repo.get_due_learning.call_args.kwargs["difficulty_focus"] == "hard"

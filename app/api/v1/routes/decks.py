@@ -2,8 +2,10 @@ from http import HTTPStatus
 from typing import Any
 
 from fastapi import File, Depends, APIRouter, UploadFile, HTTPException
+from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from core.dependecies.decks import get_deck_service, get_deck_processing_service
+from ai_language_tutor.domain.models.user import User
 from ai_language_tutor.services.cards.service import (
     CardService,
     DeckNotFoundError as CardDeckNotFoundError,
@@ -25,26 +27,29 @@ router = APIRouter(prefix="/decks")
 
 @router.get("/", status_code=HTTPStatus.OK)
 async def list_decks(
+    current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
-    return deck_service.list_decks()  # type: ignore[no-any-return]
+    return deck_service.list_decks(current_user.id)  # type: ignore[no-any-return]
 
 
 @router.post("/", status_code=HTTPStatus.CREATED)
 async def create_deck(
     body: DeckRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> dict[str, Any]:
-    return deck_service.create_deck(body.name)  # type: ignore[no-any-return]
+    return deck_service.create_deck(current_user.id, body.name)  # type: ignore[no-any-return]
 
 
 @router.put("/{deck_id}", status_code=HTTPStatus.OK)
 async def rename_deck(
     deck_id: int,
     body: DeckRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> dict[str, Any]:
-    if not deck_service.rename_deck(deck_id, body.name):
+    if not deck_service.rename_deck(deck_id, current_user.id, body.name):
         raise HTTPException(status_code=404, detail="Deck not found")
     return {"ok": True}
 
@@ -52,9 +57,10 @@ async def rename_deck(
 @router.delete("/{deck_id}", status_code=HTTPStatus.OK)
 async def delete_deck(
     deck_id: int,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> dict[str, bool]:
-    if not deck_service.delete_deck(deck_id):
+    if not deck_service.delete_deck(deck_id, current_user.id):
         raise HTTPException(status_code=404, detail="Deck not found")
     return {"ok": True}
 
@@ -63,11 +69,13 @@ async def delete_deck(
 async def process_deck(
     deck_id: int,
     body: ProcessDeckRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     processing_service: DeckProcessingService = Depends(get_deck_processing_service),  # noqa: B008
 ) -> ProcessDeckResponse:
     try:
         result = processing_service.process_deck(
             deck_id,
+            current_user.id,
             operations=list(body.operations),
             overwrite_all=body.overwrite_all,
             limit=body.limit,
@@ -81,6 +89,7 @@ async def process_deck(
 async def import_apkg(
     deck_id: int,
     file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> ApkgImportResponse:
@@ -118,6 +127,7 @@ async def import_apkg(
         # Import APKG
         result = deck_service.import_apkg(
             deck_id=deck_id,
+            user_id=current_user.id,
             file_content=content,
             card_service=card_service
         )
@@ -159,6 +169,7 @@ async def import_apkg(
 async def import_txt(
     deck_id: int,
     file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> TxtImportResponse:
@@ -187,6 +198,7 @@ async def import_txt(
 
         result = deck_service.import_txt(
             deck_id=deck_id,
+            user_id=current_user.id,
             file_content=content,
             card_service=card_service,
         )

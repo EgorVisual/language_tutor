@@ -52,7 +52,7 @@ def test_generate_raises_when_deck_missing() -> None:
     service = build_service(deck_repo=deck_repo)
 
     with pytest.raises(StoryDeckNotFoundError):
-        service.generate(99, "medium", 3)
+        service.generate(99, "u1", "medium", 3)
 
 
 def test_generate_raises_when_generator_returns_none() -> None:
@@ -65,7 +65,7 @@ def test_generate_raises_when_generator_returns_none() -> None:
     service = build_service(deck_repo=deck_repo, card_repo=card_repo, generator=generator)
 
     with pytest.raises(StoryGenerationError):
-        service.generate(1, "medium", 3)
+        service.generate(1, "u1", "medium", 3)
 
 
 def test_generate_builds_request_and_saves_story() -> None:
@@ -88,7 +88,7 @@ def test_generate_builds_request_and_saves_story() -> None:
         generator=generator,
     )
 
-    result = service.generate(1, "medium", 3)
+    result = service.generate(1, "u1", "medium", 3)
 
     assert result["id"] == "s1"
     request = generator.generate.call_args.args[0]
@@ -111,7 +111,7 @@ def test_list_stories_returns_summaries() -> None:
     story_repo.fetch_by_deck.return_value = [story]
     service = build_service(story_repo=story_repo)
 
-    summaries = service.list_stories(5)
+    summaries = service.list_stories(5, "u1")
 
     assert summaries[0]["id"] == "s1"
     assert "sentences" not in summaries[0]
@@ -120,10 +120,10 @@ def test_list_stories_returns_summaries() -> None:
 
 def test_get_story_returns_none_when_missing() -> None:
     story_repo = Mock()
-    story_repo.get_by_id.return_value = None
+    story_repo.get_by_id_for_user.return_value = None
     service = build_service(story_repo=story_repo)
 
-    assert service.get_story("missing") is None
+    assert service.get_story("missing", "u1") is None
 
 
 def test_delete_story_delegates() -> None:
@@ -131,12 +131,12 @@ def test_delete_story_delegates() -> None:
     story_repo.delete.return_value = True
     service = build_service(story_repo=story_repo)
 
-    assert service.delete_story("s1") is True
+    assert service.delete_story("s1", "u1") is True
 
 
 def test_save_card_translates_and_creates_card() -> None:
     story_repo = Mock()
-    story_repo.get_by_id.return_value = make_story_mock()
+    story_repo.get_by_id_for_user.return_value = make_story_mock()
     translator = Mock()
     translated = Mock()
     translated.translation = "банк"
@@ -149,7 +149,7 @@ def test_save_card_translates_and_creates_card() -> None:
         card_service=card_service,
     )
 
-    result = service.save_card("s1", "bank", "I go to the bank.")
+    result = service.save_card("s1", "u1", "bank", "I go to the bank.")
 
     assert result == {"id": 9}
     card_service.create_card.assert_called_once_with(
@@ -158,24 +158,25 @@ def test_save_card_translates_and_creates_card() -> None:
         deck_id=5,
         example="I go to the bank.",
         translation="банк",
+        user_id="u1",
     )
 
 
 def test_save_card_raises_when_story_missing() -> None:
     story_repo = Mock()
-    story_repo.get_by_id.return_value = None
+    story_repo.get_by_id_for_user.return_value = None
     service = build_service(story_repo=story_repo)
 
     with pytest.raises(StoryNotFoundError):
-        service.save_card("missing", "bank", None)
+        service.save_card("missing", "u1", "bank", None)
 
 
 def test_save_card_raises_when_translation_fails() -> None:
     story_repo = Mock()
-    story_repo.get_by_id.return_value = make_story_mock()
+    story_repo.get_by_id_for_user.return_value = make_story_mock()
     translator = Mock()
     translator.translate_batch.return_value = []
     service = build_service(story_repo=story_repo, translator=translator)
 
     with pytest.raises(StoryTranslationUnavailableError):
-        service.save_card("s1", "bank", None)
+        service.save_card("s1", "u1", "bank", None)

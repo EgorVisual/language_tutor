@@ -20,7 +20,7 @@ app = FastAPI(
     middleware=[
         Middleware(
             CORSMiddleware,
-            allow_origins=["*"],
+            allow_origins=SETTINGS.cors_origins,
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],

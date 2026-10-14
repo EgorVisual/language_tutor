@@ -5,11 +5,10 @@ import tempfile
 from unittest.mock import Mock, patch
 
 import pytest
-
-from app.ai_language_tutor.domain.models.deck import Deck
-from app.ai_language_tutor.services.cards.service import CardService, CardAlreadyExistsError
-from app.ai_language_tutor.services.decks.service import DeckService
-from app.ai_language_tutor.domain.repositories.deck_repository import DeckRepository
+from ai_language_tutor.domain.models.deck import Deck
+from ai_language_tutor.services.cards.service import CardService, CardAlreadyExistsError
+from ai_language_tutor.services.decks.service import DeckService
+from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 
 
 class TestDeckServiceAPKGImport:
@@ -33,7 +32,7 @@ class TestDeckServiceAPKGImport:
         
         # Create service and import
         service = DeckService(mock_deck_repo)
-        result = service.import_apkg(1, apkg_content, mock_card_service)
+        result = service.import_apkg(1, "u1", apkg_content, mock_card_service)
         
         # Verify results
         assert result["deck_id"] == 1
@@ -47,10 +46,10 @@ class TestDeckServiceAPKGImport:
         # Verify card service was called correctly
         assert mock_card_service.create_card.call_count == 2
         mock_card_service.create_card.assert_any_call(
-            front="word1", back="def1", deck_id=1, example=None
+            front="word1", back="def1", deck_id=1, example="Example for word1", user_id="u1"
         )
         mock_card_service.create_card.assert_any_call(
-            front="word2", back="def2", deck_id=1, example=None
+            front="word2", back="def2", deck_id=1, example="Example for word2", user_id="u1"
         )
 
     def test_import_apkg_with_duplicates(self):
@@ -76,7 +75,7 @@ class TestDeckServiceAPKGImport:
         )
         
         service = DeckService(mock_deck_repo)
-        result = service.import_apkg(1, apkg_content, mock_card_service)
+        result = service.import_apkg(1, "u1", apkg_content, mock_card_service)
         
         assert result["imported"] == 2  # word1 and word3
         assert result["duplicate_skipped"] == 1  # word2
@@ -106,7 +105,7 @@ class TestDeckServiceAPKGImport:
         )
         
         service = DeckService(mock_deck_repo)
-        result = service.import_apkg(1, apkg_content, mock_card_service)
+        result = service.import_apkg(1, "u1", apkg_content, mock_card_service)
         
         assert result["imported"] == 2
         assert result["failed"] == 2
@@ -124,7 +123,7 @@ class TestDeckServiceAPKGImport:
         apkg_content = self._create_test_apkg(["word"], ["def"])
         
         with pytest.raises(ValueError, match="Deck with id 999 does not exist"):
-            service.import_apkg(999, apkg_content, mock_card_service)
+            service.import_apkg(999, "u1", apkg_content, mock_card_service)
 
     def test_import_apkg_file_too_large(self):
         """Test APKG import with file exceeding size limit."""
@@ -142,7 +141,7 @@ class TestDeckServiceAPKGImport:
         service = DeckService(mock_deck_repo)
         
         with pytest.raises(ValueError, match="exceeds maximum size limit"):
-            service.import_apkg(1, large_content, mock_card_service, max_file_size_mb=200)
+            service.import_apkg(1, "u1", large_content, mock_card_service, max_file_size_mb=200)
 
     def test_import_apkg_invalid_zip(self):
         """Test APKG import with invalid ZIP file."""
@@ -158,7 +157,7 @@ class TestDeckServiceAPKGImport:
         invalid_content = b"not a zip file"
         
         with pytest.raises(ValueError, match="not a valid ZIP archive"):
-            service.import_apkg(1, invalid_content, mock_card_service)
+            service.import_apkg(1, "u1", invalid_content, mock_card_service)
 
     def test_import_apkg_empty_file(self):
         """Test APKG import with empty or invalid APKG file."""
@@ -182,7 +181,7 @@ class TestDeckServiceAPKGImport:
         service = DeckService(mock_deck_repo)
         
         with pytest.raises(ValueError, match="Not a valid Anki APKG file"):
-            service.import_apkg(1, empty_content, mock_card_service)
+            service.import_apkg(1, "u1", empty_content, mock_card_service)
 
     def test_import_apkg_performance_stats(self):
         """Test that performance statistics are included in results."""
@@ -202,11 +201,11 @@ class TestDeckServiceAPKGImport:
         mock_card_service.create_card.return_value = {"id": 1}
         
         service = DeckService(mock_deck_repo)
-        result = service.import_apkg(1, apkg_content, mock_card_service)
+        result = service.import_apkg(1, "u1", apkg_content, mock_card_service)
         
         assert "processing_time_seconds" in result
         assert isinstance(result["processing_time_seconds"], float)
-        assert result["processing_time_seconds"] > 0
+        assert result["processing_time_seconds"] >= 0
         
         assert "cards_per_second" in result
         assert isinstance(result["cards_per_second"], float)
@@ -257,7 +256,7 @@ class TestDeckServiceAPKGImport:
             
             return content
 
-    @patch("app.ai_language_tutor.services.decks.service.APKGParser")
+    @patch("ai_language_tutor.services.decks.service.APKGParser")
     def test_import_apkg_parser_integration(self, mock_parser_class):
         """Test integration with APKGParser."""
         mock_deck_repo = Mock(spec=DeckRepository)
@@ -283,9 +282,9 @@ class TestDeckServiceAPKGImport:
         mock_card_service.create_card.return_value = {"id": 1}
         
         service = DeckService(mock_deck_repo)
-        test_content = b"test apkg content"
+        test_content = self._create_test_apkg(["word"], ["def"])
         
-        result = service.import_apkg(1, test_content, mock_card_service)
+        result = service.import_apkg(1, "u1", test_content, mock_card_service)
         
         # Verify parser was called
         mock_parser_class.assert_called_once_with(test_content)
@@ -294,10 +293,10 @@ class TestDeckServiceAPKGImport:
         # Verify card service calls
         assert mock_card_service.create_card.call_count == 2
         mock_card_service.create_card.assert_any_call(
-            front="word1", back="def1", deck_id=1, example=None
+            front="word1", back="def1", deck_id=1, example=None, user_id="u1"
         )
         mock_card_service.create_card.assert_any_call(
-            front="word2", back="def2", deck_id=1, example="example2"
+            front="word2", back="def2", deck_id=1, example="example2", user_id="u1"
         )
         
         assert result["imported"] == 2

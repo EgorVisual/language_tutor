@@ -38,12 +38,14 @@ app/
     config.py                    — SETTINGS: Settings/DBSettings/OpenRouterSettings/GroqSettings (pydantic v1)
     database.py                  — engine, SessionLocal, Base (postgresql)
     openrouter.py / groq.py      — синглтон-клиенты OpenAI SDK
-    dependecies/                 — DI: get_ai_language_tutor, get_transcriber, get_conversation_service
+    security.py                  — хеш/проверка пароля (bcrypt), сессионные токены, set/clear cookie
+    dependecies/                 — DI: get_ai_language_tutor, get_transcriber, get_conversation_service, get_auth_service, get_current_user
   api/v1/
     router.py                    — собирает роуты под /v1
     routes/
+      auth.py                    — POST /v1/auth/register|login|logout, GET /v1/auth/me
       language_tutor.py          — POST /v1/language_tutor/ — чат (текст/voice-текст)
-      transcriber.py             — POST /v1/transcriber/ — аудио → текст (multipart)
+      transcriber.py             — POST /v1/transcriber/ — аудио → текст (multipart, требует авторизации)
       conversations.py           — CRUD диалогов: GET/POST /v1/conversations/, GET/PUT/DELETE /{conv_id}
     scheme/
       tutor_chat.py              — TutorChatRequestPayload, TutorChatResponse, NewWord
@@ -122,6 +124,27 @@ Blur блюрит ТОЛЬКО новые сообщения при включё
 - ENV-переменные с префиксом `BACKEND_` для Docker, без префикса для локального `.env`
 
 
+## Аутентификация и изоляция данных
+
+Открытый self-signup по email/паролю (bcrypt). Сессия — HttpOnly-cookie `session_id` + серверная таблица `sessions` (хранится хеш токена, TTL 30 дней). Пароли хешируются `bcrypt`, токены — `secrets.token_urlsafe(32)`, в БД только SHA-256.
+
+**Эндпоинты** (`api/v1/routes/auth.py`):
+- `POST /api/v1/auth/register` — регистрация, ставит cookie, 409 при занятом email
+- `POST /api/v1/auth/login` — вход, 401 при неверных данных
+- `POST /api/v1/auth/logout` — удаляет сессию и cookie
+- `GET /api/v1/auth/me` — текущий пользователь (401 без валидной сессии)
+
+**Изоляция.** `user_id` хранится на `conversations` и `decks`. Карточки изолируются транзитивно через `deck.user_id`, истории — через `story.user_id`. Все хендлеры (кроме `/auth/*` и `/`) получают `current_user` через зависимость `get_current_user` (`core/dependecies/auth.py`) — паттерн **B** (явный параметр `current_user`), а не middleware. Репозитории и сервисы принимают `user_id` первым аргументом; чужие или несуществующие объекты возвращают `None` → `404`.
+
+**Первый регистрант** забирает legacy-данные: при создании первого пользователя (`user_id IS NULL`) строки `conversations`/`decks` привязываются к нему, осиротевшие карточки (`deck_id IS NULL`) — к его дефолтной деке. Создание пользователя защищено advisory-lock'ом в Postgres (`pg_advisory_xact_lock`); в SQLite-тестах блокировка пропускается по диалекту.
+
+**Фронтенд** (`templates/index.html`): оверлей логина/регистрации (`#auth-overlay`), кнопка выхода (`#logout-btn`). `window.fetch` пропатчен — при `401` на `/api/v1/` (кроме `/api/v1/auth/`) сбрасывается состояние клиента и показывается оверлей. Инициализация приложения начинается с `checkAuth()`.
+
+**ENV**: `CORS_ORIGINS` (comma-separated), `SESSION_COOKIE_NAME` (`session_id`), `SESSION_TTL_DAYS` (30), `COOKIE_SECURE` (bool; локально HTTP → `False`).
+
+**Модели/сервисы**: `domain/models/{user,session}.py`; `domain/repositories/{user_repository,session_repository}.py`; `ai_language_tutor/services/auth/service.py` (`AuthService`).
+
+
 ## Деки и карточки (flashcards)
 
 Система деков для изучения слов и фраз с интервальным повторением.
@@ -134,7 +157,7 @@ app/api/v1/
   scheme/decks.py              — DeckRequest, ApkgImportResponse
   ai_language_tutor/services/decks/
     service.py                 — DeckService: создание, переименование, удаление, импорт
-    models.py                  — ORM: Deck, Card (связь с User через deck.owner_id)
+    models.py                  — ORM: Deck, Card (владелец — `Deck.user_id`; карточки изолируются через деку)
     repository.py              — DeckRepository, CardRepository
     utils/apkg_parser.py       — APKGParser: парсинг Anki файлов → список карточек
   ai_language_tutor/services/cards/

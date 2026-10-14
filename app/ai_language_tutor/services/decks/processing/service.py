@@ -41,15 +41,16 @@ class DeckProcessingService:
     def process_deck(
         self,
         deck_id: int,
+        user_id: str,
         operations: list[str],
         overwrite_all: bool = False,
         limit: int | None = None,
     ) -> dict[str, Any]:
-        if self._deck_repository.get_by_id(deck_id) is None:
+        if self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
 
         selected = [op for op in VALID_OPERATIONS if op in operations]
-        all_cards = self._card_repository.fetch_all(deck_id)
+        all_cards = self._card_repository.fetch_all(deck_id, user_id)
 
         score_cards = (
             self._select(all_cards, lambda card: card.difficulty is None, overwrite_all, limit)

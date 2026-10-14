@@ -806,6 +806,116 @@
             color: var(--text-primary);
         }
 
+        .auth-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 16px;
+        }
+
+        .auth-overlay.open {
+            display: flex;
+        }
+
+        .auth-card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 360px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .auth-card h2 {
+            margin: 0 0 4px;
+            font-size: 20px;
+            color: var(--text-primary);
+        }
+
+        .auth-subtitle {
+            margin: 0 0 18px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .auth-field {
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        .auth-field span {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .auth-field input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--assistant-border);
+            background: var(--bg);
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .auth-error {
+            color: #d9534f;
+            font-size: 13px;
+            min-height: 18px;
+            margin: 4px 0 8px;
+        }
+
+        .auth-submit {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .auth-submit:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+
+        .auth-switch {
+            margin-top: 14px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .auth-switch a {
+            color: var(--primary);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .logout-btn {
+            border: none;
+            background: var(--bg);
+            color: var(--text-muted);
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            color: var(--text-primary);
+        }
+
         .conv-profile {
             display: block;
             font-size: 11px;
@@ -2210,6 +2320,28 @@
     </style>
 </head>
 <body>
+    <div class="auth-overlay" id="auth-overlay">
+        <div class="auth-card">
+            <h2>Language Tutor</h2>
+            <p class="auth-subtitle" id="auth-subtitle">Sign in to continue</p>
+            <form id="auth-form">
+                <label class="auth-field">
+                    <span>Email</span>
+                    <input type="email" id="auth-email" autocomplete="email" required>
+                </label>
+                <label class="auth-field">
+                    <span>Password</span>
+                    <input type="password" id="auth-password" autocomplete="current-password" required>
+                </label>
+                <div class="auth-error" id="auth-error"></div>
+                <button type="submit" class="auth-submit" id="auth-submit">Sign in</button>
+            </form>
+            <div class="auth-switch">
+                <span id="auth-switch-text">No account?</span>
+                <a id="auth-switch-link">Create one</a>
+            </div>
+        </div>
+    </div>
     <div class="app-layout">
         <div class="sidebar-overlay" id="sidebar-overlay"></div>
         <aside class="sidebar" id="sidebar">
@@ -2230,6 +2362,7 @@
                         <span>AI-powered English teacher</span>
                     </div>
                 </div>
+                <button class="logout-btn" id="logout-btn" title="Sign out">Sign out</button>
             </header>
 
             <nav class="tabs">
@@ -2536,6 +2669,20 @@
         const sidebarOverlay = document.getElementById('sidebar-overlay');
         const sidebarClose = document.getElementById('sidebar-close');
 
+        const authOverlay = document.getElementById('auth-overlay');
+        const authForm = document.getElementById('auth-form');
+        const authEmail = document.getElementById('auth-email');
+        const authPassword = document.getElementById('auth-password');
+        const authError = document.getElementById('auth-error');
+        const authSubmit = document.getElementById('auth-submit');
+        const authSubtitle = document.getElementById('auth-subtitle');
+        const authSwitchText = document.getElementById('auth-switch-text');
+        const authSwitchLink = document.getElementById('auth-switch-link');
+        const logoutBtn = document.getElementById('logout-btn');
+
+        var authMode = 'login';
+        var currentUser = null;
+
         var autoSpeakEnabled = localStorage.getItem('autoSpeak') === 'true';
         if (autoSpeakEnabled) autoSpeakToggle.classList.add('on');
 
@@ -2545,6 +2692,154 @@
         var currentConversationId = null;
         var allConversations = [];
         var profiles = [];
+
+        var nativeFetch = window.fetch.bind(window);
+        window.fetch = function(input, init) {
+            var url = typeof input === 'string' ? input : (input && input.url) || '';
+            return nativeFetch(input, init).then(function(response) {
+                if (response.status === 401 && url.indexOf('/api/v1/auth/') === -1) {
+                    handleUnauthorized();
+                }
+                return response;
+            });
+        };
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            authError.textContent = '';
+            if (mode === 'login') {
+                authSubtitle.textContent = 'Sign in to continue';
+                authSubmit.textContent = 'Sign in';
+                authPassword.setAttribute('autocomplete', 'current-password');
+                authSwitchText.textContent = 'No account?';
+                authSwitchLink.textContent = 'Create one';
+            } else {
+                authSubtitle.textContent = 'Create your account';
+                authSubmit.textContent = 'Sign up';
+                authPassword.setAttribute('autocomplete', 'new-password');
+                authSwitchText.textContent = 'Already have an account?';
+                authSwitchLink.textContent = 'Sign in';
+            }
+        }
+
+        function showAuthOverlay(mode) {
+            setAuthMode(mode || 'login');
+            authOverlay.classList.add('open');
+            authEmail.focus();
+        }
+
+        function hideAuthOverlay() {
+            authOverlay.classList.remove('open');
+            authPassword.value = '';
+            authError.textContent = '';
+        }
+
+        function handleUnauthorized() {
+            if (authOverlay.classList.contains('open')) return;
+            currentUser = null;
+            resetClientState();
+            showAuthOverlay('login');
+        }
+
+        function submitAuth() {
+            authError.textContent = '';
+            authSubmit.disabled = true;
+            var endpoint = authMode === 'login' ? '/api/v1/auth/login' : '/api/v1/auth/register';
+            nativeFetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: authEmail.value, password: authPassword.value })
+            }).then(function(response) {
+                if (response.ok) {
+                    return response.json().then(function(user) {
+                        currentUser = user;
+                        hideAuthOverlay();
+                        resetClientState();
+                        initData();
+                    });
+                }
+                return response.json().then(function(data) {
+                    var detail = data && data.detail;
+                    if (response.status === 409) {
+                        authError.textContent = 'This email is already registered.';
+                    } else if (response.status === 422) {
+                        authError.textContent = 'Enter a valid email and a password of at least 8 characters.';
+                    } else if (response.status === 401) {
+                        authError.textContent = 'Invalid email or password.';
+                    } else {
+                        authError.textContent = (typeof detail === 'string' && detail) || 'Something went wrong. Try again.';
+                    }
+                });
+            }).catch(function(err) {
+                console.error('Auth request failed:', err);
+                authError.textContent = 'Network error. Try again.';
+            }).finally(function() {
+                authSubmit.disabled = false;
+            });
+        }
+
+        authForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            submitAuth();
+        });
+
+        authSwitchLink.addEventListener('click', function() {
+            setAuthMode(authMode === 'login' ? 'register' : 'login');
+        });
+
+        logoutBtn.addEventListener('click', function() {
+            nativeFetch('/api/v1/auth/logout', { method: 'POST' })
+                .catch(function(err) { console.error('Logout failed:', err); })
+                .finally(function() {
+                    currentUser = null;
+                    resetClientState();
+                    showAuthOverlay('login');
+                });
+        });
+
+        function initData() {
+            loadProfiles();
+            loadConversations();
+            userInput.focus();
+        }
+
+        function checkAuth() {
+            nativeFetch('/api/v1/auth/me').then(function(response) {
+                if (response.ok) {
+                    return response.json().then(function(user) {
+                        currentUser = user;
+                        hideAuthOverlay();
+                        initData();
+                    });
+                }
+                showAuthOverlay('login');
+            }).catch(function(err) {
+                console.error('Auth check failed:', err);
+                showAuthOverlay('login');
+            });
+        }
+
+        function resetClientState() {
+            currentConversationId = null;
+            allConversations = [];
+            profiles = [];
+            decks = [];
+            currentDeckId = null;
+            currentCards = [];
+            currentStory = null;
+            storyDeckId = null;
+            storySelectionText = '';
+            storySelectionSentence = '';
+            conversationList.innerHTML = '';
+            chatMessages.innerHTML = '';
+            if (deckChips) deckChips.innerHTML = '';
+            if (cardsList) cardsList.innerHTML = '';
+            if (deckDetail) deckDetail.hidden = true;
+            if (decksEmpty) decksEmpty.hidden = true;
+            if (storyListEl) storyListEl.innerHTML = '';
+            if (storyReader) storyReader.hidden = true;
+            if (storyFragPanel) storyFragPanel.hidden = true;
+        }
 
         function updateConversationSettings() {
             if (!currentConversationId) return;
@@ -3250,6 +3545,7 @@
         var deckDetail = document.getElementById('deck-detail');
         var deckTitle = document.getElementById('deck-title');
         var deckChips = document.getElementById('deck-chips');
+        var cardsList = document.getElementById('cards-list');
         var newDeckBtn = document.getElementById('new-deck-btn');
         var deckRenameBtn = document.getElementById('deck-rename-btn');
         var deckDeleteBtn = document.getElementById('deck-delete-btn');
@@ -5420,10 +5716,8 @@
 
         bindCompositionSlider();
         bindDifficultyFocus();
-        userInput.focus();
 
-        loadProfiles();
-        loadConversations();
+        checkAuth();
     </script>
 </body>
 </html>

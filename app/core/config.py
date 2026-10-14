@@ -52,7 +52,23 @@ class Settings(BaseSettings):
     OPENROUTER: OpenRouterSettings = Field(default_factory=OpenRouterSettings)
     GROQ: GroqSettings = Field(default_factory=GroqSettings)
 
+    CORS_ORIGINS: str = Field("", env="CORS_ORIGINS")
+    SESSION_COOKIE_NAME: str = Field("session_id", env="SESSION_COOKIE_NAME")
+    SESSION_TTL_DAYS: int = Field(30, env="SESSION_TTL_DAYS")
+    COOKIE_SECURE: str = Field("", env="COOKIE_SECURE")
+
     ROOT_DIR: Path = Path(__file__).parent.parent
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def cookie_secure(self) -> bool:
+        value = self.COOKIE_SECURE.strip().lower()
+        if value:
+            return value in {"1", "true", "yes", "on"}
+        return not self.DEBUG
 
     class Config:
         env_file = ".env"

@@ -41,13 +41,13 @@ class CardService:
         self._deck_repository = deck_repository or DeckRepository()
         self._translator = translator or OpenRouterWordTranslator()
 
-    def collect_from_exchange(self, assistant_raw_text: str) -> int:
+    def collect_from_exchange(self, assistant_raw_text: str, user_id: str) -> int:
         new_words = extract_new_word_items(assistant_raw_text, self._parser)
-        default_deck = self._deck_repository.get_or_create_default()
+        default_deck = self._deck_repository.get_or_create_default(user_id)
         added = 0
         for item in new_words:
             front = item["word"].strip()
-            if not front or self._repository.get_by_front(front, default_deck.id) is not None:
+            if not front or self._repository.get_by_front(front, default_deck.id, user_id) is not None:
                 continue
             self._repository.create(
                 front=front,
@@ -57,21 +57,28 @@ class CardService:
             added += 1
         return added
 
-    def list_cards(self, deck_id: int | None = None) -> list[dict[str, Any]]:
-        return [card_to_dict(card) for card in self._repository.fetch_all(deck_id)]
+    def list_cards(self, user_id: str, deck_id: int | None = None) -> list[dict[str, Any]]:
+        if deck_id is not None and self._deck_repository.get_by_id(deck_id, user_id) is None:
+            raise DeckNotFoundError(deck_id)
+        return [card_to_dict(card) for card in self._repository.fetch_all(deck_id, user_id)]
 
-    def get_due(self, deck_id: int, limit: int = 20) -> list[dict[str, Any]]:
+    def get_due(self, deck_id: int, user_id: str, limit: int = 20) -> list[dict[str, Any]]:
+        if self._deck_repository.get_by_id(deck_id, user_id) is None:
+            raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
         return [card_to_dict(card) for card in self._repository.get_due(deck_id, limit, now)]
 
     def build_session(
         self,
         deck_id: int,
+        user_id: str,
         limit: int,
         new_pct: int,
         learning_pct: int,
         difficulty_focus: str = FOCUS_ANY,
     ) -> list[dict[str, Any]]:
+        if self._deck_repository.get_by_id(deck_id, user_id) is None:
+            raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
         new_count = limit * new_pct // 100
         learning_count = limit * learning_pct // 100
@@ -112,9 +119,11 @@ class CardService:
         ordered = order_session(cards, difficulty_focus)
         return [card_to_dict(card) for card in ordered]
 
-    def stats(self, deck_id: int | None = None) -> dict[str, int]:
+    def stats(self, user_id: str, deck_id: int | None = None) -> dict[str, int]:
+        if deck_id is not None and self._deck_repository.get_by_id(deck_id, user_id) is None:
+            raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
-        return self._repository.count_stats(deck_id, now)  # type: ignore[no-any-return]
+        return self._repository.count_stats(deck_id, now, user_id)  # type: ignore[no-any-return]
 
     def create_card(
         self,
@@ -126,10 +135,11 @@ class CardService:
         difficulty: int | None = None,
         part_of_speech: str | None = None,
         translation: str | None = None,
+        user_id: str | None = None,
     ) -> dict[str, Any]:
-        if self._deck_repository.get_by_id(deck_id) is None:
+        if self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
-        if self._repository.get_by_front(front, deck_id) is not None:
+        if self._repository.get_by_front(front, deck_id, user_id) is not None:
             raise CardAlreadyExistsError(front)
         card = self._repository.create(
             front=front,
@@ -148,17 +158,18 @@ class CardService:
         card_id: int,
         front: str,
         back: str,
+        user_id: str,
         example: str | None = None,
         transcription: str | None = None,
         difficulty: int | None = None,
         part_of_speech: str | None = None,
         translation: str | None = None,
     ) -> dict[str, Any] | None:
-        card = self._repository.get_by_id(card_id)
+        card = self._repository.get_by_id_for_user(card_id, user_id)
         if card is None:
             return None
 
-        existing = self._repository.get_by_front(front, card.deck_id or 0)
+        existing = self._repository.get_by_front(front, card.deck_id or 0, user_id)
         if existing is not None and existing.id != card_id:
             raise CardAlreadyExistsError(front)
 
@@ -172,8 +183,8 @@ class CardService:
         self._repository.save(card)
         return card_to_dict(card)
 
-    def translate_card(self, card_id: int) -> dict[str, Any] | None:
-        card = self._repository.get_by_id(card_id)
+    def translate_card(self, card_id: int, user_id: str) -> dict[str, Any] | None:
+        card = self._repository.get_by_id_for_user(card_id, user_id)
         if card is None:
             return None
         if card.translation:
@@ -187,8 +198,8 @@ class CardService:
         self._repository.save(card)
         return card_to_dict(card)
 
-    def review_card(self, card_id: int, grade: Grade) -> dict[str, Any] | None:
-        card = self._repository.get_by_id(card_id)
+    def review_card(self, card_id: int, user_id: str, grade: Grade) -> dict[str, Any] | None:
+        card = self._repository.get_by_id_for_user(card_id, user_id)
         if card is None:
             return None
 
@@ -214,5 +225,8 @@ class CardService:
             "due_at": outcome.due_at.isoformat(),
         }
 
-    def delete_card(self, card_id: int) -> bool:
+    def delete_card(self, card_id: int, user_id: str) -> bool:
+        card = self._repository.get_by_id_for_user(card_id, user_id)
+        if card is None:
+            return False
         return self._repository.delete(card_id)  # type: ignore[no-any-return]

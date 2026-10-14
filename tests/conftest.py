@@ -1,15 +1,59 @@
-"""Pytest configuration and fixtures for APKG import tests"""
+"""Pytest configuration and fixtures for API, service and APKG import tests"""
 
 import os
+from types import SimpleNamespace
 import sqlite3
 import zipfile
 import tempfile
 from unittest.mock import Mock
+from collections.abc import Callable
 
 import pytest
+from fastapi import FastAPI
+from sqlalchemy import create_engine
+from core.database import Base
+from sqlalchemy.pool import StaticPool
+from sqlalchemy.engine import Engine
+from core.dependecies.auth import get_current_user
+import ai_language_tutor.domain.models  # noqa: F401  (register ORM models on Base.metadata)
+from ai_language_tutor.services.cards.service import CardService
+from ai_language_tutor.services.decks.service import DeckService
 
-from app.ai_language_tutor.services.cards.service import CardService
-from app.ai_language_tutor.services.decks.service import DeckService
+
+@pytest.fixture
+def db_engine() -> Engine:
+    """In-memory SQLite engine with the full ORM schema created.
+
+    Uses a single shared connection so the schema survives across the worker
+    thread used by ``TestClient``.
+    """
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    yield engine
+    Base.metadata.drop_all(engine)
+    engine.dispose()
+
+
+@pytest.fixture
+def fake_user() -> SimpleNamespace:
+    """Lightweight stand-in for an authenticated user."""
+    return SimpleNamespace(id="user-1", email="user@example.com")
+
+
+@pytest.fixture
+def auth_client_factory(fake_user: SimpleNamespace) -> Callable[[FastAPI], object]:
+    """Return a factory that builds a TestClient with auth dependency overridden."""
+    from fastapi.testclient import TestClient
+
+    def build(app: FastAPI) -> TestClient:
+        app.dependency_overrides[get_current_user] = lambda: fake_user
+        return TestClient(app)
+
+    return build
 
 
 @pytest.fixture

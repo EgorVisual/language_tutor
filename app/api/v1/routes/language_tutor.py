@@ -7,10 +7,12 @@ from collections.abc import Generator
 from fastapi import Depends, APIRouter
 from ai_language_tutor import AILanguageTutor
 from fastapi.responses import StreamingResponse
+from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from core.dependecies.conversations import get_conversation_service
 from ai_language_tutor.response_parser import TutorResponseParser
 from core.dependecies.ai_language_tutor import get_ai_language_tutor
+from ai_language_tutor.domain.models.user import User
 from ai_language_tutor.chat_generator.schemes import ChatPayload
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.conversations.service import ConversationService
@@ -25,6 +27,7 @@ router = APIRouter(prefix="/language_tutor")
 def stream_chat(
     chat_completion: Any,
     conv_id: str,
+    user_id: str,
     user_content: str,
     conv_service: ConversationService,
     card_service: CardService,
@@ -36,8 +39,8 @@ def stream_chat(
             raw_parts.append(delta_content)
             yield f"data: {json.dumps({'content': delta_content}, ensure_ascii=False)}\n\n"
     raw_text = "".join(raw_parts)
-    conv_service.save_exchange(conv_id, user_content, raw_text)
-    card_service.collect_from_exchange(raw_text)
+    conv_service.save_exchange(conv_id, user_id, user_content, raw_text)
+    card_service.collect_from_exchange(raw_text, user_id)
     yield "data: [DONE]\n\n"
 
 
@@ -50,13 +53,14 @@ def stream_chat(
 )
 async def get_tutor_chat_by_text(
     request: TutorChatRequestPayload,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     language_tutor: AILanguageTutor = Depends(get_ai_language_tutor),  # noqa: B008
     conv_service: ConversationService = Depends(get_conversation_service),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> TutorChatResponse | StreamingResponse:
-    conv_id = conv_service.ensure_conversation(request.conversation_id)
+    conv_id = conv_service.ensure_conversation(request.conversation_id, current_user.id)
 
-    conv = conv_service.get_conversation(conv_id) or {}
+    conv = conv_service.get_conversation(conv_id, current_user.id) or {}
     profile_key = conv.get("profile") or DEFAULT_PROFILE
     prompt_text = PROFILES[profile_key]["prompt"]
 
@@ -70,7 +74,7 @@ async def get_tutor_chat_by_text(
         user_messages = [m for m in request.messages if m.role == "user"]
         user_content = user_messages[-1].content if user_messages else ""
         return StreamingResponse(
-            stream_chat(answer, conv_id, user_content, conv_service, card_service),
+            stream_chat(answer, conv_id, current_user.id, user_content, conv_service, card_service),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
@@ -80,7 +84,7 @@ async def get_tutor_chat_by_text(
 
     user_messages = [m for m in request.messages if m.role == "user"]
     if user_messages:
-        conv_service.save_exchange(conv_id, user_messages[-1].content, raw_text)
-    card_service.collect_from_exchange(raw_text)
+        conv_service.save_exchange(conv_id, current_user.id, user_messages[-1].content, raw_text)
+    card_service.collect_from_exchange(raw_text, current_user.id)
 
     return TutorChatResponse(**parsed)

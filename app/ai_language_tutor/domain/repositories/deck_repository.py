@@ -6,46 +6,54 @@ from core.database import engine
 from sqlalchemy.orm import Session
 
 from ..models.card import Card
-from ..models.deck import Deck
-
-
-DEFAULT_DECK_NAME = "General"
+from ..models.deck import (
+    DEFAULT_DECK_NAME as DEFAULT_DECK_NAME,
+    Deck,
+)
 
 
 class DeckRepository:
-    def _get_or_create(self, session: Session, name: str) -> Deck:
-        deck = session.query(Deck).filter(Deck.name == name).first()
+    def _get_or_create(self, session: Session, user_id: str, name: str) -> Deck:
+        deck = (
+            session.query(Deck)
+            .filter(Deck.user_id == user_id, Deck.name == name)
+            .first()
+        )
         if deck is None:
-            deck = Deck(name=name)
+            deck = Deck(user_id=user_id, name=name)
             session.add(deck)
             session.commit()
+            session.refresh(deck)
         return deck
 
-    def get_or_create_default(self) -> Deck:
+    def get_or_create_default(self, user_id: str) -> Deck:
         with Session(engine) as session:
-            return self._get_or_create(session, DEFAULT_DECK_NAME)
+            return self._get_or_create(session, user_id, DEFAULT_DECK_NAME)
 
-    def create(self, name: str) -> Deck:
+    def create(self, user_id: str, name: str) -> Deck:
         with Session(engine) as session:
-            deck = Deck(name=name)
+            deck = Deck(user_id=user_id, name=name)
             session.add(deck)
             session.commit()
             session.refresh(deck)
             return deck
 
-    def get_by_id(self, deck_id: int) -> Deck | None:
+    def get_by_id(self, deck_id: int, user_id: str | None = None) -> Deck | None:
         with Session(engine) as session:
-            return session.query(Deck).filter(Deck.id == deck_id).first()
+            query = session.query(Deck).filter(Deck.id == deck_id)
+            if user_id is not None:
+                query = query.filter(Deck.user_id == user_id)
+            return query.first()
 
-    def fetch_all(self) -> list[Deck]:
+    def fetch_all(self, user_id: str) -> list[Deck]:
         with Session(engine) as session:
-            decks = session.query(Deck).order_by(Deck.created_at).all()
-            return decks  # type: ignore[no-any-return]
+            decks = session.query(Deck).filter(Deck.user_id == user_id).order_by(Deck.created_at).all()
+            return decks
 
-    def fetch_with_stats(self, now: datetime) -> list[tuple[Deck, int, int, Any, int, int]]:
+    def fetch_with_stats(self, user_id: str, now: datetime) -> list[tuple[Deck, int, int, Any, int, int]]:
         with Session(engine) as session:
             result: list[tuple[Deck, int, int, Any, int, int]] = []
-            for deck in session.query(Deck).order_by(Deck.created_at).all():
+            for deck in session.query(Deck).filter(Deck.user_id == user_id).order_by(Deck.created_at).all():
                 total = session.query(Card).filter(Card.deck_id == deck.id).count()
                 due = (
                     session.query(Card)
@@ -66,18 +74,18 @@ class DeckRepository:
                 result.append((deck, total, due, avg_difficulty, scored, unscored))
             return result
 
-    def rename(self, deck_id: int, name: str) -> bool:
+    def rename(self, deck_id: int, user_id: str, name: str) -> bool:
         with Session(engine) as session:
-            deck = session.query(Deck).filter(Deck.id == deck_id).first()
+            deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
             if deck is None:
                 return False
             deck.name = name
             session.commit()
             return True
 
-    def delete(self, deck_id: int) -> bool:
+    def delete(self, deck_id: int, user_id: str) -> bool:
         with Session(engine) as session:
-            deck = session.query(Deck).filter(Deck.id == deck_id).first()
+            deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
             if deck is None:
                 return False
             session.delete(deck)

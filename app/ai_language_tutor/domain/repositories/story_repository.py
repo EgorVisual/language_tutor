@@ -3,6 +3,7 @@ from core.database import engine
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
 
+from ..models.deck import Deck
 from ..models.story import Story
 
 
@@ -36,6 +37,15 @@ class StoryRepository:
     def get_by_id(self, story_id: str) -> Story | None:
         with Session(self._engine) as session:
             return session.query(Story).filter(Story.id == story_id).first()
+
+    def get_by_id_for_user(self, story_id: str, user_id: str) -> Story | None:
+        with Session(self._engine) as session:
+            return (
+                session.query(Story)
+                .join(Deck, Story.deck_id == Deck.id)
+                .filter(Story.id == story_id, Deck.user_id == user_id)
+                .first()
+            )
 
     def fetch_by_deck(self, deck_id: int) -> list[Story]:
         with Session(self._engine) as session:

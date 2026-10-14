@@ -1,4 +1,5 @@
 from datetime import datetime, timezone, timedelta
+from unittest.mock import Mock
 
 from sqlalchemy import create_engine
 from core.database import Base
@@ -16,7 +17,9 @@ def build() -> tuple[object, CardRepository, CardService, int]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     repo = CardRepository(db_engine=engine)
-    service = CardService(repository=repo)
+    deck_repo = Mock()
+    deck_repo.get_by_id.return_value = Mock(id=1)
+    service = CardService(repository=repo, deck_repository=deck_repo)
     with engine.connect() as conn:
         deck_id = conn.execute(Deck.__table__.insert().values(name="D")).inserted_primary_key[0]
     return engine, repo, service, deck_id
@@ -69,7 +72,7 @@ def test_build_session_does_not_include_not_due_cards() -> None:
     add_card(engine, deck_id, "future2", now + timedelta(days=3))
     add_card(engine, deck_id, "future3", now + timedelta(days=5))
 
-    result = service.build_session(deck_id=deck_id, limit=20, new_pct=10, learning_pct=30)
+    result = service.build_session(deck_id=deck_id, user_id="u1", limit=20, new_pct=10, learning_pct=30)
 
     assert [c["front"] for c in result] == ["due_old"]
 
@@ -142,7 +145,7 @@ def test_build_session_difficulty_focus_reorders_and_keeps_unscored_last() -> No
     add_card(engine, deck_id, "unscored", now - timedelta(days=1), repetitions=2)
 
     result = service.build_session(
-        deck_id=deck_id, limit=3, new_pct=0, learning_pct=0, difficulty_focus="hard"
+        deck_id=deck_id, user_id="u1", limit=3, new_pct=0, learning_pct=0, difficulty_focus="hard"
     )
 
     assert [c["front"] for c in result] == ["hard", "easy", "unscored"]
@@ -162,7 +165,7 @@ def test_build_session_all_difficulty_focuses_smoke() -> None:
 
     def session(focus: str) -> list[str]:
         result = service.build_session(
-            deck_id=deck_id, limit=4, new_pct=0, learning_pct=0, difficulty_focus=focus
+            deck_id=deck_id, user_id="u1", limit=4, new_pct=0, learning_pct=0, difficulty_focus=focus
         )
         return [c["front"] for c in result]
 

@@ -2,8 +2,10 @@ from http import HTTPStatus
 from typing import Any
 
 from fastapi import Depends, APIRouter, HTTPException
+from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from ai_language_tutor.domain.difficulty import FOCUS_ANY, VALID_FOCUSES
+from ai_language_tutor.domain.models.user import User
 from ai_language_tutor.services.cards.service import (
     CardService,
     DeckNotFoundError,
@@ -21,10 +23,14 @@ router = APIRouter(prefix="/cards")
 async def get_due_cards(
     deck_id: int,
     limit: int = 20,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
     bounded_limit = min(max(limit, 1), 100)
-    return card_service.get_due(deck_id, bounded_limit)  # type: ignore[no-any-return]
+    try:
+        return card_service.get_due(deck_id, current_user.id, bounded_limit)  # type: ignore[no-any-return]
+    except DeckNotFoundError:
+        raise HTTPException(status_code=404, detail="Deck not found")
 
 
 @router.get("/session", status_code=HTTPStatus.OK)
@@ -34,6 +40,7 @@ async def get_session_cards(
     new_pct: int = 10,
     learning_pct: int = 30,
     difficulty_focus: str = FOCUS_ANY,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
     bounded_limit = min(max(limit, 1), 50)
@@ -48,30 +55,42 @@ async def get_session_cards(
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
             detail="difficulty_focus must be one of any|hard|medium|low",
         )
-    return card_service.build_session(  # type: ignore[no-any-return]
-        deck_id, bounded_limit, bounded_new, bounded_learning, difficulty_focus
-    )
+    try:
+        return card_service.build_session(  # type: ignore[no-any-return]
+            deck_id, current_user.id, bounded_limit, bounded_new, bounded_learning, difficulty_focus
+        )
+    except DeckNotFoundError:
+        raise HTTPException(status_code=404, detail="Deck not found")
 
 
 @router.get("/stats", status_code=HTTPStatus.OK)
 async def get_card_stats(
     deck_id: int | None = None,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, int]:
-    return card_service.stats(deck_id)  # type: ignore[no-any-return]
+    try:
+        return card_service.stats(current_user.id, deck_id)  # type: ignore[no-any-return]
+    except DeckNotFoundError:
+        raise HTTPException(status_code=404, detail="Deck not found")
 
 
 @router.get("/", status_code=HTTPStatus.OK)
 async def list_cards(
     deck_id: int | None = None,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
-    return card_service.list_cards(deck_id)  # type: ignore[no-any-return]
+    try:
+        return card_service.list_cards(current_user.id, deck_id)  # type: ignore[no-any-return]
+    except DeckNotFoundError:
+        raise HTTPException(status_code=404, detail="Deck not found")
 
 
 @router.post("/", status_code=HTTPStatus.CREATED)
 async def create_card(
     body: CreateCardRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, Any]:
     if body.deck_id is None:
@@ -86,6 +105,7 @@ async def create_card(
             difficulty=body.difficulty,
             part_of_speech=body.part_of_speech,
             translation=body.translation,
+            user_id=current_user.id,
         )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")
@@ -96,10 +116,11 @@ async def create_card(
 @router.post("/{card_id}/translate", status_code=HTTPStatus.OK)
 async def translate_card(
     card_id: int,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> TranslateCardResponse:
     try:
-        result = card_service.translate_card(card_id)
+        result = card_service.translate_card(card_id, current_user.id)
     except TranslationUnavailableError:
         raise HTTPException(status_code=502, detail="Translation failed")
     if result is None:
@@ -111,9 +132,10 @@ async def translate_card(
 async def review_card(
     card_id: int,
     body: ReviewCardRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, Any]:
-    result = card_service.review_card(card_id, body.grade)
+    result = card_service.review_card(card_id, current_user.id, body.grade)
     if result is None:
         raise HTTPException(status_code=404, detail="Card not found")
     return result  # type: ignore[no-any-return]
@@ -123,12 +145,20 @@ async def review_card(
 async def update_card(
     card_id: int,
     body: CreateCardRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, Any]:
     try:
         result = card_service.update_card(
-            card_id, body.front, body.back, body.example, body.transcription, body.difficulty,
-            body.part_of_speech, body.translation,
+            card_id,
+            body.front,
+            body.back,
+            current_user.id,
+            example=body.example,
+            transcription=body.transcription,
+            difficulty=body.difficulty,
+            part_of_speech=body.part_of_speech,
+            translation=body.translation,
         )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")
@@ -140,8 +170,9 @@ async def update_card(
 @router.delete("/{card_id}", status_code=HTTPStatus.OK)
 async def delete_card(
     card_id: int,
+    current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, bool]:
-    if not card_service.delete_card(card_id):
+    if not card_service.delete_card(card_id, current_user.id):
         raise HTTPException(status_code=404, detail="Card not found")
     return {"ok": True}

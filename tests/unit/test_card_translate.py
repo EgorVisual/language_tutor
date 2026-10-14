@@ -37,11 +37,11 @@ def make_card(translation: str | None) -> Mock:
 def test_translate_card_returns_cached_translation_without_llm() -> None:
     card = make_card("привет")
     repo = Mock()
-    repo.get_by_id.return_value = card
+    repo.get_by_id_for_user.return_value = card
     translator = Mock()
     service = build_service(repo, translator)
 
-    result = service.translate_card(1)
+    result = service.translate_card(1, "u1")
 
     assert result is not None
     assert result["translation"] == "привет"
@@ -52,12 +52,12 @@ def test_translate_card_returns_cached_translation_without_llm() -> None:
 def test_translate_card_fetches_and_saves() -> None:
     card = make_card(None)
     repo = Mock()
-    repo.get_by_id.return_value = card
+    repo.get_by_id_for_user.return_value = card
     translator = Mock()
     translator.translate_batch.return_value = [TranslatedWord(word="hello", translation="привет")]
     service = build_service(repo, translator)
 
-    result = service.translate_card(1)
+    result = service.translate_card(1, "u1")
 
     assert result is not None
     assert result["translation"] == "привет"
@@ -67,24 +67,24 @@ def test_translate_card_fetches_and_saves() -> None:
 
 def test_translate_card_missing_returns_none() -> None:
     repo = Mock()
-    repo.get_by_id.return_value = None
+    repo.get_by_id_for_user.return_value = None
     translator = Mock()
     service = build_service(repo, translator)
 
-    assert service.translate_card(999) is None
+    assert service.translate_card(999, "u1") is None
     translator.translate_batch.assert_not_called()
 
 
 def test_translate_card_llm_failure_raises_and_keeps_field() -> None:
     card = make_card(None)
     repo = Mock()
-    repo.get_by_id.return_value = card
+    repo.get_by_id_for_user.return_value = card
     translator = Mock()
     translator.translate_batch.return_value = []
     service = build_service(repo, translator)
 
     with pytest.raises(TranslationUnavailableError):
-        service.translate_card(1)
+        service.translate_card(1, "u1")
 
     assert card.translation is None
     repo.save.assert_not_called()

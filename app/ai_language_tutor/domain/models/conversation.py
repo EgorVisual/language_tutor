@@ -19,6 +19,7 @@ class Conversation(Base):
     __tablename__ = "conversations"
 
     id = Column(String, primary_key=True, default=_uuid)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     title = Column(String, nullable=False, default="")
     profile = Column(String, nullable=False, default=DEFAULT_PROFILE)
     blur_enabled = Column(Boolean, nullable=False, default=False)

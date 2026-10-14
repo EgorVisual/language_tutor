@@ -12,11 +12,11 @@ class DeckService:
     def __init__(self, repository: DeckRepository) -> None:
         self._repository = repository
 
-    def create_deck(self, name: str) -> dict[str, Any]:
-        deck = self._repository.create(name)
+    def create_deck(self, user_id: str, name: str) -> dict[str, Any]:
+        deck = self._repository.create(user_id, name)
         return deck_to_dict(deck)
 
-    def list_decks(self) -> list[dict[str, Any]]:
+    def list_decks(self, user_id: str) -> list[dict[str, Any]]:
         now = datetime.now(timezone.utc)
         return [
             deck_to_dict(
@@ -27,24 +27,25 @@ class DeckService:
                 scored_count=scored,
                 unscored_count=unscored,
             )
-            for deck, total, due, avg, scored, unscored in self._repository.fetch_with_stats(now)
+            for deck, total, due, avg, scored, unscored in self._repository.fetch_with_stats(user_id, now)
         ]
 
-    def get_deck(self, deck_id: int) -> dict[str, Any] | None:
-        deck = self._repository.get_by_id(deck_id)
+    def get_deck(self, deck_id: int, user_id: str) -> dict[str, Any] | None:
+        deck = self._repository.get_by_id(deck_id, user_id)
         if deck is None:
             return None
         return deck_to_dict(deck)
 
-    def rename_deck(self, deck_id: int, name: str) -> bool:
-        return self._repository.rename(deck_id, name)  # type: ignore[no-any-return]
+    def rename_deck(self, deck_id: int, user_id: str, name: str) -> bool:
+        return self._repository.rename(deck_id, user_id, name)  # type: ignore[no-any-return]
 
-    def delete_deck(self, deck_id: int) -> bool:
-        return self._repository.delete(deck_id)  # type: ignore[no-any-return]
+    def delete_deck(self, deck_id: int, user_id: str) -> bool:
+        return self._repository.delete(deck_id, user_id)  # type: ignore[no-any-return]
 
     def import_apkg(
         self,
         deck_id: int,
+        user_id: str,
         file_content: bytes,
         card_service: CardService,
         max_file_size_mb: int = 250
@@ -54,7 +55,7 @@ class DeckService:
         start_time = time.time()
         
         # Check if deck exists
-        deck = self._repository.get_by_id(deck_id)
+        deck = self._repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise ValueError(f"Deck with id {deck_id} does not exist")
 
@@ -88,7 +89,8 @@ class DeckService:
                     front=apkg_card.front,
                     back=apkg_card.back,
                     deck_id=deck_id,
-                    example=apkg_card.example
+                    example=apkg_card.example,
+                    user_id=user_id,
                 )
                 imported += 1
             except CardAlreadyExistsError:
@@ -123,6 +125,7 @@ class DeckService:
     def import_txt(
         self,
         deck_id: int,
+        user_id: str,
         file_content: bytes,
         card_service: CardService,
         max_file_size_mb: int = 50,
@@ -130,7 +133,7 @@ class DeckService:
         import time
         start_time = time.time()
 
-        deck = self._repository.get_by_id(deck_id)
+        deck = self._repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise ValueError(f"Deck with id {deck_id} does not exist")
 
@@ -159,6 +162,7 @@ class DeckService:
                     transcription=txt_card.transcription,
                     example=txt_card.example,
                     part_of_speech=txt_card.part_of_speech,
+                    user_id=user_id,
                 )
                 imported += 1
             except CardAlreadyExistsError:
