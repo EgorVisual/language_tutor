@@ -4473,8 +4473,8 @@
             cardExampleEl.hidden = true;
             if (card.translation) {
                 cardTranslationText.textContent = card.translation;
-                cardTranslationText.hidden = false;
-                cardTranslationBtn.hidden = true;
+                cardTranslationText.hidden = true;
+                cardTranslationBtn.hidden = false;
             } else {
                 cardTranslationText.textContent = '';
                 cardTranslationText.hidden = true;
@@ -4502,7 +4502,11 @@
             if (cardTranslationBusy) return;
             var card = dueQueue[0];
             if (!card) return;
-            if (card.translation) return;
+            if (card.translation) {
+                cardTranslationText.hidden = false;
+                cardTranslationBtn.hidden = true;
+                return;
+            }
             cardTranslationBusy = true;
             cardTranslationStatus.textContent = 'Перевод…';
             cardTranslationStatus.hidden = false;
