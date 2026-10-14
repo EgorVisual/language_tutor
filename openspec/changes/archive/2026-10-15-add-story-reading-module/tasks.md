@@ -16,10 +16,10 @@
 ## 3. Generator и промпты историй
 
 - [x] 3.1 Описать `StoryGenerator` (ABC) и DTO `GeneratedStory` (`title`, `sentences: list[(en, ru)]`) по образцу `DifficultyScorer`
-- [x] 3.2 Реализовать `OpenRouterStoryGenerator`: прямой вызов `openrouter_client.chat.completions.create`, `temperature≈0.9`, `max_tokens≈4000`, парсинг JSON-объекта
+- [x] 3.2 Реализовать `OpenRouterStoryGenerator`: прямой вызов `openrouter_client.chat.completions.create`, `temperature≈0.9`, без явного `max_tokens`, парсинг JSON-объекта
 - [x] 3.3 Добавить `parse_json_object` рядом с `parse_json_array` в `services/decks/utils/llm_json.py`
 - [x] 3.4 Написать промпт истории (`story_generation/prompt.py`): уровень (+таблица размеров), целевые слова дословно, требование завершённой сюжетной дуги, формат JSON, заголовок 2–6 слов
-- [x] 3.5 Добавить валидацию результата (непустые title и пары en/ru) и один повторный запрос при невалидном ответе
+- [x] 3.5 Добавить валидацию результата (непустые title и пары en/ru) и повторные запросы при невалидном ответе (до 3 попыток)
 - [x] 3.6 Реализовать пул `(жанр, место, тон)` и выбор случайной комбинации для разнообразия
 
 ## 4. StoryService, репозиторий, подбор слов
