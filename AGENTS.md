@@ -160,6 +160,7 @@ app/api/v1/
     models.py                  — ORM: Deck, Card (владелец — `Deck.user_id`; карточки изолируются через деку)
     repository.py              — DeckRepository, CardRepository
     utils/apkg_parser.py       — APKGParser: парсинг Anki файлов → список карточек
+    daily_goal/                — DailyGoalService: дневная цель дека по московской дате
   ai_language_tutor/services/cards/
     service.py                 — CardService: управление карточками, spaced repetition
 ```
@@ -205,6 +206,16 @@ POST /api/v1/decks/{deck_id}/import-apkg
 - Индикатор прогресса с этапами загрузки/импорта/завершения
 - Подробный отчёт после завершения
 - Обработка ошибок (сетевые, размер файла, формат)
+
+### Дневная цель деков
+
+Виджет в заголовке выбранного дека (`.deck-daily-goal`): отображает цель и прогресс `reviewed / daily_goal` за московский день. Счётчик увеличивается на 1 при первом успешном оценивании (`hard/good/easy`) той же карты в день; `again` не засчитывается. Цель задаётся/меняется в меню дека (`⋮ → 🎯 Daily goal`) и может быть снята (`null`). Прогресс хранится не на колоде, а вычисляется по наличию `cards.daily_goal_counted_on` = текущая московская дата (бесплатный сброс при смене дня).
+
+**API:**
+- `GET /api/v1/decks/{deck_id}/daily-goal` → `{deck_id, daily_goal, reviewed, reached, msk_date}`
+- `PUT /api/v1/decks/{deck_id}/daily-goal` → задаёт или снимает цель (`daily_goal: int | None`, 1..500). `POST /api/v1/cards/{card_id}/review` дополнительно возвращает `daily_goal` при наличии цели (или `null`-прогресс не возвращается).
+
+**Схема БД:** `decks.daily_goal` (int, nullable), `cards.daily_goal_counted_on` (date, nullable), индекс `(deck_id, daily_goal_counted_on)`. Сброс по московской дате (`Europe/Moscow`) вычисляется в `core/time_utils.py`.
 
 ### Spaced Repetition
 

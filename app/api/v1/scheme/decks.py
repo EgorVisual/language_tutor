@@ -1,10 +1,23 @@
 from typing import Literal
+from datetime import date
 
 from pydantic import Field, BaseModel
 
 
 class DeckRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
+
+
+class DailyGoalRequest(BaseModel):
+    daily_goal: int | None = Field(default=None, ge=1, le=500)
+
+
+class DailyGoalResponse(BaseModel):
+    deck_id: int
+    daily_goal: int | None
+    reviewed: int
+    reached: bool
+    msk_date: date
 
 
 class ApkgImportResponse(BaseModel):
