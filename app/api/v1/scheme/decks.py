@@ -51,6 +51,41 @@ class TxtImportResponse(BaseModel):
     error_count: int
 
 
+ExportField = Literal["front", "back", "example", "transcription", "part_of_speech", "translation", "difficulty"]
+
+DEFAULT_EXPORT_FIELDS: list[ExportField] = [
+    "front",
+    "back",
+    "example",
+    "transcription",
+    "part_of_speech",
+    "translation",
+]
+
+
+def _default_export_fields() -> list[ExportField]:
+    return list(DEFAULT_EXPORT_FIELDS)
+
+
+class DeckExportRequest(BaseModel):
+    fields: list[ExportField] = Field(default_factory=_default_export_fields)
+
+
+class DeckImportResponse(BaseModel):
+    deck_id: int
+    deck_name: str
+    imported: int
+    failed: int
+    duplicate_skipped: int
+    total_attempted: int
+    success_rate: float
+    processing_time_seconds: float
+    cards_per_second: float
+    errors: list[str]
+    has_more_errors: bool
+    error_count: int
+
+
 class ProcessDeckRequest(BaseModel):
     operations: list[Literal["score", "translate"]] = Field(min_length=1)
     overwrite_all: bool = False

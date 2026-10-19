@@ -921,6 +921,39 @@
             text-align: center;
         }
 
+        .export-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .export-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: var(--text-primary);
+            cursor: pointer;
+            min-height: 32px;
+        }
+
+        .export-field input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent, #4f46e5);
+            cursor: pointer;
+        }
+
+        .export-field-locked {
+            color: var(--text-muted);
+            cursor: default;
+        }
+
+        .export-field-locked input[type="checkbox"] {
+            cursor: default;
+        }
+
         .import-report-list {
             display: flex;
             flex-direction: column;
@@ -2841,6 +2874,7 @@
                                 <button class="deck-menu-item" id="deck-rename-btn" role="menuitem"><span class="deck-menu-icon">✏</span> Rename deck</button>
                                 <button class="deck-menu-item" id="deck-daily-goal-btn" role="menuitem"><span class="deck-menu-icon">🎯</span> Daily goal</button>
                                 <button class="deck-menu-item" id="deck-import-btn" role="menuitem"><span class="deck-menu-icon">📥</span> Import</button>
+                                <button class="deck-menu-item" id="deck-export-btn" role="menuitem"><span class="deck-menu-icon">📤</span> Export</button>
                                 <button class="deck-menu-item" id="deck-delete-btn" role="menuitem"><span class="deck-menu-icon">🗑</span> Delete deck</button>
                                 <button class="deck-menu-cancel" id="deck-menu-cancel-btn">Cancel</button>
                             </div>
@@ -3157,6 +3191,45 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="export-deck-modal">
+        <div class="modal">
+            <h3>Export deck</h3>
+            <div class="modal-body">
+                <div class="modal-text">Choose the fields to include. Your review progress is never exported.</div>
+                <div class="export-fields">
+                    <label class="export-field export-field-locked">
+                        <input type="checkbox" checked disabled>
+                        <span>front, back</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-example" checked>
+                        <span>example</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-transcription" checked>
+                        <span>transcription</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-part-of-speech" checked>
+                        <span>part of speech</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-translation" checked>
+                        <span>translation</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-difficulty">
+                        <span>difficulty (AI score)</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-outline" id="export-deck-cancel-btn">Cancel</button>
+                <button class="reveal-btn" id="export-deck-save-btn">Download</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="import-format-modal">
         <div class="modal">
             <h3>Import to deck</h3>
@@ -3170,6 +3243,11 @@
                     <span class="import-format-icon">📄</span>
                     <span class="import-format-label">TXT</span>
                     <span class="import-format-desc">tab-separated</span>
+                </button>
+                <button class="import-format-option" id="import-format-deck-btn">
+                    <span class="import-format-icon">📦</span>
+                    <span class="import-format-label">Deck file</span>
+                    <span class="import-format-desc">.deck.json</span>
                 </button>
             </div>
             <button class="modal-cancel" id="import-format-cancel-btn">Cancel</button>
@@ -4127,7 +4205,17 @@
         var deleteDeckConfirmBtn = document.getElementById('delete-deck-confirm-btn');
         var deleteDeckCancelBtn = document.getElementById('delete-deck-cancel-btn');
         var importFormatApkgBtn = document.getElementById('import-format-apkg-btn');
+        var importFormatDeckBtn = document.getElementById('import-format-deck-btn');
         var importFormatCancelBtn = document.getElementById('import-format-cancel-btn');
+        var deckExportBtn = document.getElementById('deck-export-btn');
+        var exportDeckModal = document.getElementById('export-deck-modal');
+        var exportDeckSaveBtn = document.getElementById('export-deck-save-btn');
+        var exportDeckCancelBtn = document.getElementById('export-deck-cancel-btn');
+        var exportFieldExample = document.getElementById('export-field-example');
+        var exportFieldTranscription = document.getElementById('export-field-transcription');
+        var exportFieldPartOfSpeech = document.getElementById('export-field-part-of-speech');
+        var exportFieldTranslation = document.getElementById('export-field-translation');
+        var exportFieldDifficulty = document.getElementById('export-field-difficulty');
         var importReportTitle = document.getElementById('import-report-title');
         var importReportList = document.getElementById('import-report-list');
         var importReportErrors = document.getElementById('import-report-errors');
@@ -4404,6 +4492,24 @@
             importTxt(file);
             
             // Reset input to allow selecting same file again
+            this.value = '';
+        });
+
+        // Create hidden file input for native deck file import
+        var importDeckFileInput = document.createElement('input');
+        importDeckFileInput.type = 'file';
+        importDeckFileInput.accept = '.deck.json';
+        importDeckFileInput.style.display = 'none';
+        document.body.appendChild(importDeckFileInput);
+
+        importDeckFileInput.addEventListener('change', function() {
+            if (!this.files || this.files.length === 0) {
+                return;
+            }
+
+            var file = this.files[0];
+            importDeckFile(file);
+
             this.value = '';
         });
 
@@ -5041,6 +5147,135 @@
             }
         }
 
+        async function importDeckFile(file) {
+            if (!currentDeckId) {
+                return;
+            }
+
+            var progressEl = document.getElementById('import-progress');
+            var progressText = document.getElementById('import-progress-text');
+            var progressFill = document.getElementById('import-progress-fill');
+
+            progressEl.hidden = false;
+            progressText.textContent = 'Uploading deck file...';
+            progressFill.style.width = '30%';
+
+            var formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                progressText.textContent = 'Importing cards...';
+                progressFill.style.width = '60%';
+
+                var response = await fetch("/api/v1/decks/" + currentDeckId + "/import-deck", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    var errorText = await response.text();
+                    throw new Error('Import failed: ' + (response.statusText || errorText));
+                }
+
+                var result = await response.json();
+
+                progressText.textContent = 'Import complete!';
+                progressFill.style.width = '100%';
+
+                showImportReport(result, 'Deck file');
+
+                loadDeckCards();
+                loadDecks();
+
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                    progressFill.style.width = '0%';
+                }, 2000);
+
+            } catch (error) {
+                progressText.textContent = 'Import failed';
+                progressFill.style.width = '0%';
+
+                var errorMessage = 'Import failed';
+
+                if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                    errorMessage = 'Network error: Cannot connect to server. Please check your internet connection.';
+                } else if (error.message.includes('404')) {
+                    errorMessage = 'Deck not found. Please refresh the page and try again.';
+                } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
+                    errorMessage = 'File too large. Maximum file size is 50MB.';
+                } else if (error.message.includes('500')) {
+                    errorMessage = 'Server error. Please try again later.';
+                } else {
+                    errorMessage = error.message;
+                }
+
+                showImportReport({ imported: 0, failed: 0, duplicate_skipped: 0, success_rate: 0,
+                    processing_time_seconds: 0, cards_per_second: 0, total_attempted: 0,
+                    errors: [errorMessage] }, 'Deck file');
+                console.error('Deck file import error:', error);
+
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                }, 1500);
+            }
+        }
+
+        function exportDeckFilename(disposition) {
+            var utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+            if (utf8Match) {
+                try {
+                    return decodeURIComponent(utf8Match[1].trim());
+                } catch (e) {
+                    return utf8Match[1];
+                }
+            }
+            var plainMatch = disposition.match(/filename="?([^";]+)"?/i);
+            return plainMatch ? plainMatch[1] : 'deck.deck.json';
+        }
+
+        async function exportDeck() {
+            if (!currentDeckId) {
+                return;
+            }
+
+            var fields = ['front', 'back'];
+            if (exportFieldExample.checked) fields.push('example');
+            if (exportFieldTranscription.checked) fields.push('transcription');
+            if (exportFieldPartOfSpeech.checked) fields.push('part_of_speech');
+            if (exportFieldTranslation.checked) fields.push('translation');
+            if (exportFieldDifficulty.checked) fields.push('difficulty');
+
+            exportDeckSaveBtn.disabled = true;
+            try {
+                var response = await fetch("/api/v1/decks/" + currentDeckId + "/export", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ fields: fields })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Export failed: ' + response.status);
+                }
+
+                var blob = await response.blob();
+                var filename = exportDeckFilename(response.headers.get('Content-Disposition') || '');
+                var url = URL.createObjectURL(blob);
+                var link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+                closeModal(exportDeckModal);
+            } catch (error) {
+                console.error('Deck export error:', error);
+            } finally {
+                exportDeckSaveBtn.disabled = false;
+            }
+        }
+
         var DIFFICULTY_GRADES = [
             { max: 2, cls: 'd-easy' },
             { max: 4, cls: 'd-basic' },
@@ -5571,6 +5806,24 @@
             importFileInput.click();
         });
 
+        importFormatDeckBtn.addEventListener('click', function() {
+            closeModal(importFormatModal);
+            importDeckFileInput.click();
+        });
+
+        deckExportBtn.addEventListener('click', function() {
+            openModal(exportDeckModal);
+        });
+
+        exportDeckSaveBtn.addEventListener('click', exportDeck);
+        exportDeckCancelBtn.addEventListener('click', function() { closeModal(exportDeckModal); });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && exportDeckModal.classList.contains('open')) {
+                closeModal(exportDeckModal);
+            }
+        });
+
         newDeckNameInput.addEventListener('input', function() {
             newDeckCreateBtn.disabled = !this.value.trim();
         });
@@ -5615,7 +5868,7 @@
         importFormatCancelBtn.addEventListener('click', function() { closeModal(importFormatModal); });
         importReportOkBtn.addEventListener('click', function() { closeModal(importReportModal); });
 
-        [newDeckModal, renameDeckModal, deleteDeckModal, dailyGoalModal, importFormatModal, importReportModal].forEach(function(modal) {
+        [newDeckModal, renameDeckModal, deleteDeckModal, dailyGoalModal, importFormatModal, importReportModal, exportDeckModal].forEach(function(modal) {
             modal.addEventListener('click', function(e) {
                 if (e.target === modal) closeModal(modal);
             });
