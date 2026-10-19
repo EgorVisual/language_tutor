@@ -4578,13 +4578,14 @@
             return { key: 'waiting', label: formatTimeLeft(card.due_at), cls: 'normal' };
         }
 
-        var CARD_STATUS_RANK = { overdue: 0, due: 1, learning: 2, new: 3, waiting: 4 };
-
         var CARD_SORT_MODES = ['front', 'practice'];
 
         function cardSortValue(card, key) {
             if (key === 'front') return (card.front || '').toLowerCase();
-            if (key === 'practice') return CARD_STATUS_RANK[cardStatus(card).key];
+            if (key === 'practice') {
+                var st = cardStatus(card).key;
+                return st === 'new' ? 1 : 0;
+            }
             return null;
         }
 
