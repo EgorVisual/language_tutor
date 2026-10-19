@@ -1,22 +1,29 @@
 from http import HTTPStatus
+import json
 from typing import Any
+from urllib.parse import quote
 
-from fastapi import File, Depends, APIRouter, UploadFile, HTTPException
+from fastapi import File, Depends, Response, APIRouter, UploadFile, HTTPException
 from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
-from core.dependecies.decks import get_deck_service, get_deck_processing_service
+from core.dependecies.decks import get_deck_service, get_daily_goal_service, get_deck_processing_service
 from ai_language_tutor.domain.models.user import User
 from ai_language_tutor.services.cards.service import (
     CardService,
     DeckNotFoundError as CardDeckNotFoundError,
 )
 from ai_language_tutor.services.decks.service import DeckService
+from ai_language_tutor.services.decks.daily_goal.service import DailyGoalService
 from ai_language_tutor.services.decks.processing.service import DeckProcessingService
 
 from api.v1.scheme.decks import (
     DeckRequest,
+    DailyGoalRequest,
+    DailyGoalResponse,
+    DeckExportRequest,
     TxtImportResponse,
     ApkgImportResponse,
+    DeckImportResponse,
     ProcessDeckRequest,
     ProcessDeckResponse,
 )
@@ -63,6 +70,31 @@ async def delete_deck(
     if not deck_service.delete_deck(deck_id, current_user.id):
         raise HTTPException(status_code=404, detail="Deck not found")
     return {"ok": True}
+
+
+@router.get("/{deck_id}/daily-goal", status_code=HTTPStatus.OK, response_model=DailyGoalResponse)
+async def get_daily_goal(
+    deck_id: int,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    daily_goal_service: DailyGoalService = Depends(get_daily_goal_service),  # noqa: B008
+) -> DailyGoalResponse:
+    progress = daily_goal_service.get_progress(deck_id, current_user.id)
+    if progress is None:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    return DailyGoalResponse(**progress)
+
+
+@router.put("/{deck_id}/daily-goal", status_code=HTTPStatus.OK, response_model=DailyGoalResponse)
+async def set_daily_goal(
+    deck_id: int,
+    body: DailyGoalRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    daily_goal_service: DailyGoalService = Depends(get_daily_goal_service),  # noqa: B008
+) -> DailyGoalResponse:
+    progress = daily_goal_service.set_goal(deck_id, current_user.id, body.daily_goal)
+    if progress is None:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    return DailyGoalResponse(**progress)
 
 
 @router.post("/{deck_id}/process", status_code=HTTPStatus.OK, response_model=ProcessDeckResponse)
@@ -219,6 +251,92 @@ async def import_txt(
     except Exception as e:
         import traceback
         print(f"Unexpected error during TXT import: {e!s}")
+        print(traceback.format_exc())
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error during file import"
+        )
+
+
+@router.post("/{deck_id}/export", status_code=HTTPStatus.OK)
+async def export_deck(
+    deck_id: int,
+    body: DeckExportRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
+    card_service: CardService = Depends(get_card_service),  # noqa: B008
+) -> Response:
+    """Export a deck to a native .deck.json file."""
+    try:
+        filename, payload = deck_service.export_deck(
+            deck_id=deck_id,
+            user_id=current_user.id,
+            fields=list(body.fields),
+            card_service=card_service,
+        )
+    except ValueError as e:
+        if "Deck with id" in str(e):
+            raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=400, detail=f"Validation error: {e!s}")
+
+    content = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    ascii_filename = filename.encode("ascii", "ignore").decode("ascii") or "deck.deck.json"
+    disposition = (
+        f'attachment; filename="{ascii_filename}"; '
+        f"filename*=UTF-8''{quote(filename)}"
+    )
+    return Response(
+        content=content,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": disposition},
+    )
+
+
+@router.post("/{deck_id}/import-deck", status_code=HTTPStatus.OK, response_model=DeckImportResponse)
+async def import_deck(
+    deck_id: int,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
+    card_service: CardService = Depends(get_card_service),  # noqa: B008
+) -> DeckImportResponse:
+    """Import cards from a native .deck.json file into specified deck."""
+    if not file.filename or not file.filename.lower().endswith(".deck.json"):
+        raise HTTPException(
+            status_code=400,
+            detail="File must be a deck file (.deck.json extension)"
+        )
+
+    try:
+        max_size = 50 * 1024 * 1024
+        content = await file.read()
+
+        if len(content) > max_size:
+            raise HTTPException(
+                status_code=400,
+                detail="File size exceeds maximum limit of 50MB"
+            )
+
+        result = deck_service.import_deck_file(
+            deck_id=deck_id,
+            user_id=current_user.id,
+            file_content=content,
+            card_service=card_service,
+        )
+
+        return DeckImportResponse(**result)
+
+    except HTTPException:
+        raise
+    except ValueError as e:
+        if "Deck with id" in str(e):
+            raise HTTPException(status_code=404, detail=str(e))
+        if "exceeds maximum size" in str(e):
+            raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=f"Invalid deck file: {e!s}")
+    except Exception as e:
+        import traceback
+        print(f"Unexpected error during deck file import: {e!s}")
         print(traceback.format_exc())
         raise HTTPException(
             status_code=500,

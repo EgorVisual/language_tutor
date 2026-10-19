@@ -921,6 +921,39 @@
             text-align: center;
         }
 
+        .export-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .export-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: var(--text-primary);
+            cursor: pointer;
+            min-height: 32px;
+        }
+
+        .export-field input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent, #4f46e5);
+            cursor: pointer;
+        }
+
+        .export-field-locked {
+            color: var(--text-muted);
+            cursor: default;
+        }
+
+        .export-field-locked input[type="checkbox"] {
+            cursor: default;
+        }
+
         .import-report-list {
             display: flex;
             flex-direction: column;
@@ -1818,6 +1851,82 @@
             margin-top: -6px;
             font-size: 13px;
             color: var(--text-muted);
+        }
+
+        .deck-daily-goal {
+            margin-top: 10px;
+        }
+
+        .deck-daily-goal[hidden] {
+            display: none;
+        }
+
+        .deck-daily-goal-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--primary-light);
+            border-radius: var(--radius);
+            background: var(--primary-light);
+            cursor: pointer;
+            font: inherit;
+            text-align: left;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .deck-daily-goal-inner:hover {
+            background: #e4ddfc;
+        }
+
+        .deck-daily-goal-icon {
+            font-size: 14px;
+            line-height: 1;
+            flex: none;
+        }
+
+        .deck-daily-goal-track {
+            position: relative;
+            flex: 1 1 auto;
+            height: 8px;
+            border-radius: var(--radius-full);
+            background: rgba(91, 33, 182, 0.15);
+            overflow: hidden;
+        }
+
+        .deck-daily-goal-fill {
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 0%;
+            border-radius: var(--radius-full);
+            background: var(--primary);
+            transition: width 0.25s ease;
+        }
+
+        .deck-daily-goal-count {
+            flex: none;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            white-space: nowrap;
+        }
+
+        .deck-daily-goal.reached .deck-daily-goal-inner {
+            background: #dcfce7;
+            border-color: #bbf7d0;
+        }
+
+        .deck-daily-goal.reached .deck-daily-goal-track {
+            background: rgba(22, 163, 74, 0.18);
+        }
+
+        .deck-daily-goal.reached .deck-daily-goal-fill {
+            background: #16a34a;
+        }
+
+        .deck-daily-goal.reached .deck-daily-goal-count {
+            color: #15803d;
         }
 
         .difficulty-panel {
@@ -2763,13 +2872,25 @@
                                 <div class="deck-menu-separator"></div>
                                 <div class="deck-menu-group-title">Manage</div>
                                 <button class="deck-menu-item" id="deck-rename-btn" role="menuitem"><span class="deck-menu-icon">✏</span> Rename deck</button>
+                                <button class="deck-menu-item" id="deck-daily-goal-btn" role="menuitem"><span class="deck-menu-icon">🎯</span> Daily goal</button>
                                 <button class="deck-menu-item" id="deck-import-btn" role="menuitem"><span class="deck-menu-icon">📥</span> Import</button>
+                                <button class="deck-menu-item" id="deck-export-btn" role="menuitem"><span class="deck-menu-icon">📤</span> Export</button>
                                 <button class="deck-menu-item" id="deck-delete-btn" role="menuitem"><span class="deck-menu-icon">🗑</span> Delete deck</button>
                                 <button class="deck-menu-cancel" id="deck-menu-cancel-btn">Cancel</button>
                             </div>
                         </div>
                         <div class="deck-menu-backdrop" id="deck-menu-backdrop" hidden></div>
                         <div class="deck-summary" id="deck-summary" hidden></div>
+
+                        <div class="deck-daily-goal" id="deck-daily-goal" hidden>
+                            <button class="deck-daily-goal-inner" id="deck-daily-goal-btn-inline" type="button" title="Set daily goal">
+                                <span class="deck-daily-goal-icon">🎯</span>
+                                <span class="deck-daily-goal-track">
+                                    <span class="deck-daily-goal-fill" id="deck-daily-goal-fill"></span>
+                                </span>
+                                <span class="deck-daily-goal-count" id="deck-daily-goal-count"></span>
+                            </button>
+                        </div>
 
                         <div class="deck-cta-row" id="deck-cta-row">
                             <button class="btn-outline" id="add-card-toggle-btn">+ Add card</button>
@@ -3055,6 +3176,60 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="daily-goal-modal">
+        <div class="modal">
+            <h3>Daily goal</h3>
+            <div class="modal-body">
+                <div class="modal-text">How many words do you want to practice in this deck each day?</div>
+                <input type="number" class="modal-input" id="daily-goal-input" min="1" max="500" step="1" placeholder="50" autocomplete="off">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-outline" id="daily-goal-cancel-btn">Cancel</button>
+                <button class="btn-danger" id="daily-goal-remove-btn">Remove</button>
+                <button class="reveal-btn" id="daily-goal-save-btn">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="export-deck-modal">
+        <div class="modal">
+            <h3>Export deck</h3>
+            <div class="modal-body">
+                <div class="modal-text">Choose the fields to include. Your review progress is never exported.</div>
+                <div class="export-fields">
+                    <label class="export-field export-field-locked">
+                        <input type="checkbox" checked disabled>
+                        <span>front, back</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-example" checked>
+                        <span>example</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-transcription" checked>
+                        <span>transcription</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-part-of-speech" checked>
+                        <span>part of speech</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-translation" checked>
+                        <span>translation</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-difficulty">
+                        <span>difficulty (AI score)</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-outline" id="export-deck-cancel-btn">Cancel</button>
+                <button class="reveal-btn" id="export-deck-save-btn">Download</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="import-format-modal">
         <div class="modal">
             <h3>Import to deck</h3>
@@ -3068,6 +3243,11 @@
                     <span class="import-format-icon">📄</span>
                     <span class="import-format-label">TXT</span>
                     <span class="import-format-desc">tab-separated</span>
+                </button>
+                <button class="import-format-option" id="import-format-deck-btn">
+                    <span class="import-format-icon">📦</span>
+                    <span class="import-format-label">Deck file</span>
+                    <span class="import-format-desc">.deck.json</span>
                 </button>
             </div>
             <button class="modal-cancel" id="import-format-cancel-btn">Cancel</button>
@@ -3991,6 +4171,10 @@
         var deckImportTxtBtn = document.getElementById('deck-import-txt-btn');
         var deckDifficultyBtn = document.getElementById('deck-difficulty-btn');
         var deckSummaryEl = document.getElementById('deck-summary');
+        var deckDailyGoalEl = document.getElementById('deck-daily-goal');
+        var deckDailyGoalFillEl = document.getElementById('deck-daily-goal-fill');
+        var deckDailyGoalCountEl = document.getElementById('deck-daily-goal-count');
+        var deckDailyGoalBtnInline = document.getElementById('deck-daily-goal-btn-inline');
         var difficultyPanel = document.getElementById('difficulty-panel');
         var difficultySlider = document.getElementById('difficulty-count-slider');
         var difficultyPanelValue = document.getElementById('difficulty-panel-value');
@@ -4003,6 +4187,12 @@
         var newDeckModal = document.getElementById('new-deck-modal');
         var renameDeckModal = document.getElementById('rename-deck-modal');
         var deleteDeckModal = document.getElementById('delete-deck-modal');
+        var dailyGoalModal = document.getElementById('daily-goal-modal');
+        var dailyGoalInput = document.getElementById('daily-goal-input');
+        var dailyGoalSaveBtn = document.getElementById('daily-goal-save-btn');
+        var dailyGoalRemoveBtn = document.getElementById('daily-goal-remove-btn');
+        var dailyGoalCancelBtn = document.getElementById('daily-goal-cancel-btn');
+        var deckDailyGoalBtn = document.getElementById('deck-daily-goal-btn');
         var importFormatModal = document.getElementById('import-format-modal');
         var importReportModal = document.getElementById('import-report-modal');
         var newDeckNameInput = document.getElementById('new-deck-name-input');
@@ -4015,7 +4205,17 @@
         var deleteDeckConfirmBtn = document.getElementById('delete-deck-confirm-btn');
         var deleteDeckCancelBtn = document.getElementById('delete-deck-cancel-btn');
         var importFormatApkgBtn = document.getElementById('import-format-apkg-btn');
+        var importFormatDeckBtn = document.getElementById('import-format-deck-btn');
         var importFormatCancelBtn = document.getElementById('import-format-cancel-btn');
+        var deckExportBtn = document.getElementById('deck-export-btn');
+        var exportDeckModal = document.getElementById('export-deck-modal');
+        var exportDeckSaveBtn = document.getElementById('export-deck-save-btn');
+        var exportDeckCancelBtn = document.getElementById('export-deck-cancel-btn');
+        var exportFieldExample = document.getElementById('export-field-example');
+        var exportFieldTranscription = document.getElementById('export-field-transcription');
+        var exportFieldPartOfSpeech = document.getElementById('export-field-part-of-speech');
+        var exportFieldTranslation = document.getElementById('export-field-translation');
+        var exportFieldDifficulty = document.getElementById('export-field-difficulty');
         var importReportTitle = document.getElementById('import-report-title');
         var importReportList = document.getElementById('import-report-list');
         var importReportErrors = document.getElementById('import-report-errors');
@@ -4052,6 +4252,7 @@
         var sessionProgressText = document.getElementById('session-progress-text');
         var decks = [];
         var currentDeckId = null;
+        var currentDailyGoal = null;
         var dueQueue = [];
         var editingCardId = null;
         var deckRefreshTimer = null;
@@ -4294,6 +4495,24 @@
             this.value = '';
         });
 
+        // Create hidden file input for native deck file import
+        var importDeckFileInput = document.createElement('input');
+        importDeckFileInput.type = 'file';
+        importDeckFileInput.accept = '.deck.json';
+        importDeckFileInput.style.display = 'none';
+        document.body.appendChild(importDeckFileInput);
+
+        importDeckFileInput.addEventListener('change', function() {
+            if (!this.files || this.files.length === 0) {
+                return;
+            }
+
+            var file = this.files[0];
+            importDeckFile(file);
+
+            this.value = '';
+        });
+
         function pluralize(n, one, few, many) {
             var mod10 = n % 10, mod100 = n % 100;
             if (mod10 === 1 && mod100 !== 11) return one;
@@ -4359,13 +4578,14 @@
             return { key: 'waiting', label: formatTimeLeft(card.due_at), cls: 'normal' };
         }
 
-        var CARD_STATUS_RANK = { overdue: 0, due: 1, learning: 2, new: 3, waiting: 4 };
-
         var CARD_SORT_MODES = ['front', 'practice'];
 
         function cardSortValue(card, key) {
             if (key === 'front') return (card.front || '').toLowerCase();
-            if (key === 'practice') return CARD_STATUS_RANK[cardStatus(card).key];
+            if (key === 'practice') {
+                var st = cardStatus(card).key;
+                return st === 'new' ? 1 : 0;
+            }
             return null;
         }
 
@@ -4506,6 +4726,8 @@
             if (!currentDeckId || decks.length === 0) {
                 deckDetail.hidden = true;
                 decksEmpty.hidden = decks.length > 0;
+                currentDailyGoal = null;
+                renderDailyGoal();
                 return;
             }
             decksEmpty.hidden = true;
@@ -4513,8 +4735,76 @@
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
             deckTitle.textContent = deck ? deck.name : '';
             updateDeckSummary(deck);
+            loadDailyGoal(currentDeckId);
             visibleCount = CARD_PAGE_SIZE;
             loadDeckCards();
+        }
+
+        function loadDailyGoal(deckId) {
+            if (!deckId) {
+                currentDailyGoal = null;
+                renderDailyGoal();
+                return;
+            }
+            fetch("/api/v1/decks/" + deckId + "/daily-goal")
+                .then(function(r) {
+                    if (!r.ok) throw new Error('daily goal fetch failed');
+                    return r.json();
+                })
+                .then(function(data) {
+                    if (deckId !== currentDeckId) return;
+                    currentDailyGoal = data;
+                    renderDailyGoal();
+                })
+                .catch(function(err) {
+                    console.error('Failed to load daily goal:', err);
+                    if (deckId !== currentDeckId) return;
+                    currentDailyGoal = null;
+                    renderDailyGoal();
+                });
+        }
+
+        function renderDailyGoal() {
+            if (!currentDailyGoal || currentDailyGoal.daily_goal == null) {
+                deckDailyGoalEl.hidden = true;
+                deckDailyGoalEl.classList.remove('reached');
+                return;
+            }
+            var goal = currentDailyGoal.daily_goal;
+            var reviewed = currentDailyGoal.reviewed || 0;
+            var pct = goal > 0 ? Math.min(100, Math.round((reviewed / goal) * 100)) : 0;
+            deckDailyGoalFillEl.style.width = pct + '%';
+            deckDailyGoalCountEl.textContent = reviewed + ' / ' + goal;
+            deckDailyGoalEl.classList.toggle('reached', !!currentDailyGoal.reached);
+            deckDailyGoalEl.hidden = false;
+        }
+
+        function openDailyGoalModal() {
+            var goal = currentDailyGoal && currentDailyGoal.daily_goal != null ? currentDailyGoal.daily_goal : 50;
+            dailyGoalInput.value = goal;
+            openModal(dailyGoalModal);
+            dailyGoalInput.focus();
+        }
+
+        function saveDailyGoal(value) {
+            if (!currentDeckId) return;
+            fetch("/api/v1/decks/" + currentDeckId + "/daily-goal", {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ daily_goal: value })
+            })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('daily goal save failed');
+                    return r.json();
+                })
+                .then(function(data) {
+                    currentDailyGoal = data;
+                    renderDailyGoal();
+                    closeModal(dailyGoalModal);
+                })
+                .catch(function(err) {
+                    console.error('Failed to save daily goal:', err);
+                });
         }
 
         function updateDeckSummary(deck) {
@@ -4855,6 +5145,135 @@
                 setTimeout(function() {
                     progressEl.hidden = true;
                 }, 1500);
+            }
+        }
+
+        async function importDeckFile(file) {
+            if (!currentDeckId) {
+                return;
+            }
+
+            var progressEl = document.getElementById('import-progress');
+            var progressText = document.getElementById('import-progress-text');
+            var progressFill = document.getElementById('import-progress-fill');
+
+            progressEl.hidden = false;
+            progressText.textContent = 'Uploading deck file...';
+            progressFill.style.width = '30%';
+
+            var formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                progressText.textContent = 'Importing cards...';
+                progressFill.style.width = '60%';
+
+                var response = await fetch("/api/v1/decks/" + currentDeckId + "/import-deck", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    var errorText = await response.text();
+                    throw new Error('Import failed: ' + (response.statusText || errorText));
+                }
+
+                var result = await response.json();
+
+                progressText.textContent = 'Import complete!';
+                progressFill.style.width = '100%';
+
+                showImportReport(result, 'Deck file');
+
+                loadDeckCards();
+                loadDecks();
+
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                    progressFill.style.width = '0%';
+                }, 2000);
+
+            } catch (error) {
+                progressText.textContent = 'Import failed';
+                progressFill.style.width = '0%';
+
+                var errorMessage = 'Import failed';
+
+                if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                    errorMessage = 'Network error: Cannot connect to server. Please check your internet connection.';
+                } else if (error.message.includes('404')) {
+                    errorMessage = 'Deck not found. Please refresh the page and try again.';
+                } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
+                    errorMessage = 'File too large. Maximum file size is 50MB.';
+                } else if (error.message.includes('500')) {
+                    errorMessage = 'Server error. Please try again later.';
+                } else {
+                    errorMessage = error.message;
+                }
+
+                showImportReport({ imported: 0, failed: 0, duplicate_skipped: 0, success_rate: 0,
+                    processing_time_seconds: 0, cards_per_second: 0, total_attempted: 0,
+                    errors: [errorMessage] }, 'Deck file');
+                console.error('Deck file import error:', error);
+
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                }, 1500);
+            }
+        }
+
+        function exportDeckFilename(disposition) {
+            var utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+            if (utf8Match) {
+                try {
+                    return decodeURIComponent(utf8Match[1].trim());
+                } catch (e) {
+                    return utf8Match[1];
+                }
+            }
+            var plainMatch = disposition.match(/filename="?([^";]+)"?/i);
+            return plainMatch ? plainMatch[1] : 'deck.deck.json';
+        }
+
+        async function exportDeck() {
+            if (!currentDeckId) {
+                return;
+            }
+
+            var fields = ['front', 'back'];
+            if (exportFieldExample.checked) fields.push('example');
+            if (exportFieldTranscription.checked) fields.push('transcription');
+            if (exportFieldPartOfSpeech.checked) fields.push('part_of_speech');
+            if (exportFieldTranslation.checked) fields.push('translation');
+            if (exportFieldDifficulty.checked) fields.push('difficulty');
+
+            exportDeckSaveBtn.disabled = true;
+            try {
+                var response = await fetch("/api/v1/decks/" + currentDeckId + "/export", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ fields: fields })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Export failed: ' + response.status);
+                }
+
+                var blob = await response.blob();
+                var filename = exportDeckFilename(response.headers.get('Content-Disposition') || '');
+                var url = URL.createObjectURL(blob);
+                var link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+                closeModal(exportDeckModal);
+            } catch (error) {
+                console.error('Deck export error:', error);
+            } finally {
+                exportDeckSaveBtn.disabled = false;
             }
         }
 
@@ -5388,6 +5807,24 @@
             importFileInput.click();
         });
 
+        importFormatDeckBtn.addEventListener('click', function() {
+            closeModal(importFormatModal);
+            importDeckFileInput.click();
+        });
+
+        deckExportBtn.addEventListener('click', function() {
+            openModal(exportDeckModal);
+        });
+
+        exportDeckSaveBtn.addEventListener('click', exportDeck);
+        exportDeckCancelBtn.addEventListener('click', function() { closeModal(exportDeckModal); });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && exportDeckModal.classList.contains('open')) {
+                closeModal(exportDeckModal);
+            }
+        });
+
         newDeckNameInput.addEventListener('input', function() {
             newDeckCreateBtn.disabled = !this.value.trim();
         });
@@ -5410,10 +5847,29 @@
         deleteDeckConfirmBtn.addEventListener('click', submitDeleteDeck);
         deleteDeckCancelBtn.addEventListener('click', function() { closeModal(deleteDeckModal); });
 
+        deckDailyGoalBtn.addEventListener('click', openDailyGoalModal);
+        deckDailyGoalBtnInline.addEventListener('click', openDailyGoalModal);
+        dailyGoalCancelBtn.addEventListener('click', function() { closeModal(dailyGoalModal); });
+        dailyGoalRemoveBtn.addEventListener('click', function() { saveDailyGoal(null); });
+        dailyGoalSaveBtn.addEventListener('click', function() {
+            var value = parseInt(dailyGoalInput.value, 10);
+            if (isNaN(value) || value < 1 || value > 500) {
+                dailyGoalInput.focus();
+                return;
+            }
+            saveDailyGoal(value);
+        });
+        dailyGoalInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                dailyGoalSaveBtn.click();
+            }
+        });
+
         importFormatCancelBtn.addEventListener('click', function() { closeModal(importFormatModal); });
         importReportOkBtn.addEventListener('click', function() { closeModal(importReportModal); });
 
-        [newDeckModal, renameDeckModal, deleteDeckModal, importFormatModal, importReportModal].forEach(function(modal) {
+        [newDeckModal, renameDeckModal, deleteDeckModal, dailyGoalModal, importFormatModal, importReportModal, exportDeckModal].forEach(function(modal) {
             modal.addEventListener('click', function(e) {
                 if (e.target === modal) closeModal(modal);
             });
@@ -5687,6 +6143,10 @@
                 .then(function(data) {
                     var grade = btn.dataset.grade;
                     var intervalMinutes = data.interval_minutes || 0;
+                    if (data.daily_goal !== undefined) {
+                        currentDailyGoal = data.daily_goal;
+                        if (!decksModule.hidden) renderDailyGoal();
+                    }
                     sessionGradeEvents[grade] = (sessionGradeEvents[grade] || 0) + 1;
                     if (grade !== 'again') {
                         sessionGradedCount += 1;
@@ -5721,12 +6181,14 @@
         reviewExitBtn.addEventListener('click', function() {
             cardsModule.hidden = true;
             decksModule.hidden = false;
+            if (currentDeckId) loadDailyGoal(currentDeckId);
             startDeckRefreshTimer();
         });
 
         reviewBackBtn.addEventListener('click', function() {
             cardsModule.hidden = true;
             decksModule.hidden = false;
+            if (currentDeckId) loadDailyGoal(currentDeckId);
             startDeckRefreshTimer();
         });
 

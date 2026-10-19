@@ -6,6 +6,7 @@ from ai_language_tutor.domain.difficulty import FOCUS_ANY
 from ai_language_tutor.domain.models.card import Card
 from ai_language_tutor.services.cards.utils.scheduler import Grade, SM2Scheduler
 from ai_language_tutor.services.cards.utils.card_utils import extract_new_word_items
+from ai_language_tutor.services.decks.daily_goal.service import DailyGoalService
 from ai_language_tutor.services.cards.mappers.card_mapper import card_to_dict
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
@@ -34,12 +35,17 @@ class CardService:
         parser: TutorResponseParser | None = None,
         deck_repository: DeckRepository | None = None,
         translator: WordTranslator | None = None,
+        daily_goal_service: DailyGoalService | None = None,
     ) -> None:
         self._repository = repository
         self._scheduler = scheduler or SM2Scheduler()
         self._parser = parser or TutorResponseParser()
         self._deck_repository = deck_repository or DeckRepository()
         self._translator = translator or OpenRouterWordTranslator()
+        self._daily_goal_service = daily_goal_service or DailyGoalService(
+            deck_repository=self._deck_repository,
+            card_repository=self._repository,
+        )
 
     def collect_from_exchange(self, assistant_raw_text: str, user_id: str) -> int:
         new_words = extract_new_word_items(assistant_raw_text, self._parser)
@@ -218,11 +224,16 @@ class CardService:
             card.lapses = (card.lapses or 0) + 1
         self._repository.save(card)
 
+        goal_progress = None
+        if grade is not Grade.AGAIN and card.deck_id is not None:
+            goal_progress = self._daily_goal_service.record_review(card.id, card.deck_id, user_id)
+
         return {
             "card_id": card.id,
             "grade": grade.value,
             "interval_minutes": outcome.interval_minutes,
             "due_at": outcome.due_at.isoformat(),
+            "daily_goal": goal_progress,
         }
 
     def delete_card(self, card_id: int, user_id: str) -> bool:
