@@ -1,7 +1,7 @@
 from typing import Any
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
-from sqlalchemy import and_, case, func
+from sqlalchemy import case, func
 from core.database import engine
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
@@ -9,11 +9,20 @@ from sqlalchemy.engine import Engine
 from ..difficulty import FOCUS_ANY, difficulty_rank_expression
 from ..models.card import Card
 from ..models.deck import Deck
+from ...services.cards.utils.card_status import CardStatus, sql_is_new, sql_is_seen, sql_is_waiting, sql_is_learning
 
 
 def _focus_order(focus: str) -> list[Any]:
     expression = difficulty_rank_expression(focus)
     return [] if expression is None else [expression]
+
+
+def status_predicate(status: CardStatus, now: datetime) -> Any:
+    if status is CardStatus.NEW:
+        return sql_is_new()
+    if status is CardStatus.LEARNING:
+        return sql_is_learning(now)
+    return sql_is_waiting(now)
 
 
 class CardRepository:
@@ -69,13 +78,22 @@ class CardRepository:
                 .first()
             )
 
-    def fetch_all(self, deck_id: int | None = None, user_id: str | None = None) -> list[Card]:
+    def fetch_all(
+        self,
+        deck_id: int | None = None,
+        user_id: str | None = None,
+        status: CardStatus | None = None,
+        now: datetime | None = None,
+    ) -> list[Card]:
         with Session(self._engine) as session:
             query = session.query(Card)
             if deck_id is not None:
                 query = query.filter(Card.deck_id == deck_id)
             if user_id is not None:
                 query = query.join(Deck, Card.deck_id == Deck.id).filter(Deck.user_id == user_id)
+            if status is not None:
+                current = now or datetime.now(timezone.utc)
+                query = query.filter(status_predicate(status, current))
             cards = query.order_by(Card.due_at.asc()).all()
             return cards
 
@@ -112,8 +130,7 @@ class CardRepository:
             filters = [
                 Card.deck_id == deck_id,
                 Card.due_at <= now,
-                Card.repetitions == 0,
-                Card.interval_minutes == 0,
+                sql_is_new(),
             ]
             if exclude_ids:
                 filters.append(Card.id.notin_(exclude_ids))
@@ -136,9 +153,7 @@ class CardRepository:
         with Session(self._engine) as session:
             filters = [
                 Card.deck_id == deck_id,
-                Card.due_at <= now,
-                Card.repetitions == 0,
-                Card.interval_minutes > 0,
+                sql_is_learning(now),
             ]
             if exclude_ids:
                 filters.append(Card.id.notin_(exclude_ids))
@@ -149,49 +164,6 @@ class CardRepository:
                 .limit(limit)
             )
             return query.all()
-
-    def get_due_review(
-        self,
-        deck_id: int,
-        limit: int,
-        now: datetime,
-        exclude_ids: list[int] | None = None,
-        difficulty_focus: str = FOCUS_ANY,
-    ) -> list[Card]:
-        with Session(self._engine) as session:
-            overdue_filters = [
-                Card.deck_id == deck_id,
-                Card.due_at < now,
-                Card.repetitions >= 1,
-            ]
-            if exclude_ids:
-                overdue_filters.append(Card.id.notin_(exclude_ids))
-            overdue_query = (
-                session.query(Card)
-                .filter(*overdue_filters)
-                .order_by(*_focus_order(difficulty_focus), Card.due_at)
-                .limit(limit)
-            )
-            overdue = overdue_query.all()
-            if len(overdue) >= limit:
-                return overdue
-            taken = [c.id for c in overdue] + (exclude_ids or [])
-            remaining = limit - len(overdue)
-            random_filters = [
-                Card.deck_id == deck_id,
-                Card.due_at <= now,
-                Card.repetitions >= 1,
-            ]
-            if taken:
-                random_filters.append(Card.id.notin_(taken))
-            random_query = (
-                session.query(Card)
-                .filter(*random_filters)
-                .order_by(*_focus_order(difficulty_focus), func.random())
-                .limit(remaining)
-            )
-            random_cards = random_query.all()
-            return overdue + random_cards
 
     def get_any(
         self,
@@ -205,11 +177,7 @@ class CardRepository:
             filters = [Card.deck_id == deck_id, Card.due_at <= now]
             if exclude_ids:
                 filters.append(Card.id.notin_(exclude_ids))
-            priority = case(
-                (and_(Card.repetitions == 0, Card.interval_minutes > 0), 0),
-                (Card.repetitions >= 1, 1),
-                else_=2,
-            )
+            priority = case((sql_is_learning(now), 0), (sql_is_seen(), 1), else_=2)
             query = (
                 session.query(Card)
                 .filter(*filters)
@@ -226,8 +194,8 @@ class CardRepository:
             if deck_id is not None:
                 query = query.filter(Card.deck_id == deck_id)
             total = query.count()
-            new_count = query.filter(Card.repetitions == 0, Card.interval_minutes == 0).count()
-            learning = query.filter(Card.repetitions == 0, Card.interval_minutes > 0).count()
+            new_count = query.filter(sql_is_new()).count()
+            learning = query.filter(sql_is_seen()).count()
             due = query.filter(Card.due_at <= now).count()
             return {"total": total, "new": new_count, "learning": learning, "due": due}
 

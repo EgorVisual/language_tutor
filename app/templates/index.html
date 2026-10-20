@@ -1643,6 +1643,34 @@
             color: white;
         }
 
+        .status-filter-segments {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 8px 0;
+        }
+
+        .status-filter-segment {
+            height: 30px;
+            padding: 0 12px;
+            border: 1px solid var(--assistant-border);
+            border-radius: var(--radius-full);
+            background: var(--surface);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .status-filter-segment.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
         .card-toolbar .card-toolbar-dir {
             flex-shrink: 0;
             width: 36px;
@@ -1781,11 +1809,6 @@
         .review-badge.normal {
             background: var(--primary-light);
             color: var(--primary);
-        }
-
-        .review-badge.overdue {
-            background: #fef2f2;
-            color: var(--danger);
         }
 
         .review-badge.new-card {
@@ -2146,10 +2169,6 @@
 
         .composition-fill-learning {
             background: #f59e0b;
-        }
-
-        .composition-fill-review {
-            background: #10b981;
             border-radius: 0 13px 13px 0;
         }
 
@@ -2284,10 +2303,6 @@
 
         .preview-dot.learning {
             background: #f59e0b;
-        }
-
-        .preview-dot.review {
-            background: #10b981;
         }
 
         .preview-cards {
@@ -2927,6 +2942,13 @@
                             <button class="card-toolbar-dir" id="card-sort-dir-btn" title="По возрастанию">↑</button>
                         </div>
 
+                        <div class="status-filter-segments" id="status-filter-segments">
+                            <button type="button" class="status-filter-segment" data-status="all">Все</button>
+                            <button type="button" class="status-filter-segment" data-status="new">Новые</button>
+                            <button type="button" class="status-filter-segment" data-status="learning">На обучении</button>
+                            <button type="button" class="status-filter-segment" data-status="waiting">Запланированные</button>
+                        </div>
+
                         <form class="add-card-form" id="add-card-form" hidden>
                             <input type="text" id="card-front-input" placeholder="Word / phrase (front)" autocomplete="off">
                             <input type="text" id="card-transcription-input" placeholder="Transcription (IPA)" autocomplete="off">
@@ -3036,9 +3058,7 @@
                     <div class="composition-track">
                         <div class="composition-fill composition-fill-new" id="composition-fill-new"></div>
                         <div class="composition-fill composition-fill-learning" id="composition-fill-learning"></div>
-                        <div class="composition-fill composition-fill-review" id="composition-fill-review"></div>
                         <div class="composition-marker" id="composition-marker-new"></div>
-                        <div class="composition-marker" id="composition-marker-learning"></div>
                     </div>
                 </div>
                 <div class="composition-labels" id="composition-labels"></div>
@@ -4261,6 +4281,7 @@
         var CARD_PAGE_SIZE = 50;
         var cardSortKey = 'front';
         var cardSortDir = 'asc';
+        var cardStatusFilter = 'all';
         var visibleCount = CARD_PAGE_SIZE;
         var renderedCardCount = 0;
         var cardSortedCards = [];
@@ -4288,18 +4309,14 @@
         var DIFFICULTY_FOCUS_LABELS = { any: 'Any', hard: 'Hard', medium: 'Medium', low: 'Low' };
 
         function loadSessionSettings() {
-            var settings = { limit: 20, newPct: 10, learningPct: 30, previewEnabled: true, difficultyFocus: 'any' };
+            var settings = { limit: 20, newPct: 20, previewEnabled: true, difficultyFocus: 'any' };
             try {
                 var saved = JSON.parse(localStorage.getItem('sessionSettings') || '{}');
                 settings.limit = clampInt(saved.limit, 1, 50, 20);
-                settings.newPct = clampInt(saved.newPct, 0, 100, 10);
-                settings.learningPct = clampInt(saved.learningPct, 0, 100, 30);
+                settings.newPct = clampInt(saved.newPct, 0, 100, 20);
                 settings.previewEnabled = saved.previewEnabled !== false;
                 if (DIFFICULTY_FOCUSES.indexOf(saved.difficultyFocus) !== -1) {
                     settings.difficultyFocus = saved.difficultyFocus;
-                }
-                if (settings.newPct + settings.learningPct > 100) {
-                    settings.learningPct = 100 - settings.newPct;
                 }
             } catch (e) { /* use defaults */ }
             return settings;
@@ -4309,7 +4326,6 @@
             localStorage.setItem('sessionSettings', JSON.stringify({
                 limit: sessionSettings.limit,
                 newPct: sessionSettings.newPct,
-                learningPct: sessionSettings.learningPct,
                 previewEnabled: sessionSettings.previewEnabled,
                 difficultyFocus: sessionSettings.difficultyFocus
             }));
@@ -4343,28 +4359,20 @@
 
         function renderComposition() {
             var newPct = sessionSettings.newPct;
-            var learningPct = sessionSettings.learningPct;
-            if (newPct + learningPct > 100) {
-                learningPct = 100 - newPct;
-                sessionSettings.learningPct = learningPct;
-            }
+            var learningPct = 100 - newPct;
             document.getElementById('composition-fill-new').style.width = newPct + '%';
             document.getElementById('composition-fill-learning').style.left = newPct + '%';
             document.getElementById('composition-fill-learning').style.width = learningPct + '%';
-            document.getElementById('composition-fill-review').style.left = (newPct + learningPct) + '%';
-            document.getElementById('composition-fill-review').style.width = (100 - newPct - learningPct) + '%';
             document.getElementById('composition-marker-new').style.left = newPct + '%';
-            document.getElementById('composition-marker-learning').style.left = (newPct + learningPct) + '%';
             document.getElementById('composition-labels').textContent =
-                'New ' + newPct + '% · Learning ' + learningPct + '% · Review ' + (100 - newPct - learningPct) + '%';
+                'New ' + newPct + '% · Learning ' + learningPct + '%';
         }
 
         function bindCompositionSlider() {
             var slider = document.getElementById('composition-slider');
             var track = slider.querySelector('.composition-track');
             var markerNew = document.getElementById('composition-marker-new');
-            var markerLearn = document.getElementById('composition-marker-learning');
-            var dragMarker = null;
+            var dragging = false;
 
             function pctFromEvent(evt) {
                 var rect = track.getBoundingClientRect();
@@ -4374,49 +4382,28 @@
             }
 
             function applyMove(p) {
-                if (dragMarker === 'new') {
-                    var maxNew = sessionSettings.newPct + sessionSettings.learningPct;
-                    sessionSettings.newPct = Math.min(p, maxNew);
-                } else if (dragMarker === 'learning') {
-                    sessionSettings.learningPct = Math.max(0, p - sessionSettings.newPct);
-                }
+                sessionSettings.newPct = p;
                 renderComposition();
             }
 
-            function startDrag(e, marker) {
+            markerNew.addEventListener('pointerdown', function(e) {
                 e.preventDefault();
-                dragMarker = marker;
+                dragging = true;
                 e.currentTarget.setPointerCapture(e.pointerId);
-            }
-
-            function stopDrag() {
-                dragMarker = null;
-            }
-
-            markerNew.addEventListener('pointerdown', function(e) { startDrag(e, 'new'); });
-            markerLearn.addEventListener('pointerdown', function(e) { startDrag(e, 'learning'); });
+            });
             markerNew.addEventListener('pointermove', function(e) {
-                if (dragMarker === 'new') { var p = pctFromEvent(e); if (p !== null) applyMove(p); }
+                if (!dragging) return;
+                var p = pctFromEvent(e);
+                if (p !== null) applyMove(p);
             });
-            markerLearn.addEventListener('pointermove', function(e) {
-                if (dragMarker === 'learning') { var p = pctFromEvent(e); if (p !== null) applyMove(p); }
-            });
-            markerNew.addEventListener('pointerup', stopDrag);
-            markerNew.addEventListener('pointercancel', stopDrag);
-            markerLearn.addEventListener('pointerup', stopDrag);
-            markerLearn.addEventListener('pointercancel', stopDrag);
+            markerNew.addEventListener('pointerup', function() { dragging = false; });
+            markerNew.addEventListener('pointercancel', function() { dragging = false; });
 
             track.addEventListener('pointerdown', function(e) {
                 if (e.target.closest && e.target.closest('.composition-marker')) return;
                 var p = pctFromEvent(e);
                 if (p === null) return;
-                var learnPos = sessionSettings.newPct + sessionSettings.learningPct;
-                if (Math.abs(p - sessionSettings.newPct) <= Math.abs(p - learnPos)) {
-                    sessionSettings.newPct = Math.min(p, learnPos);
-                } else {
-                    sessionSettings.learningPct = Math.max(0, p - sessionSettings.newPct);
-                }
-                renderComposition();
+                applyMove(p);
             });
         }
 
@@ -4547,35 +4534,20 @@
             return v === '' ? null : v;
         }
 
-        function cardCategory(card) {
-            var reps = card.repetitions || 0;
-            var interval = card.interval_minutes || 0;
-            if (reps >= 1) return 'review';
-            if (interval > 0) return 'learning';
+        var CARD_STATUS_LABELS = { new: 'New', learning: 'Learning', waiting: 'Waiting' };
+        var CARD_STATUS_BADGE_CLASSES = { new: 'new-card', learning: 'learning', waiting: 'normal' };
+
+        function cardStatusKey(card) {
+            if (card && card.status && CARD_STATUS_LABELS[card.status]) return card.status;
             return 'new';
         }
 
-        var CARD_CATEGORY_LABELS = { new: 'Новая', learning: 'На обучении', review: 'Повторение' };
-
         function cardStatus(card) {
-            var now = new Date();
-            var due = card.due_at && new Date(card.due_at);
-            var isDue = !!due && due <= now;
-            var reps = card.repetitions || 0;
-            var interval = card.interval_minutes || 0;
-            if (reps === 0 && interval === 0) {
-                return { key: 'new', label: 'Новая', cls: 'new-card' };
+            var key = cardStatusKey(card);
+            if (key === 'waiting') {
+                return { key: 'waiting', label: formatTimeLeft(card.due_at), cls: 'normal' };
             }
-            if (isDue && reps > 0) {
-                return { key: 'overdue', label: 'Просрочена', cls: 'overdue' };
-            }
-            if (isDue) {
-                return { key: 'due', label: 'готово', cls: 'normal' };
-            }
-            if (reps === 0 && interval > 0) {
-                return { key: 'learning', label: 'На обучении', cls: 'learning' };
-            }
-            return { key: 'waiting', label: formatTimeLeft(card.due_at), cls: 'normal' };
+            return { key: key, label: CARD_STATUS_LABELS[key], cls: CARD_STATUS_BADGE_CLASSES[key] };
         }
 
         var CARD_SORT_MODES = ['front', 'practice'];
@@ -4583,7 +4555,7 @@
         function cardSortValue(card, key) {
             if (key === 'front') return (card.front || '').toLowerCase();
             if (key === 'practice') {
-                var st = cardStatus(card).key;
+                var st = cardStatusKey(card);
                 return st === 'new' ? 1 : 0;
             }
             return null;
@@ -4616,9 +4588,15 @@
         }
 
         function filterCards(cards, query) {
+            var result = cards;
+            if (cardStatusFilter && cardStatusFilter !== 'all') {
+                result = result.filter(function(card) {
+                    return cardStatusKey(card) === cardStatusFilter;
+                });
+            }
             var q = (query || '').trim().toLowerCase();
-            if (!q) return cards;
-            return cards.filter(function(card) {
+            if (!q) return result;
+            return result.filter(function(card) {
                 return (
                     (card.front || '').toLowerCase().indexOf(q) !== -1 ||
                     (card.transcription || '').toLowerCase().indexOf(q) !== -1 ||
@@ -4991,6 +4969,55 @@
         }
 
         initCardSortControl();
+
+        var CARD_STATUS_FILTERS = ['all', 'new', 'learning', 'waiting'];
+
+        function loadCardStatusFilter() {
+            try {
+                var saved = localStorage.getItem('cardStatusFilter');
+                if (CARD_STATUS_FILTERS.indexOf(saved) !== -1) {
+                    cardStatusFilter = saved;
+                }
+            } catch (e) { /* use default */ }
+        }
+
+        function saveCardStatusFilter() {
+            try {
+                localStorage.setItem('cardStatusFilter', cardStatusFilter);
+            } catch (e) { /* ignore */ }
+        }
+
+        function renderStatusFilter() {
+            var container = document.getElementById('status-filter-segments');
+            if (!container) return;
+            var segments = container.querySelectorAll('.status-filter-segment');
+            for (var i = 0; i < segments.length; i++) {
+                if (segments[i].getAttribute('data-status') === cardStatusFilter) {
+                    segments[i].classList.add('active');
+                } else {
+                    segments[i].classList.remove('active');
+                }
+            }
+        }
+
+        function initCardStatusFilter() {
+            loadCardStatusFilter();
+            var container = document.getElementById('status-filter-segments');
+            if (!container) return;
+            container.addEventListener('click', function(e) {
+                var segment = e.target.closest('.status-filter-segment');
+                if (!segment) return;
+                var status = segment.getAttribute('data-status');
+                if (CARD_STATUS_FILTERS.indexOf(status) === -1) return;
+                cardStatusFilter = status;
+                saveCardStatusFilter();
+                renderStatusFilter();
+                resetCardListWindow(true);
+            });
+            renderStatusFilter();
+        }
+
+        initCardStatusFilter();
 
         async function importApkg(file) {
             if (!currentDeckId) {
@@ -5940,7 +5967,6 @@
             fetch("/api/v1/cards/session?deck_id=" + currentDeckId
                     + "&limit=" + sessionSettings.limit
                     + "&new_pct=" + sessionSettings.newPct
-                    + "&learning_pct=" + sessionSettings.learningPct
                     + "&difficulty_focus=" + encodeURIComponent(sessionSettings.difficultyFocus))
                 .then(function(r) {
                     if (!r.ok) throw new Error('Failed to build session');
@@ -5950,7 +5976,6 @@
                     dueQueue = data;
                     sessionCardsAll = data.slice();
                     dueQueue.forEach(function(c) {
-                        if (!c.category) c.category = cardCategory(c);
                         sessionCardRepeats[c.id] = 1;
                     });
                     if (!dueQueue.length) {
@@ -6028,12 +6053,15 @@
                  cardTranscriptionEl.hidden = true;
              }
             var categoryBadge = document.getElementById('card-category-badge');
-            if (card.category && CARD_CATEGORY_LABELS[card.category]) {
-                categoryBadge.textContent = CARD_CATEGORY_LABELS[card.category];
-                categoryBadge.className = 'card-category-badge ' + card.category;
+            var sessionStatusKey = cardStatusKey(card);
+            if (sessionStatusKey === 'new') {
+                categoryBadge.textContent = CARD_STATUS_LABELS.new;
+                categoryBadge.className = 'card-category-badge new';
                 categoryBadge.hidden = false;
             } else {
-                categoryBadge.hidden = true;
+                categoryBadge.textContent = CARD_STATUS_LABELS.learning;
+                categoryBadge.className = 'card-category-badge learning';
+                categoryBadge.hidden = false;
             }
             applyDifficultyBadge(document.getElementById('card-difficulty'), card.difficulty);
             var posBadge = document.getElementById('card-pos');
@@ -6200,14 +6228,13 @@
                 total + ' ' + pluralize(total, 'карта', 'карты', 'карт') + ' in session';
 
             var groups = [
-                { key: 'new', label: CARD_CATEGORY_LABELS.new },
-                { key: 'learning', label: CARD_CATEGORY_LABELS.learning },
-                { key: 'review', label: CARD_CATEGORY_LABELS.review }
+                { key: 'new', label: CARD_STATUS_LABELS.new },
+                { key: 'learning', label: CARD_STATUS_LABELS.learning }
             ];
             var body = document.getElementById('preview-body');
             body.innerHTML = '';
             groups.forEach(function(g) {
-                var cards = sessionCardsAll.filter(function(c) { return c.category === g.key; });
+                var cards = sessionCardsAll.filter(function(c) { return cardStatusKey(c) === g.key; });
                 if (!cards.length) return;
                 var group = document.createElement('div');
                 group.className = 'preview-group';

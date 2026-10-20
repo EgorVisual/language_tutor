@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from unittest.mock import Mock
 
 import pytest
@@ -87,10 +88,22 @@ def test_create_card_raises_when_deck_missing() -> None:
         service.create_card("hello", "привет", deck_id=99, user_id="u1")
 
 
-def test_update_card_updates_fields_and_saves() -> None:
+def _card_mock(card_id: int = 7, deck_id: int = 1) -> Mock:
     card = Mock()
-    card.id = 7
-    card.deck_id = 1
+    card.id = card_id
+    card.deck_id = deck_id
+    card.repetitions = 0
+    card.interval_minutes = 0
+    card.ease_factor = 2.5
+    card.review_count = 0
+    card.lapses = 0
+    card.due_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    card.created_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    return card
+
+
+def test_update_card_updates_fields_and_saves() -> None:
+    card = _card_mock()
     repo = Mock()
     repo.get_by_id_for_user.return_value = card
     repo.get_by_front.return_value = None
@@ -106,9 +119,7 @@ def test_update_card_updates_fields_and_saves() -> None:
 
 
 def test_update_card_allows_keeping_own_front() -> None:
-    card = Mock()
-    card.id = 7
-    card.deck_id = 1
+    card = _card_mock()
     existing = Mock()
     existing.id = 7
     repo = Mock()

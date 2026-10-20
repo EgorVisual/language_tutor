@@ -14,8 +14,8 @@ from ai_language_tutor.services.decks.daily_goal.service import DailyGoalService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 
-from api.v1.routes.decks import router as decks_router
 from api.v1.routes.cards import router as cards_router
+from api.v1.routes.decks import router as decks_router
 
 
 PERSONAL_FIELDS = ("ease_factor", "interval_minutes", "repetitions", "due_at", "review_count", "lapses")

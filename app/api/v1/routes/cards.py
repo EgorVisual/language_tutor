@@ -12,6 +12,7 @@ from ai_language_tutor.services.cards.service import (
     CardAlreadyExistsError,
     TranslationUnavailableError,
 )
+from ai_language_tutor.services.cards.utils.card_status import CardStatus
 
 from api.v1.scheme.cards import CreateCardRequest, ReviewCardRequest, TranslateCardResponse
 
@@ -37,19 +38,13 @@ async def get_due_cards(
 async def get_session_cards(
     deck_id: int,
     limit: int = 20,
-    new_pct: int = 10,
-    learning_pct: int = 30,
+    new_pct: int = 20,
     difficulty_focus: str = FOCUS_ANY,
     current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
     bounded_limit = min(max(limit, 1), 50)
     bounded_new = min(max(new_pct, 0), 100)
-    bounded_learning = min(max(learning_pct, 0), 100)
-    if bounded_new + bounded_learning > 100:
-        raise HTTPException(
-            status_code=HTTPStatus.UNPROCESSABLE_ENTITY, detail="new_pct + learning_pct must be <= 100"
-        )
     if difficulty_focus not in VALID_FOCUSES:
         raise HTTPException(
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
@@ -57,7 +52,7 @@ async def get_session_cards(
         )
     try:
         return card_service.build_session(  # type: ignore[no-any-return]
-            deck_id, current_user.id, bounded_limit, bounded_new, bounded_learning, difficulty_focus
+            deck_id, current_user.id, bounded_limit, bounded_new, difficulty_focus
         )
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
@@ -78,11 +73,21 @@ async def get_card_stats(
 @router.get("/", status_code=HTTPStatus.OK)
 async def list_cards(
     deck_id: int | None = None,
+    status: str | None = None,
     current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
+    parsed_status: CardStatus | None = None
+    if status is not None:
+        try:
+            parsed_status = CardStatus(status)
+        except ValueError:
+            raise HTTPException(
+                status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+                detail="status must be one of new|learning|waiting",
+            )
     try:
-        return card_service.list_cards(current_user.id, deck_id)  # type: ignore[no-any-return]
+        return card_service.list_cards(current_user.id, deck_id, parsed_status)  # type: ignore[no-any-return]
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
 
