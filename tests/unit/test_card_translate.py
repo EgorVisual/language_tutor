@@ -13,12 +13,12 @@ def build_service(repo: Mock, translator: Mock) -> CardService:
     return CardService(repository=repo, deck_repository=Mock(), translator=translator)
 
 
-def make_card(translation: str | None) -> Mock:
+def make_card(translations: dict[str, str] | None) -> Mock:
     card = Mock()
     card.id = 1
     card.front = "hello"
     card.back = "приветствие"
-    card.translation = translation
+    card.translations = translations or {}
     card.example = None
     card.transcription = None
     card.difficulty = None
@@ -35,7 +35,7 @@ def make_card(translation: str | None) -> Mock:
 
 
 def test_translate_card_returns_cached_translation_without_llm() -> None:
-    card = make_card("привет")
+    card = make_card({"ru": "привет"})
     repo = Mock()
     repo.get_by_id_for_user.return_value = card
     translator = Mock()
@@ -45,6 +45,7 @@ def test_translate_card_returns_cached_translation_without_llm() -> None:
 
     assert result is not None
     assert result["translation"] == "привет"
+    assert result["translations"] == {"ru": "привет"}
     translator.translate_batch.assert_not_called()
     repo.save.assert_not_called()
 
@@ -53,15 +54,23 @@ def test_translate_card_fetches_and_saves() -> None:
     card = make_card(None)
     repo = Mock()
     repo.get_by_id_for_user.return_value = card
+    deck = Mock()
+    deck.language = "en"
+    repo_decks = Mock()
+    repo_decks.get_by_id.return_value = deck
     translator = Mock()
     translator.translate_batch.return_value = [TranslatedWord(word="hello", translation="привет")]
-    service = build_service(repo, translator)
+    service = CardService(repository=repo, deck_repository=repo_decks, translator=translator)
 
     result = service.translate_card(1, "u1")
 
     assert result is not None
     assert result["translation"] == "привет"
-    translator.translate_batch.assert_called_once_with([("hello", "приветствие")])
+    translator.translate_batch.assert_called_once_with(
+        [("hello", "приветствие")],
+        source_language="en",
+        target_language="ru",
+    )
     repo.save.assert_called_once_with(card)
 
 
@@ -86,5 +95,5 @@ def test_translate_card_llm_failure_raises_and_keeps_field() -> None:
     with pytest.raises(TranslationUnavailableError):
         service.translate_card(1, "u1")
 
-    assert card.translation is None
+    assert card.translations == {}
     repo.save.assert_not_called()

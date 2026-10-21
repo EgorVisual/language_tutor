@@ -56,3 +56,13 @@ class UserRepository:
     def get_by_id(self, user_id: str) -> User | None:
         with Session(self._engine) as session:
             return session.query(User).filter(User.id == user_id).first()
+
+    def update_support_language(self, user_id: str, language: str) -> User | None:
+        with Session(self._engine) as session:
+            user = session.query(User).filter(User.id == user_id).first()
+            if user is None:
+                return None
+            user.support_language = language  # type: ignore[assignment]
+            session.commit()
+            session.refresh(user)
+            return user

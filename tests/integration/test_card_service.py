@@ -13,7 +13,7 @@ def test_collect_from_exchange_creates_card_for_new_word() -> None:
     repo = Mock()
     repo.get_by_front.return_value = None
     deck_repo = Mock()
-    deck_repo.get_or_create_default.return_value = Mock(id=5)
+    deck_repo.get_or_create_default_for_language.return_value = Mock(id=5)
     service = build_service(repo, deck_repo)
 
     raw = (
@@ -25,15 +25,21 @@ def test_collect_from_exchange_creates_card_for_new_word() -> None:
     added = service.collect_from_exchange(raw, "u1")
 
     assert added == 1
+    deck_repo.get_or_create_default_for_language.assert_called_once_with("u1", "en")
     repo.get_by_front.assert_called_once_with("accommodate", 5, "u1")
-    repo.create.assert_called_once_with(front="accommodate", back="to provide with a room.", deck_id=5)
+    repo.create.assert_called_once_with(
+        front="accommodate",
+        back="to provide with a room.",
+        deck_id=5,
+        translations={"ru": "to provide with a room."},
+    )
 
 
 def test_collect_from_exchange_skips_duplicates_and_headers() -> None:
     repo = Mock()
     repo.get_by_front.side_effect = [Mock(), None]
     deck_repo = Mock()
-    deck_repo.get_or_create_default.return_value = Mock(id=5)
+    deck_repo.get_or_create_default_for_language.return_value = Mock(id=5)
     service = build_service(repo, deck_repo)
 
     raw = "**hello** — greeting.\n---\n**world** — the earth.\n"
@@ -42,7 +48,9 @@ def test_collect_from_exchange_skips_duplicates_and_headers() -> None:
 
     assert added == 1
     assert repo.create.call_count == 1
-    repo.create.assert_called_once_with(front="world", back="the earth.", deck_id=5)
+    repo.create.assert_called_once_with(
+        front="world", back="the earth.", deck_id=5, translations={"ru": "the earth."}
+    )
 
 
 def test_collect_from_exchange_returns_zero_for_empty_text() -> None:
@@ -80,6 +88,7 @@ def test_update_card_updates_fields_and_saves() -> None:
     card = Mock()
     card.id = 7
     card.deck_id = 1
+    card.translations = {}
     repo = Mock()
     repo.get_by_id_for_user.return_value = card
     repo.get_by_front.return_value = None
@@ -98,6 +107,7 @@ def test_update_card_allows_keeping_own_front() -> None:
     card = Mock()
     card.id = 7
     card.deck_id = 1
+    card.translations = {}
     existing = Mock()
     existing.id = 7
     repo = Mock()
@@ -115,6 +125,7 @@ def test_update_card_raises_on_duplicate_front_of_other_card() -> None:
     card = Mock()
     card.id = 7
     card.deck_id = 1
+    card.translations = {}
     other = Mock()
     other.id = 9
     repo = Mock()

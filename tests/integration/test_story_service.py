@@ -40,7 +40,9 @@ def make_story_mock() -> Mock:
     story.title = "Title"
     story.size = "medium"
     story.level = 3
-    story.sentences = [{"en": "Hi.", "ru": "Привет."}]
+    story.sentences = [{"text": "Hi.", "translation": "Привет."}]
+    story.language = "en"
+    story.translation_language = "ru"
     story.target_words = []
     story.created_at = datetime(2025, 1, 1, tzinfo=timezone.utc)
     return story
@@ -52,12 +54,12 @@ def test_generate_raises_when_deck_missing() -> None:
     service = build_service(deck_repo=deck_repo)
 
     with pytest.raises(StoryDeckNotFoundError):
-        service.generate(99, "u1", "medium", 3)
+        service.generate(99, "u1", "medium", 3, "ru")
 
 
 def test_generate_raises_when_generator_returns_none() -> None:
     deck_repo = Mock()
-    deck_repo.get_by_id.return_value = Mock(id=1)
+    deck_repo.get_by_id.return_value = Mock(id=1, language="en")
     card_repo = Mock()
     card_repo.fetch_all.return_value = []
     generator = Mock()
@@ -65,12 +67,12 @@ def test_generate_raises_when_generator_returns_none() -> None:
     service = build_service(deck_repo=deck_repo, card_repo=card_repo, generator=generator)
 
     with pytest.raises(StoryGenerationError):
-        service.generate(1, "u1", "medium", 3)
+        service.generate(1, "u1", "medium", 3, "ru")
 
 
 def test_generate_builds_request_and_saves_story() -> None:
     deck_repo = Mock()
-    deck_repo.get_by_id.return_value = Mock(id=1)
+    deck_repo.get_by_id.return_value = Mock(id=1, language="en")
     card_repo = Mock()
     card_repo.fetch_all.return_value = []
     story_repo = Mock()
@@ -79,7 +81,7 @@ def test_generate_builds_request_and_saves_story() -> None:
     generator = Mock()
     generator.generate.return_value = GeneratedStory(
         title="New Story",
-        sentences=[GeneratedSentence(en="Hi.", ru="Привет.")],
+        sentences=[GeneratedSentence(text="Hi.", translation="Привет.")],
     )
     service = build_service(
         deck_repo=deck_repo,
@@ -88,20 +90,24 @@ def test_generate_builds_request_and_saves_story() -> None:
         generator=generator,
     )
 
-    result = service.generate(1, "u1", "medium", 3)
+    result = service.generate(1, "u1", "medium", 3, "ru")
 
     assert result["id"] == "s1"
     request = generator.generate.call_args.args[0]
     assert request.level == 3
     assert request.size == "medium"
     assert request.recent_titles == ["Old Story"]
+    assert request.language == "en"
+    assert request.translation_language == "ru"
     story_repo.create.assert_called_once_with(
         deck_id=1,
         title="New Story",
         size="medium",
         level=3,
-        sentences=[{"en": "Hi.", "ru": "Привет."}],
+        sentences=[{"text": "Hi.", "translation": "Привет."}],
         target_words=[],
+        language="en",
+        translation_language="ru",
     )
 
 
@@ -149,15 +155,21 @@ def test_save_card_translates_and_creates_card() -> None:
         card_service=card_service,
     )
 
-    result = service.save_card("s1", "u1", "bank", "I go to the bank.")
+    result = service.save_card("s1", "u1", "bank", "I go to the bank.", "ru")
 
     assert result == {"id": 9}
+    translator.translate_batch.assert_called_once_with(
+        [("bank", "I go to the bank.")],
+        source_language="en",
+        target_language="ru",
+    )
     card_service.create_card.assert_called_once_with(
         front="bank",
         back="банк",
         deck_id=5,
         example="I go to the bank.",
         translation="банк",
+        support_language="ru",
         user_id="u1",
     )
 
@@ -168,7 +180,7 @@ def test_save_card_raises_when_story_missing() -> None:
     service = build_service(story_repo=story_repo)
 
     with pytest.raises(StoryNotFoundError):
-        service.save_card("missing", "u1", "bank", None)
+        service.save_card("missing", "u1", "bank", None, "ru")
 
 
 def test_save_card_raises_when_translation_fails() -> None:
@@ -179,4 +191,4 @@ def test_save_card_raises_when_translation_fails() -> None:
     service = build_service(story_repo=story_repo, translator=translator)
 
     with pytest.raises(StoryTranslationUnavailableError):
-        service.save_card("s1", "u1", "bank", None)
+        service.save_card("s1", "u1", "bank", None, "ru")

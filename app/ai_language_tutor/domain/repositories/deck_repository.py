@@ -8,31 +8,35 @@ from sqlalchemy.orm import Session
 from ..models.card import Card
 from ..models.deck import (
     DEFAULT_DECK_NAME as DEFAULT_DECK_NAME,
+    DEFAULT_DECK_LANGUAGE as DEFAULT_DECK_LANGUAGE,
     Deck,
 )
 
 
 class DeckRepository:
-    def _get_or_create(self, session: Session, user_id: str, name: str) -> Deck:
+    def _get_or_create(self, session: Session, user_id: str, name: str, language: str) -> Deck:
         deck = (
             session.query(Deck)
-            .filter(Deck.user_id == user_id, Deck.name == name)
+            .filter(Deck.user_id == user_id, Deck.name == name, Deck.language == language)
             .first()
         )
         if deck is None:
-            deck = Deck(user_id=user_id, name=name)
+            deck = Deck(user_id=user_id, name=name, language=language)
             session.add(deck)
             session.commit()
             session.refresh(deck)
         return deck
 
-    def get_or_create_default(self, user_id: str) -> Deck:
+    def get_or_create_default_for_language(self, user_id: str, language: str) -> Deck:
         with Session(engine) as session:
-            return self._get_or_create(session, user_id, DEFAULT_DECK_NAME)
+            return self._get_or_create(session, user_id, DEFAULT_DECK_NAME, language)
 
-    def create(self, user_id: str, name: str) -> Deck:
+    def get_or_create_default(self, user_id: str) -> Deck:
+        return self.get_or_create_default_for_language(user_id, DEFAULT_DECK_LANGUAGE)
+
+    def create(self, user_id: str, name: str, language: str = DEFAULT_DECK_LANGUAGE) -> Deck:
         with Session(engine) as session:
-            deck = Deck(user_id=user_id, name=name)
+            deck = Deck(user_id=user_id, name=name, language=language)
             session.add(deck)
             session.commit()
             session.refresh(deck)
@@ -80,6 +84,19 @@ class DeckRepository:
             if deck is None:
                 return False
             deck.name = name
+            session.commit()
+            return True
+
+    def count_cards(self, deck_id: int) -> int:
+        with Session(engine) as session:
+            return session.query(Card).filter(Card.deck_id == deck_id).count()
+
+    def update_language(self, deck_id: int, user_id: str, language: str) -> bool:
+        with Session(engine) as session:
+            deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
+            if deck is None:
+                return False
+            deck.language = language  # type: ignore[assignment]
             session.commit()
             return True
 

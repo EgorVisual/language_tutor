@@ -7,7 +7,7 @@ from ai_language_tutor.transcriber import Transcriber
 
 
 class GroqTranscriber(Transcriber):
-    def transcribe(self, audio: bytes) -> str:
+    def transcribe(self, audio: bytes, language: str | None = None) -> str:
         audio_buffer = io.BytesIO(audio)
         segmented_audio = AudioSegment.from_file(audio_buffer)
 
@@ -19,6 +19,6 @@ class GroqTranscriber(Transcriber):
         transcript = groq_client.audio.transcriptions.create(
             model=SETTINGS.GROQ.DEFAULT_MODEL,
             file=wav_buffer,
-            language=SETTINGS.GROQ.LANGUAGE,
+            language=language or SETTINGS.GROQ.LANGUAGE,
         )
         return transcript.text

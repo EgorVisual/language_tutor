@@ -18,10 +18,21 @@ def make_card(
 ) -> Mock:
     card = Mock()
     card.id = card_id
+    card.front = f"front{card_id}"
+    card.back = f"back{card_id}"
+    card.translations = {}
+    card.example = None
+    card.transcription = None
+    card.part_of_speech = None
+    card.deck_id = 5
+    card.ease_factor = 2.5
+    card.review_count = 0
+    card.lapses = 0
     card.difficulty = difficulty
     card.repetitions = repetitions
     card.interval_minutes = interval_minutes
     card.due_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    card.created_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
     return card
 
 
@@ -185,7 +196,7 @@ def build_client(service_mock: Mock) -> TestClient:
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_card_service] = lambda: service_mock
-    app.dependency_overrides[get_current_user] = lambda: Mock(id="u1")
+    app.dependency_overrides[get_current_user] = lambda: Mock(id="u1", support_language="ru")
     return TestClient(app)
 
 
@@ -197,7 +208,7 @@ def test_session_endpoint_delegates_with_defaults() -> None:
     response = client.get("/cards/session?deck_id=5")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 20, 10, 30, "any")
+    service.build_session.assert_called_once_with(5, "u1", 20, 10, 30, "any", support_language="ru")
 
 
 def test_session_endpoint_passes_settings() -> None:
@@ -208,7 +219,7 @@ def test_session_endpoint_passes_settings() -> None:
     response = client.get("/cards/session?deck_id=5&limit=50&new_pct=100&learning_pct=0")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 50, 100, 0, "any")
+    service.build_session.assert_called_once_with(5, "u1", 50, 100, 0, "any", support_language="ru")
 
 
 def test_session_endpoint_clamps_limit_range() -> None:
@@ -219,7 +230,7 @@ def test_session_endpoint_clamps_limit_range() -> None:
     response = client.get("/cards/session?deck_id=5&limit=999")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 50, 10, 30, "any")
+    service.build_session.assert_called_once_with(5, "u1", 50, 10, 30, "any", support_language="ru")
 
 
 def test_session_endpoint_passes_difficulty_focus() -> None:
@@ -230,7 +241,7 @@ def test_session_endpoint_passes_difficulty_focus() -> None:
     response = client.get("/cards/session?deck_id=5&difficulty_focus=hard")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 20, 10, 30, "hard")
+    service.build_session.assert_called_once_with(5, "u1", 20, 10, 30, "hard", support_language="ru")
 
 
 def test_session_endpoint_rejects_unknown_difficulty_focus() -> None:

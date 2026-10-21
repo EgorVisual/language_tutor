@@ -1,6 +1,7 @@
 from core.config import SETTINGS
 from core.log_config import logger
 from core.openrouter import openrouter_client
+from ai_language_tutor.languages.registry import DEFAULT_SUPPORT_LANGUAGE, DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.decks.utils.llm_json import parse_json_array
 from ai_language_tutor.services.decks.translation.prompt import build_translation_prompt
 from ai_language_tutor.services.decks.translation.translator import (
@@ -13,10 +14,15 @@ class OpenRouterWordTranslator(WordTranslator):
     def __init__(self, model: str | None = None) -> None:
         self._model = model or (SETTINGS.OPENROUTER.DEFAULT_MODEL or "openrouter/free")
 
-    def translate_batch(self, words: list[tuple[str, str]]) -> list[TranslatedWord]:
+    def translate_batch(
+        self,
+        words: list[tuple[str, str]],
+        source_language: str = DEFAULT_LEARNING_LANGUAGE,
+        target_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> list[TranslatedWord]:
         if not words:
             return []
-        prompt = build_translation_prompt(words)
+        prompt = build_translation_prompt(words, source_language, target_language)
         try:
             completion = openrouter_client.chat.completions.create(
                 model=self._model,

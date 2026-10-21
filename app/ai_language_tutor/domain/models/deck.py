@@ -6,6 +6,7 @@ from sqlalchemy.orm import relationship
 
 
 DEFAULT_DECK_NAME = "General"
+DEFAULT_DECK_LANGUAGE = "en"
 
 
 def _now() -> datetime:
@@ -18,6 +19,7 @@ class Deck(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     name = Column(String, nullable=False)
+    language = Column(String, nullable=False, default=DEFAULT_DECK_LANGUAGE)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=_now, onupdate=_now)
 

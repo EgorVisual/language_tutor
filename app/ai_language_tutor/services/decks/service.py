@@ -1,6 +1,11 @@
 from typing import Any
 from datetime import datetime, timezone
 
+from ai_language_tutor.languages.registry import (
+    DEFAULT_SUPPORT_LANGUAGE,
+    DEFAULT_LEARNING_LANGUAGE,
+    is_registered,
+)
 from ai_language_tutor.services.cards.service import CardService, CardAlreadyExistsError
 from ai_language_tutor.services.decks.utils.txt_parser import TxtParser
 from ai_language_tutor.services.decks.utils.apkg_parser import APKGParser
@@ -8,13 +13,43 @@ from ai_language_tutor.services.decks.mappers.deck_mapper import deck_to_dict
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 
 
+class DeckNotFoundError(Exception):
+    pass
+
+
+class DeckNotEmptyError(Exception):
+    pass
+
+
+class UnknownLanguageError(Exception):
+    pass
+
+
 class DeckService:
     def __init__(self, repository: DeckRepository) -> None:
         self._repository = repository
 
-    def create_deck(self, user_id: str, name: str) -> dict[str, Any]:
-        deck = self._repository.create(user_id, name)
-        return deck_to_dict(deck)
+    def create_deck(self, user_id: str, name: str, language: str = DEFAULT_LEARNING_LANGUAGE) -> dict[str, Any]:
+        if not is_registered(language):
+            raise UnknownLanguageError(language)
+        deck = self._repository.create(user_id, name, language)
+        result: dict[str, Any] = deck_to_dict(deck)
+        return result
+
+    def update_language(self, deck_id: int, user_id: str, language: str) -> dict[str, Any]:
+        if not is_registered(language):
+            raise UnknownLanguageError(language)
+        deck = self._repository.get_by_id(deck_id, user_id)
+        if deck is None:
+            raise DeckNotFoundError(deck_id)
+        if self._repository.count_cards(deck_id) > 0:
+            raise DeckNotEmptyError(deck_id)
+        self._repository.update_language(deck_id, user_id, language)
+        updated = self._repository.get_by_id(deck_id, user_id)
+        if updated is None:
+            raise DeckNotFoundError(deck_id)
+        result: dict[str, Any] = deck_to_dict(updated)
+        return result
 
     def list_decks(self, user_id: str) -> list[dict[str, Any]]:
         now = datetime.now(timezone.utc)
@@ -34,7 +69,8 @@ class DeckService:
         deck = self._repository.get_by_id(deck_id, user_id)
         if deck is None:
             return None
-        return deck_to_dict(deck)
+        result: dict[str, Any] = deck_to_dict(deck)
+        return result
 
     def rename_deck(self, deck_id: int, user_id: str, name: str) -> bool:
         return self._repository.rename(deck_id, user_id, name)  # type: ignore[no-any-return]
@@ -48,7 +84,8 @@ class DeckService:
         user_id: str,
         file_content: bytes,
         card_service: CardService,
-        max_file_size_mb: int = 250
+        max_file_size_mb: int = 250,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any]:
         """Import cards from APKG file into specified deck."""
         import time
@@ -91,6 +128,7 @@ class DeckService:
                     deck_id=deck_id,
                     example=apkg_card.example,
                     user_id=user_id,
+                    support_language=support_language,
                 )
                 imported += 1
             except CardAlreadyExistsError:
@@ -129,6 +167,7 @@ class DeckService:
         file_content: bytes,
         card_service: CardService,
         max_file_size_mb: int = 50,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any]:
         import time
         start_time = time.time()
@@ -163,6 +202,7 @@ class DeckService:
                     example=txt_card.example,
                     part_of_speech=txt_card.part_of_speech,
                     user_id=user_id,
+                    support_language=support_language,
                 )
                 imported += 1
             except CardAlreadyExistsError:

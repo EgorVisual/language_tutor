@@ -28,7 +28,12 @@ async def get_due_cards(
 ) -> list[dict[str, Any]]:
     bounded_limit = min(max(limit, 1), 100)
     try:
-        return card_service.get_due(deck_id, current_user.id, bounded_limit)  # type: ignore[no-any-return]
+        return card_service.get_due(  # type: ignore[no-any-return]
+            deck_id,
+            current_user.id,
+            bounded_limit,
+            support_language=current_user.support_language,
+        )
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
 
@@ -57,7 +62,13 @@ async def get_session_cards(
         )
     try:
         return card_service.build_session(  # type: ignore[no-any-return]
-            deck_id, current_user.id, bounded_limit, bounded_new, bounded_learning, difficulty_focus
+            deck_id,
+            current_user.id,
+            bounded_limit,
+            bounded_new,
+            bounded_learning,
+            difficulty_focus,
+            support_language=current_user.support_language,
         )
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
@@ -82,7 +93,9 @@ async def list_cards(
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
     try:
-        return card_service.list_cards(current_user.id, deck_id)  # type: ignore[no-any-return]
+        return card_service.list_cards(  # type: ignore[no-any-return]
+            current_user.id, deck_id, support_language=current_user.support_language
+        )
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
 
@@ -106,6 +119,7 @@ async def create_card(
             part_of_speech=body.part_of_speech,
             translation=body.translation,
             user_id=current_user.id,
+            support_language=current_user.support_language,
         )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")
@@ -120,7 +134,9 @@ async def translate_card(
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> TranslateCardResponse:
     try:
-        result = card_service.translate_card(card_id, current_user.id)
+        result = card_service.translate_card(
+            card_id, current_user.id, support_language=current_user.support_language
+        )
     except TranslationUnavailableError:
         raise HTTPException(status_code=502, detail="Translation failed")
     if result is None:
@@ -159,6 +175,7 @@ async def update_card(
             difficulty=body.difficulty,
             part_of_speech=body.part_of_speech,
             translation=body.translation,
+            support_language=current_user.support_language,
         )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")

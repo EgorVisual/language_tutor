@@ -22,7 +22,7 @@ class TestAPKGImportAPI:
         
         # Mock successful import
         mock_deck_service.import_apkg.return_value = {
-            "imported": ”, 100,
+            "imported": 100,
             "failed": 5,
             "duplicate_skipped": 15,
             "total_attempted": 120,

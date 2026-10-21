@@ -5,12 +5,14 @@ from ai_language_tutor.domain.models.card import Card
 
 class CardMapper:
     @staticmethod
-    def to_dict(card: Card) -> dict[str, Any]:
+    def to_dict(card: Card, support_language: str | None = None) -> dict[str, Any]:
+        translations = dict(card.translations or {})
         return {
             "id": card.id,
             "front": card.front,
             "back": card.back,
-            "translation": card.translation,
+            "translation": translations.get(support_language) if support_language else None,
+            "translations": translations,
             "example": card.example,
             "transcription": card.transcription,
             "difficulty": card.difficulty,
@@ -27,4 +29,5 @@ class CardMapper:
         }
 
 
-card_to_dict = CardMapper.to_dict
+def card_to_dict(card: Card, support_language: str | None = None) -> dict[str, Any]:
+    return CardMapper.to_dict(card, support_language)

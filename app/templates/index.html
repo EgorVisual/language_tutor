@@ -1241,6 +1241,61 @@
             color: var(--text-primary);
         }
 
+        .lang-select {
+            border: 1px solid var(--assistant-border);
+            background: var(--bg);
+            color: var(--text-primary);
+            border-radius: 10px;
+            padding: 7px 6px;
+            font-size: 13px;
+            font-family: inherit;
+            cursor: pointer;
+            max-width: 132px;
+        }
+
+        .lang-select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .lang-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            border-radius: 6px;
+            padding: 1px 6px;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 10px;
+            font-weight: 600;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .deck-chip .lang-badge {
+            margin-left: 6px;
+        }
+
+        .modal-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 480px) {
+            .header-info span[data-i18n="app.tagline"] {
+                display: none;
+            }
+
+            .lang-select {
+                max-width: 92px;
+            }
+
+            .logout-btn {
+                padding: 8px 9px;
+            }
+        }
+
         .conv-profile {
             display: block;
             font-size: 11px;
@@ -1867,6 +1922,13 @@
             color: var(--text-secondary);
             min-width: 24px;
             text-align: right;
+        }
+
+        .difficulty-panel-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.45;
+            margin: 0;
         }
 
         .difficulty-panel-actions {
@@ -2672,15 +2734,15 @@
 <body>
     <div class="auth-overlay" id="auth-overlay">
         <div class="auth-card">
-            <h2>Language Tutor</h2>
+            <h2 data-i18n="app.title">Language Tutor</h2>
             <p class="auth-subtitle" id="auth-subtitle">Sign in to continue</p>
             <form id="auth-form">
                 <label class="auth-field">
-                    <span>Email</span>
+                    <span data-i18n="auth.email">Email</span>
                     <input type="email" id="auth-email" autocomplete="email" required>
                 </label>
                 <label class="auth-field">
-                    <span>Password</span>
+                    <span data-i18n="auth.password">Password</span>
                     <input type="password" id="auth-password" autocomplete="current-password" required>
                 </label>
                 <div class="auth-error" id="auth-error"></div>
@@ -2708,22 +2770,26 @@
                     <button class="menu-btn" id="menu-btn">☰</button>
                     <div class="avatar">T</div>
                     <div class="header-info">
-                        <h1>Language Tutor</h1>
-                        <span>AI-powered English teacher</span>
+                        <h1 data-i18n="app.title">Language Tutor</h1>
+                        <span data-i18n="app.tagline">AI-powered English teacher</span>
+                        <span class="lang-badge" id="chat-language-badge" hidden></span>
                     </div>
                 </div>
-                <button class="logout-btn" id="logout-btn" title="Sign out">Sign out</button>
+                <div class="header-actions">
+                    <select class="lang-select" id="ui-lang-select" data-i18n-title="lang.interface" title="Interface language"></select>
+                    <button class="logout-btn" id="logout-btn" data-i18n="nav.signout" data-i18n-title="nav.signout" title="Sign out">Sign out</button>
+                </div>
             </header>
 
             <nav class="tabs">
-                <button class="tab active" data-tab="chat">Chat</button>
-                <button class="tab" data-tab="deck">Decks</button>
+                <button class="tab active" data-tab="chat" data-i18n="nav.chat">Chat</button>
+                <button class="tab" data-tab="deck" data-i18n="nav.decks">Decks</button>
             </nav>
 
             <div class="chat-view" id="chat-view">
                 <div class="chat-toolbar">
-                    <button class="auto-speak-toggle" id="blur-toggle" title="Blur tutor messages">◐</button>
-                    <button class="auto-speak-toggle" id="auto-speak-toggle" title="Auto-play responses">♫</button>
+                    <button class="auto-speak-toggle" id="blur-toggle" data-i18n-title="chat.blur" title="Blur tutor messages">◐</button>
+                    <button class="auto-speak-toggle" id="auto-speak-toggle" data-i18n-title="chat.autoplay" title="Auto-play responses">♫</button>
                 </div>
 
                 <div class="message-container" id="message-container">
@@ -2731,17 +2797,17 @@
                 </div>
 
                 <div class="input-area" id="input-area">
-                    <button class="btn" id="record-button" title="Hold to record"></button>
+                    <button class="btn" id="record-button" data-i18n-title="chat.hold_to_record" title="Hold to record"></button>
                     <div class="input-wrapper">
-                        <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off">
-                        <button class="btn" id="send-button" title="Send">→</button>
+                        <input type="text" id="user-input" data-i18n-placeholder="chat.placeholder" placeholder="Type a message..." autocomplete="off">
+                        <button class="btn" id="send-button" data-i18n-title="chat.send" title="Send">→</button>
                     </div>
                 </div>
             </div>
 
             <div class="deck-view" id="deck-view" hidden>
                 <div class="deck-chip-bar">
-                    <button class="new-deck-btn" id="new-deck-btn">+ New deck</button>
+                    <button class="new-deck-btn" id="new-deck-btn" data-i18n="decks.new">+ New deck</button>
                     <div class="deck-chips" id="deck-chips"></div>
                 </div>
 
@@ -2749,85 +2815,87 @@
                     <div class="deck-detail" id="deck-detail" hidden>
                         <div class="deck-detail-header">
                             <span class="deck-title" id="deck-title"></span>
-                            <button class="deck-menu-btn" id="deck-menu-btn" title="Deck actions" aria-haspopup="menu" aria-expanded="false">⋮</button>
+                            <span class="lang-badge" id="deck-language-badge" hidden></span>
+                            <button class="deck-menu-btn" id="deck-menu-btn" data-i18n-title="decks.actions" data-i18n-aria-label="decks.actions" title="Deck actions" aria-haspopup="menu" aria-expanded="false">⋮</button>
                             <div class="deck-menu" id="deck-menu" role="menu" hidden>
                                 <div class="deck-menu-sheet-header">
-                                    <span class="deck-menu-sheet-title">Deck actions</span>
-                                    <button class="deck-menu-close" id="deck-menu-close-btn" aria-label="Close">✕</button>
+                                    <span class="deck-menu-sheet-title" data-i18n="decks.actions">Deck actions</span>
+                                    <button class="deck-menu-close" id="deck-menu-close-btn" data-i18n-aria-label="decks.close" aria-label="Close">✕</button>
                                 </div>
-                                <div class="deck-menu-group-title">Process</div>
-                                <button class="deck-menu-item" id="deck-difficulty-btn" role="menuitem"><span class="deck-menu-icon">⚡</span> Rate difficulty</button>
+                                <div class="deck-menu-group-title" data-i18n="decks.process">Process</div>
+                                <button class="deck-menu-item" id="deck-difficulty-btn" role="menuitem"><span class="deck-menu-icon">⚡</span> <span data-i18n="decks.rate_difficulty">Rate difficulty</span></button>
                                 <div class="deck-menu-separator"></div>
-                                <div class="deck-menu-group-title">Stories</div>
-                                <button class="deck-menu-item" id="deck-story-btn" role="menuitem"><span class="deck-menu-icon">📖</span> Story for this deck</button>
+                                <div class="deck-menu-group-title" data-i18n="nav.stories">Stories</div>
+                                <button class="deck-menu-item" id="deck-story-btn" role="menuitem"><span class="deck-menu-icon">📖</span> <span data-i18n="story.for_deck">Story for this deck</span></button>
                                 <div class="deck-menu-separator"></div>
-                                <div class="deck-menu-group-title">Manage</div>
-                                <button class="deck-menu-item" id="deck-rename-btn" role="menuitem"><span class="deck-menu-icon">✏</span> Rename deck</button>
-                                <button class="deck-menu-item" id="deck-import-btn" role="menuitem"><span class="deck-menu-icon">📥</span> Import</button>
-                                <button class="deck-menu-item" id="deck-delete-btn" role="menuitem"><span class="deck-menu-icon">🗑</span> Delete deck</button>
-                                <button class="deck-menu-cancel" id="deck-menu-cancel-btn">Cancel</button>
+                                <div class="deck-menu-group-title" data-i18n="deck.manage">Manage</div>
+                                <button class="deck-menu-item" id="deck-rename-btn" role="menuitem"><span class="deck-menu-icon">✏</span> <span data-i18n="deck.rename">Rename deck</span></button>
+                                <button class="deck-menu-item" id="deck-import-btn" role="menuitem"><span class="deck-menu-icon">📥</span> <span data-i18n="deck.import">Import</span></button>
+                                <button class="deck-menu-item" id="deck-delete-btn" role="menuitem"><span class="deck-menu-icon">🗑</span> <span data-i18n="deck.delete">Delete deck</span></button>
+                                <button class="deck-menu-cancel" id="deck-menu-cancel-btn" data-i18n="deck.cancel">Cancel</button>
                             </div>
                         </div>
                         <div class="deck-menu-backdrop" id="deck-menu-backdrop" hidden></div>
                         <div class="deck-summary" id="deck-summary" hidden></div>
 
                         <div class="deck-cta-row" id="deck-cta-row">
-                            <button class="btn-outline" id="add-card-toggle-btn">+ Add card</button>
-                            <button class="reveal-btn" id="deck-practice-btn">▶ Practice</button>
+                            <button class="btn-outline" id="add-card-toggle-btn" data-i18n="decks.add_card">+ Add card</button>
+                            <button class="reveal-btn" id="deck-practice-btn" data-i18n="decks.practice">▶ Practice</button>
                         </div>
 
                         <div class="difficulty-panel" id="difficulty-panel" hidden>
-                            <div class="difficulty-panel-title">Process cards</div>
+                            <div class="difficulty-panel-title" data-i18n="decks.process_cards">Process cards</div>
                             <label class="difficulty-panel-op">
-                                <input type="checkbox" id="process-op-score" checked> Rate difficulty
+                                <input type="checkbox" id="process-op-score" checked> <span data-i18n="decks.rate_difficulty">Rate difficulty</span>
                             </label>
                             <label class="difficulty-panel-op">
-                                <input type="checkbox" id="process-op-translate"> Translate
+                                <input type="checkbox" id="process-op-translate"> <span data-i18n="process.op_translate">Translate</span>
                             </label>
                             <div class="difficulty-panel-row">
                                 <input type="range" id="difficulty-count-slider" min="1" max="50" value="50">
                                 <span class="difficulty-panel-value" id="difficulty-panel-value">50</span>
                             </div>
                             <label class="difficulty-panel-op">
-                                <input type="checkbox" id="process-overwrite-all"> Redo everything
+                                <input type="checkbox" id="process-overwrite-all"> <span data-i18n="process.redo">Redo everything</span>
                             </label>
+                            <p class="difficulty-panel-hint" data-i18n="process.rescore_hint">Difficulty ratings are not recalculated automatically when you change the support language. Use “Redo everything” to score them again.</p>
                             <div class="difficulty-panel-actions">
-                                <button class="new-chat-btn" id="difficulty-start-btn">Process</button>
-                                <button class="card-action-btn" id="difficulty-cancel-btn">Cancel</button>
+                                <button class="new-chat-btn" id="difficulty-start-btn" data-i18n="decks.process">Process</button>
+                                <button class="card-action-btn" id="difficulty-cancel-btn" data-i18n="deck.cancel">Cancel</button>
                             </div>
                         </div>
 
                         <div class="card-toolbar">
-                            <input type="text" id="card-search-input" class="card-toolbar-search" placeholder="🔍 Search..." autocomplete="off">
+                            <input type="text" id="card-search-input" class="card-toolbar-search" data-i18n-placeholder="decks.search" placeholder="🔍 Search..." autocomplete="off">
                             <div class="sort-segments" id="sort-segments">
-                                <button type="button" class="sort-segment" data-key="front" title="Алфавит">А</button>
-                                <button type="button" class="sort-segment" data-key="practice" title="Практика">📅</button>
+                                <button type="button" class="sort-segment" data-key="front" data-i18n-title="decks.sort_alphabet" title="Alphabet">А</button>
+                                <button type="button" class="sort-segment" data-key="practice" data-i18n-title="decks.sort_practice" title="Practice">📅</button>
                             </div>
-                            <button class="card-toolbar-dir" id="card-sort-dir-btn" title="По возрастанию">↑</button>
+                            <button class="card-toolbar-dir" id="card-sort-dir-btn" data-i18n-title="decks.sort_due_asc" title="Due ascending">↑</button>
                         </div>
 
                         <form class="add-card-form" id="add-card-form" hidden>
-                            <input type="text" id="card-front-input" placeholder="Word / phrase (front)" autocomplete="off">
-                            <input type="text" id="card-transcription-input" placeholder="Transcription (IPA)" autocomplete="off">
-                            <input type="text" id="card-pos-input" placeholder="Part of speech (optional)" autocomplete="off">
-                            <textarea id="card-back-input" rows="2" placeholder="Meaning (back)"></textarea>
-                            <textarea id="card-translation-input" rows="2" placeholder="Translation (optional)"></textarea>
-                            <textarea id="card-example-input" rows="2" placeholder="Example (optional)"></textarea>
+                            <input type="text" id="card-front-input" data-i18n-placeholder="card.front" placeholder="Word / phrase (front)" autocomplete="off">
+                            <input type="text" id="card-transcription-input" data-i18n-placeholder="card.transcription" placeholder="Transcription (IPA)" autocomplete="off">
+                            <input type="text" id="card-pos-input" data-i18n-placeholder="card.part_of_speech" placeholder="Part of speech (optional)" autocomplete="off">
+                            <textarea id="card-back-input" rows="2" data-i18n-placeholder="card.back" placeholder="Meaning (back)"></textarea>
+                            <textarea id="card-translation-input" rows="2" data-i18n-placeholder="card.translation" placeholder="Translation (optional)"></textarea>
+                            <textarea id="card-example-input" rows="2" data-i18n-placeholder="card.example" placeholder="Example (optional)"></textarea>
                             <select id="card-difficulty-input" class="card-edit-input"></select>
-                            <button class="new-chat-btn" type="submit">Add card</button>
+                            <button class="new-chat-btn" type="submit" data-i18n="card.add">Add card</button>
                         </form>
-                        
+
                         <div class="import-progress" id="import-progress" hidden>
-                            <div class="import-progress-text" id="import-progress-text">Importing APKG file...</div>
+                            <div class="import-progress-text" id="import-progress-text" data-i18n="decks.importing">Importing APKG file...</div>
                             <div class="import-progress-bar">
                                 <div class="import-progress-fill" id="import-progress-fill"></div>
                             </div>
                         </div>
 
-                        <div class="cards-list-title">Cards in this deck</div>
+                        <div class="cards-list-title" data-i18n="decks.cards_in_deck">Cards in this deck</div>
                         <div class="cards-list" id="cards-list"></div>
                     </div>
-                    <div class="review-empty" id="decks-empty" hidden>
+                    <div class="review-empty" id="decks-empty" hidden data-i18n="decks.no_decks">
                         No decks yet. Create your first deck to start building flashcards.
                     </div>
                 </div>
@@ -2848,38 +2916,38 @@
                             <div class="difficulty-badge" id="card-difficulty" hidden></div>
                             <div class="card-front" id="card-front"></div>
                             <div class="card-transcription" id="card-transcription" hidden></div>
-                            <button class="speak-front-btn" id="card-speak-btn" title="Read aloud">♪</button>
-                            <button class="reveal-btn" id="card-reveal">Show answer</button>
+                            <button class="speak-front-btn" id="card-speak-btn" data-i18n-title="card.read_aloud" title="Read aloud">♪</button>
+                            <button class="reveal-btn" id="card-reveal" data-i18n="card.show_answer">Show answer</button>
                             <div class="card-back" id="card-back" hidden>
                                 <span id="card-back-text"></span>
-                                <button class="speak-front-btn" id="card-speak-back-btn" title="Read back aloud">♪</button>
+                                <button class="speak-front-btn" id="card-speak-back-btn" data-i18n-title="card.read_back_aloud" title="Read back aloud">♪</button>
                             </div>
                             <div class="card-back" id="card-example" hidden>
                                 <span id="card-example-text"></span>
-                                <button class="speak-front-btn" id="card-speak-example-btn" title="Read example aloud">♪</button>
+                                <button class="speak-front-btn" id="card-speak-example-btn" data-i18n-title="card.read_example_aloud" title="Read example aloud">♪</button>
                             </div>
                             <div class="card-back card-translation" id="card-translation" hidden>
                                 <span id="card-translation-text" hidden></span>
-                                <span class="card-translation-btn" id="card-translation-btn" hidden>Перевод</span>
+                                <span class="card-translation-btn" id="card-translation-btn" hidden data-i18n="card.translate">Translate</span>
                                 <span class="card-translation-status" id="card-translation-status" hidden></span>
                             </div>
                             <div class="grade-buttons" id="grade-buttons" hidden>
-                                <button class="grade-btn g-again" data-grade="again">Again</button>
-                                <button class="grade-btn g-hard" data-grade="hard">Hard</button>
-                                <button class="grade-btn g-good" data-grade="good">Good</button>
-                                <button class="grade-btn g-easy" data-grade="easy">Easy</button>
+                                <button class="grade-btn g-again" data-grade="again" data-i18n="card.again">Again</button>
+                                <button class="grade-btn g-hard" data-grade="hard" data-i18n="card.hard">Hard</button>
+                                <button class="grade-btn g-good" data-grade="good" data-i18n="card.good">Good</button>
+                                <button class="grade-btn g-easy" data-grade="easy" data-i18n="card.easy">Easy</button>
                             </div>
                             <div class="review-timing-overlay" id="review-timing-overlay">
-                                <div class="review-timing-title">Следующее повторение</div>
+                                <div class="review-timing-title" data-i18n="card.next_review">Next review</div>
                                 <div class="review-timing-text" id="review-timing-text"></div>
                             </div>
-                            <button class="card-cancel-btn" id="review-exit-btn">Exit review</button>
+                            <button class="card-cancel-btn" id="review-exit-btn" data-i18n="card.exit_review">Exit review</button>
                         </div>
 
                         <div class="review-empty" id="review-empty" hidden>
-                            No cards due in this deck.
+                            <span data-i18n="decks.no_cards_due">No cards due in this deck.</span>
                             <div class="review-empty-actions">
-                                <button class="reveal-btn" id="review-back-btn">Back to Decks</button>
+                                <button class="reveal-btn" id="review-back-btn" data-i18n="card.back_to_decks">Back to Decks</button>
                             </div>
                         </div>
                     </div>
@@ -2890,25 +2958,31 @@
 
     <div class="modal-overlay" id="profile-modal">
         <div class="modal">
-            <h3>Choose tutor mode</h3>
+            <h3 data-i18n="practice.choose_mode">Choose tutor mode</h3>
+            <div class="session-setting">
+                <div class="session-setting-label">
+                    <span data-i18n="lang.dialog">Conversation language</span>
+                </div>
+                <select class="modal-input" id="conversation-language"></select>
+            </div>
             <div class="profile-list" id="profile-list"></div>
-            <button class="modal-cancel" id="profile-cancel">Cancel</button>
+            <button class="modal-cancel" id="profile-cancel" data-i18n="deck.cancel">Cancel</button>
         </div>
     </div>
 
     <div class="modal-overlay" id="session-settings-modal">
         <div class="modal">
-            <h3>Practice</h3>
+            <h3 data-i18n="practice.start">Start practice</h3>
             <div class="session-setting">
                 <div class="session-setting-label">
-                    <span>Cards per session</span>
+                    <span data-i18n="practice.cards_per_session">Cards per session</span>
                     <span id="session-limit-value">20</span>
                 </div>
                 <input type="range" class="session-limit-slider" id="session-limit-slider" min="1" max="50" step="1" value="20">
             </div>
             <div class="session-setting">
                 <div class="session-setting-label">
-                    <span>Composition (100%)</span>
+                    <span data-i18n="practice.composition">Composition (100%)</span>
                     <span></span>
                 </div>
                 <div class="composition-slider" id="composition-slider">
@@ -2924,32 +2998,32 @@
             </div>
             <div class="session-setting">
                 <div class="session-setting-label">
-                    <span>Difficulty focus</span>
+                    <span data-i18n="practice.difficulty_focus">Difficulty focus</span>
                     <span id="difficulty-focus-value">Any</span>
                 </div>
                 <div class="difficulty-focus-segments" id="difficulty-focus-segments">
-                    <button type="button" class="difficulty-focus-segment" data-focus="any">Any</button>
-                    <button type="button" class="difficulty-focus-segment" data-focus="hard">Hard</button>
-                    <button type="button" class="difficulty-focus-segment" data-focus="medium">Medium</button>
-                    <button type="button" class="difficulty-focus-segment" data-focus="low">Low</button>
+                    <button type="button" class="difficulty-focus-segment" data-focus="any" data-i18n="focus.any">Any</button>
+                    <button type="button" class="difficulty-focus-segment" data-focus="hard" data-i18n="focus.hard">Hard</button>
+                    <button type="button" class="difficulty-focus-segment" data-focus="medium" data-i18n="focus.medium">Medium</button>
+                    <button type="button" class="difficulty-focus-segment" data-focus="low" data-i18n="focus.low">Low</button>
                 </div>
             </div>
             <div class="session-setting session-setting-checkbox">
                 <label class="session-setting-label session-setting-checkbox-label">
                     <input type="checkbox" id="session-preview-toggle">
-                    <span>Show preview of session cards before starting</span>
+                    <span data-i18n="practice.show_preview">Show preview of session cards before starting</span>
                 </label>
             </div>
-            <button class="reveal-btn session-start-btn" id="session-start-btn">Start practice</button>
-            <button class="modal-cancel" id="session-cancel-btn">Cancel</button>
+            <button class="reveal-btn session-start-btn" id="session-start-btn" data-i18n="practice.start">Start practice</button>
+            <button class="modal-cancel" id="session-cancel-btn" data-i18n="deck.cancel">Cancel</button>
         </div>
     </div>
 
     <div class="modal-overlay" id="session-report-modal">
         <div class="modal session-report">
-            <h3>Session report</h3>
+            <h3 data-i18n="practice.report">Session report</h3>
             <div id="session-report-body"></div>
-            <button class="reveal-btn session-start-btn" id="session-report-finish-btn">Finish</button>
+            <button class="reveal-btn session-start-btn" id="session-report-finish-btn" data-i18n="practice.finish">Finish</button>
         </div>
     </div>
 
@@ -2958,28 +3032,28 @@
             <h3 id="preview-title">Session preview</h3>
             <div id="preview-summary" class="preview-summary"></div>
             <div id="preview-body" class="preview-body"></div>
-            <button class="reveal-btn session-start-btn" id="preview-begin-btn">Begin practice</button>
-            <button class="modal-cancel" id="preview-cancel-btn">Cancel</button>
+            <button class="reveal-btn session-start-btn" id="preview-begin-btn" data-i18n="practice.begin">Begin practice</button>
+            <button class="modal-cancel" id="preview-cancel-btn" data-i18n="deck.cancel">Cancel</button>
         </div>
     </div>
 
     <div class="modal-overlay" id="story-modal">
         <div class="modal story-modal">
-            <h3>📖 Story</h3>
+            <h3 data-i18n="story.title">📖 Story</h3>
             <div class="session-setting">
                 <div class="session-setting-label">
-                    <span>Size</span>
-                    <span id="story-size-value">Medium</span>
+                    <span data-i18n="story.size">Size</span>
+                    <span id="story-size-value" data-i18n="story.medium">Medium</span>
                 </div>
                 <div class="difficulty-focus-segments" id="story-size-segments">
-                    <button type="button" class="difficulty-focus-segment" data-size="small">Small</button>
-                    <button type="button" class="difficulty-focus-segment active" data-size="medium">Medium</button>
-                    <button type="button" class="difficulty-focus-segment" data-size="large">Large</button>
+                    <button type="button" class="difficulty-focus-segment" data-size="small" data-i18n="story.small">Small</button>
+                    <button type="button" class="difficulty-focus-segment active" data-size="medium" data-i18n="story.medium">Medium</button>
+                    <button type="button" class="difficulty-focus-segment" data-size="large" data-i18n="story.large">Large</button>
                 </div>
             </div>
             <div class="session-setting">
                 <div class="session-setting-label">
-                    <span>Level</span>
+                    <span data-i18n="story.level">Level</span>
                     <span id="story-level-value">3</span>
                 </div>
                 <div class="difficulty-focus-segments" id="story-level-segments">
@@ -2990,10 +3064,10 @@
                     <button type="button" class="difficulty-focus-segment" data-level="5">5</button>
                 </div>
             </div>
-            <button class="reveal-btn session-start-btn" id="story-generate-btn">Generate story</button>
+            <button class="reveal-btn session-start-btn" id="story-generate-btn" data-i18n="story.generate">Generate story</button>
             <div class="story-generate-status" id="story-generate-status" hidden></div>
             <div class="story-list" id="story-list"></div>
-            <button class="modal-cancel" id="story-cancel-btn">Cancel</button>
+            <button class="modal-cancel" id="story-cancel-btn" data-i18n="deck.cancel">Cancel</button>
         </div>
     </div>
 
@@ -3002,75 +3076,78 @@
             <div class="story-reader-headings">
                 <div class="story-reader-title" id="story-reader-title"></div>
                 <div class="story-reader-meta" id="story-reader-meta"></div>
+                <span class="lang-badge" id="story-reader-language" hidden></span>
             </div>
-            <button class="story-reader-close" id="story-reader-close">Close</button>
+            <button class="story-reader-close" id="story-reader-close" data-i18n="decks.close">Close</button>
         </div>
         <div class="story-reader-body" id="story-reader-body"></div>
     </div>
 
     <div class="story-frag-panel" id="story-frag-panel">
         <div class="story-frag-actions">
-            <button class="story-frag-btn" id="story-frag-translate-btn">Перевести</button>
-            <button class="story-frag-btn primary" id="story-frag-save-btn">В деку</button>
+            <button class="story-frag-btn" id="story-frag-translate-btn" data-i18n="story.translate">Translate</button>
+            <button class="story-frag-btn primary" id="story-frag-save-btn" data-i18n="story.to_deck">To deck</button>
         </div>
         <div class="story-frag-result" id="story-frag-result" hidden></div>
     </div>
 
     <div class="modal-overlay" id="new-deck-modal">
         <div class="modal">
-            <h3>New deck</h3>
+            <h3 data-i18n="deck.new_title">New deck</h3>
             <div class="modal-body">
-                <input type="text" class="modal-input" id="new-deck-name-input" placeholder="Deck name" autocomplete="off">
+                <input type="text" class="modal-input" id="new-deck-name-input" data-i18n-placeholder="deck.name" placeholder="Deck name" autocomplete="off">
+                <label class="modal-label" for="new-deck-language" data-i18n="deck.language">Deck language</label>
+                <select class="modal-input" id="new-deck-language"></select>
             </div>
             <div class="modal-actions">
-                <button class="btn-outline" id="new-deck-cancel-btn">Cancel</button>
-                <button class="reveal-btn" id="new-deck-create-btn">Create</button>
+                <button class="btn-outline" id="new-deck-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+                <button class="reveal-btn" id="new-deck-create-btn" data-i18n="deck.create">Create</button>
             </div>
         </div>
     </div>
 
     <div class="modal-overlay" id="rename-deck-modal">
         <div class="modal">
-            <h3>Rename deck</h3>
+            <h3 data-i18n="deck.rename_title">Rename deck</h3>
             <div class="modal-body">
-                <input type="text" class="modal-input" id="rename-deck-name-input" placeholder="Deck name" autocomplete="off">
+                <input type="text" class="modal-input" id="rename-deck-name-input" data-i18n-placeholder="deck.name" placeholder="Deck name" autocomplete="off">
             </div>
             <div class="modal-actions">
-                <button class="btn-outline" id="rename-deck-cancel-btn">Cancel</button>
-                <button class="reveal-btn" id="rename-deck-save-btn">Save</button>
+                <button class="btn-outline" id="rename-deck-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+                <button class="reveal-btn" id="rename-deck-save-btn" data-i18n="deck.save">Save</button>
             </div>
         </div>
     </div>
 
     <div class="modal-overlay" id="delete-deck-modal">
         <div class="modal">
-            <h3>Delete deck?</h3>
+            <h3 data-i18n="deck.delete_title">Delete deck?</h3>
             <div class="modal-body">
                 <div class="modal-text" id="delete-deck-text"></div>
             </div>
             <div class="modal-actions">
-                <button class="btn-outline" id="delete-deck-cancel-btn">Cancel</button>
-                <button class="btn-danger" id="delete-deck-confirm-btn">Delete</button>
+                <button class="btn-outline" id="delete-deck-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+                <button class="btn-danger" id="delete-deck-confirm-btn" data-i18n="deck.delete_action">Delete</button>
             </div>
         </div>
     </div>
 
     <div class="modal-overlay" id="import-format-modal">
         <div class="modal">
-            <h3>Import to deck</h3>
+            <h3 data-i18n="import.title">Import to deck</h3>
             <div class="import-format-grid">
                 <button class="import-format-option" id="import-format-apkg-btn">
                     <span class="import-format-icon">📥</span>
                     <span class="import-format-label">APKG</span>
-                    <span class="import-format-desc">Anki package</span>
+                    <span class="import-format-desc" data-i18n="import.apkg_desc">Anki package</span>
                 </button>
                 <button class="import-format-option" id="deck-import-txt-btn">
                     <span class="import-format-icon">📄</span>
                     <span class="import-format-label">TXT</span>
-                    <span class="import-format-desc">tab-separated</span>
+                    <span class="import-format-desc" data-i18n="import.txt_desc">tab-separated</span>
                 </button>
             </div>
-            <button class="modal-cancel" id="import-format-cancel-btn">Cancel</button>
+            <button class="modal-cancel" id="import-format-cancel-btn" data-i18n="deck.cancel">Cancel</button>
         </div>
     </div>
 
@@ -3079,7 +3156,7 @@
             <h3 id="import-report-title">Import complete</h3>
             <div class="import-report-list" id="import-report-list"></div>
             <div class="import-report-errors" id="import-report-errors" hidden></div>
-            <button class="reveal-btn" id="import-report-ok-btn" style="width:100%; margin-top:14px;">OK</button>
+            <button class="reveal-btn" id="import-report-ok-btn" data-i18n="decks.ok" style="width:100%; margin-top:14px;">OK</button>
         </div>
     </div>
 
@@ -3129,6 +3206,155 @@
         var allConversations = [];
         var profiles = [];
 
+        var uiLangSelect = document.getElementById('ui-lang-select');
+        var conversationLanguageSelect = document.getElementById('conversation-language');
+        var newDeckLanguageSelect = document.getElementById('new-deck-language');
+        var chatLanguageBadge = document.getElementById('chat-language-badge');
+        var deckLanguageBadge = document.getElementById('deck-language-badge');
+        var storyReaderLanguage = document.getElementById('story-reader-language');
+
+        var UI_LANGUAGES = [];
+        var UI_LANGUAGE_MAP = {};
+        var UI_DEFAULT_LEARNING = 'en';
+        var UI = { lang: 'en', strings: {}, plurals: {}, fallbackStrings: {}, fallbackPlurals: {} };
+        var currentConversationLanguage = null;
+
+        function formatTemplate(template, params) {
+            if (!params) return template;
+            return template.replace(/\{(\w+)\}/g, function(match, key) {
+                return params[key] !== undefined && params[key] !== null ? String(params[key]) : match;
+            });
+        }
+
+        function t(key, params) {
+            var value = UI.strings[key];
+            if (value === undefined || value === null) value = UI.fallbackStrings[key];
+            if (value === undefined || value === null) return key;
+            return formatTemplate(value, params);
+        }
+
+        function pluralCategory(code, n) {
+            n = Math.abs(Number(n) || 0);
+            if (code === 'ru') {
+                var m10 = n % 10, m100 = n % 100;
+                if (m10 === 1 && m100 !== 11) return 'one';
+                if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'few';
+                return 'many';
+            }
+            if (code === 'ja') return 'other';
+            if (code === 'fr') return (n === 0 || n === 1) ? 'one' : 'other';
+            return n === 1 ? 'one' : 'other';
+        }
+
+        function tPlural(key, n) {
+            var forms = UI.plurals[key] || UI.fallbackPlurals[key];
+            if (!forms) return String(n);
+            var template = forms[pluralCategory(UI.lang, n)] || forms.other || '';
+            return formatTemplate(template, { n: n });
+        }
+
+        function applyI18n(root) {
+            root = root || document;
+            root.querySelectorAll('[data-i18n]').forEach(function(el) {
+                el.textContent = t(el.getAttribute('data-i18n'));
+            });
+            root.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
+                el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
+            });
+            root.querySelectorAll('[data-i18n-title]').forEach(function(el) {
+                el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
+            });
+            root.querySelectorAll('[data-i18n-aria-label]').forEach(function(el) {
+                el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label')));
+            });
+        }
+
+        function languageByCode(code) {
+            return UI_LANGUAGE_MAP[code] || null;
+        }
+
+        function languageBadgeText(code) {
+            var lang = languageByCode(code);
+            if (!lang) return code ? code.toUpperCase() : '';
+            return lang.flag + ' ' + lang.name_native;
+        }
+
+        function fillLanguageSelect(select, selected) {
+            if (!select) return;
+            select.innerHTML = '';
+            UI_LANGUAGES.forEach(function(lang) {
+                var option = document.createElement('option');
+                option.value = lang.code;
+                option.textContent = lang.flag + ' ' + lang.name_native;
+                select.appendChild(option);
+            });
+            if (selected) select.value = selected;
+        }
+
+        function fetchJson(url) {
+            return fetch(url).then(function(response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            });
+        }
+
+        function loadLanguages() {
+            return fetchJson('/api/v1/languages/').then(function(data) {
+                UI_LANGUAGES = data.languages || [];
+                UI_LANGUAGE_MAP = {};
+                UI_LANGUAGES.forEach(function(lang) { UI_LANGUAGE_MAP[lang.code] = lang; });
+                UI_DEFAULT_LEARNING = data.default_learning_language || 'en';
+                fillLanguageSelect(uiLangSelect, UI.lang);
+                fillLanguageSelect(conversationLanguageSelect, UI_DEFAULT_LEARNING);
+                fillLanguageSelect(newDeckLanguageSelect, UI_DEFAULT_LEARNING);
+            }).catch(function(err) {
+                console.error('Failed to load languages:', err);
+            });
+        }
+
+        function loadUiDictionary(code) {
+            var englishPromise = fetchJson('/api/v1/languages/en/ui/').catch(function() { return null; });
+            var targetPromise = code === 'en'
+                ? englishPromise
+                : fetchJson('/api/v1/languages/' + encodeURIComponent(code) + '/ui/').catch(function() { return null; });
+            return Promise.all([englishPromise, targetPromise]).then(function(results) {
+                var english = results[0];
+                var target = results[1] || english;
+                UI.lang = code;
+                UI.strings = (target && target.strings) || {};
+                UI.plurals = (target && target.plurals) || {};
+                UI.fallbackStrings = (english && english.strings) || {};
+                UI.fallbackPlurals = (english && english.plurals) || {};
+                applyI18n(document);
+                refreshDynamicUi();
+            });
+        }
+
+        function refreshDynamicUi() {
+            if (authOverlay.classList.contains('open')) setAuthMode(authMode);
+            renderConversationList();
+            if (profiles.length) renderProfileList();
+            renderComposition();
+            renderDifficultyFocus();
+            updateSortDirButton();
+            if (decks.length) {
+                renderDeckChips();
+                renderCurrentDeckHeader();
+            }
+            selectStorySize(storySize);
+            if (currentStory) {
+                storyReaderMeta.textContent = formatStoryMeta(currentStory);
+                updateStoryLanguageBadge();
+            }
+            updateChatLanguageBadge();
+        }
+
+        var uiReady = loadLanguages().then(function() {
+            var stored = localStorage.getItem('uiLang');
+            var code = stored && UI_LANGUAGE_MAP[stored] ? stored : 'en';
+            return loadUiDictionary(code);
+        });
+
         var nativeFetch = window.fetch.bind(window);
         window.fetch = function(input, init) {
             var url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -3144,17 +3370,17 @@
             authMode = mode;
             authError.textContent = '';
             if (mode === 'login') {
-                authSubtitle.textContent = 'Sign in to continue';
-                authSubmit.textContent = 'Sign in';
+                authSubtitle.textContent = t('auth.signin_title');
+                authSubmit.textContent = t('auth.signin');
                 authPassword.setAttribute('autocomplete', 'current-password');
-                authSwitchText.textContent = 'No account?';
-                authSwitchLink.textContent = 'Create one';
+                authSwitchText.textContent = t('auth.no_account');
+                authSwitchLink.textContent = t('auth.create_one');
             } else {
-                authSubtitle.textContent = 'Create your account';
-                authSubmit.textContent = 'Sign up';
+                authSubtitle.textContent = t('auth.signup_title');
+                authSubmit.textContent = t('auth.signup');
                 authPassword.setAttribute('autocomplete', 'new-password');
-                authSwitchText.textContent = 'Already have an account?';
-                authSwitchLink.textContent = 'Sign in';
+                authSwitchText.textContent = t('auth.have_account');
+                authSwitchLink.textContent = t('auth.signin');
             }
         }
 
@@ -3187,28 +3413,23 @@
                 body: JSON.stringify({ email: authEmail.value, password: authPassword.value })
             }).then(function(response) {
                 if (response.ok) {
-                    return response.json().then(function(user) {
-                        currentUser = user;
-                        hideAuthOverlay();
-                        resetClientState();
-                        initData();
-                    });
+                    return response.json().then(applyUser);
                 }
                 return response.json().then(function(data) {
                     var detail = data && data.detail;
                     if (response.status === 409) {
-                        authError.textContent = 'This email is already registered.';
+                        authError.textContent = t('auth.email_exists');
                     } else if (response.status === 422) {
-                        authError.textContent = 'Enter a valid email and a password of at least 8 characters.';
+                        authError.textContent = t('auth.invalid_form');
                     } else if (response.status === 401) {
-                        authError.textContent = 'Invalid email or password.';
+                        authError.textContent = t('auth.invalid_credentials');
                     } else {
-                        authError.textContent = (typeof detail === 'string' && detail) || 'Something went wrong. Try again.';
+                        authError.textContent = (typeof detail === 'string' && detail) || t('auth.generic_error');
                     }
                 });
             }).catch(function(err) {
                 console.error('Auth request failed:', err);
-                authError.textContent = 'Network error. Try again.';
+                authError.textContent = t('auth.network_error');
             }).finally(function() {
                 authSubmit.disabled = false;
             });
@@ -3233,20 +3454,61 @@
                 });
         });
 
+        uiLangSelect.addEventListener('change', function() {
+            var code = this.value;
+            if (!UI_LANGUAGE_MAP[code]) return;
+            localStorage.setItem('uiLang', code);
+            loadUiDictionary(code);
+            if (currentUser) {
+                fetch('/api/v1/settings/', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ support_language: code })
+                }).then(function(r) {
+                    if (!r.ok) throw new Error('Failed to update settings');
+                    loadProfiles();
+                    if (currentDeckId) loadDeckCards();
+                }).catch(function(err) {
+                    console.error('Failed to update settings:', err);
+                });
+            }
+        });
+
         function initData() {
             loadProfiles();
             loadConversations();
             userInput.focus();
         }
 
+        function applyUser(user) {
+            currentUser = user;
+            hideAuthOverlay();
+            resetClientState();
+            syncUiWithSettings().finally(initData);
+        }
+
+        function syncUiWithSettings() {
+            return fetchJson('/api/v1/settings/').then(function(settings) {
+                var code = settings && settings.support_language;
+                if (!code || !UI_LANGUAGE_MAP[code]) return null;
+                localStorage.setItem('uiLang', code);
+                fillLanguageSelect(uiLangSelect, code);
+                if (code === UI.lang) {
+                    applyI18n(document);
+                    refreshDynamicUi();
+                    return null;
+                }
+                return loadUiDictionary(code);
+            }).catch(function(err) {
+                console.error('Failed to load settings:', err);
+                return null;
+            });
+        }
+
         function checkAuth() {
             nativeFetch('/api/v1/auth/me').then(function(response) {
                 if (response.ok) {
-                    return response.json().then(function(user) {
-                        currentUser = user;
-                        hideAuthOverlay();
-                        initData();
-                    });
+                    return response.json().then(applyUser);
                 }
                 showAuthOverlay('login');
             }).catch(function(err) {
@@ -3348,7 +3610,7 @@
                         corrBlock.className = 'correction-block';
                         var label1 = document.createElement('div');
                         label1.className = 'meta-label';
-                        label1.textContent = 'Correction';
+                        label1.textContent = t('chat.correction');
                         corrBlock.appendChild(label1);
                         var corrText = document.createElement('div');
                         corrText.className = 'correction-text';
@@ -3362,7 +3624,7 @@
                         whyBlock.className = 'why-block';
                         var labelWhy = document.createElement('div');
                         labelWhy.className = 'meta-label';
-                        labelWhy.textContent = 'Why';
+                        labelWhy.textContent = t('chat.why');
                         whyBlock.appendChild(labelWhy);
                         var whyText = document.createElement('div');
                         whyText.className = 'why-text';
@@ -3376,7 +3638,7 @@
                         upgBlock.className = 'upgrade-block';
                         var label2 = document.createElement('div');
                         label2.className = 'meta-label';
-                        label2.textContent = 'Improvement';
+                        label2.textContent = t('chat.improvement');
                         upgBlock.appendChild(label2);
                         var upgText = document.createElement('div');
                         upgText.className = 'upgrade-text';
@@ -3386,7 +3648,7 @@
                         if (data.new_words && data.new_words.length > 0) {
                             var nwLabel = document.createElement('div');
                             nwLabel.className = 'meta-label nw-label';
-                            nwLabel.textContent = 'New words';
+                            nwLabel.textContent = t('chat.new_words');
                             upgBlock.appendChild(nwLabel);
                             var list = document.createElement('div');
                             list.className = 'nw-list';
@@ -3417,19 +3679,19 @@
                 const blurBtn = document.createElement('button');
                 blurBtn.className = 'blur-btn';
                 blurBtn.textContent = '👁';
-                blurBtn.title = 'Blur this message';
+                blurBtn.title = t('chat.blur_this');
                 blurBtn.addEventListener('click', function() {
                     const blurred = el.classList.toggle('blurred');
                     blurBtn.classList.toggle('active', blurred);
-                    blurBtn.title = blurred ? 'Reveal this message' : 'Blur this message';
+                    blurBtn.title = blurred ? t('chat.reveal_this') : t('chat.blur_this');
                 });
                 actions.appendChild(blurBtn);
 
                 const btn = document.createElement('button');
                 btn.className = 'speak-btn';
                 btn.textContent = '♪';
-                btn.title = 'Read aloud';
-                btn.addEventListener('click', function() { toggleSpeech(data.answer, btn); });
+                btn.title = t('chat.read_aloud');
+                btn.addEventListener('click', function() { toggleSpeech(data.answer, btn, currentConversationLanguage); });
                 actions.appendChild(btn);
 
                 el.appendChild(actions);
@@ -3437,7 +3699,7 @@
                 if (blurEnabled) {
                     el.classList.add('blurred');
                     blurBtn.classList.add('active');
-                    blurBtn.title = 'Reveal this message';
+                    blurBtn.title = t('chat.reveal_this');
                 }
             } else {
                 el.textContent = textOrData;
@@ -3464,12 +3726,12 @@
             const blurBtn = document.createElement('button');
             blurBtn.className = 'blur-btn';
             blurBtn.textContent = '👁';
-            blurBtn.title = 'Blur this message';
+            blurBtn.title = t('chat.blur_this');
             actions.appendChild(blurBtn);
             const btn = document.createElement('button');
             btn.className = 'speak-btn';
             btn.textContent = '♪';
-            btn.title = 'Read aloud';
+            btn.title = t('chat.read_aloud');
             actions.appendChild(btn);
             el.appendChild(actions);
 
@@ -3561,7 +3823,27 @@
 
         let currentSpeech = null;
 
-        function toggleSpeech(text, btn) {
+        function currentDeckLanguage() {
+            var deck = decks.find(function(d) { return d.id === currentDeckId; });
+            return (deck && deck.language) ? deck.language : (UI_DEFAULT_LEARNING || 'en');
+        }
+
+        function speechLanguageCode(code) {
+            if (code && UI_LANGUAGE_MAP[code]) return code;
+            if (currentConversationLanguage && UI_LANGUAGE_MAP[currentConversationLanguage]) {
+                return currentConversationLanguage;
+            }
+            var deck = decks.find(function(d) { return d.id === currentDeckId; });
+            if (deck && deck.language && UI_LANGUAGE_MAP[deck.language]) return deck.language;
+            return UI_DEFAULT_LEARNING || 'en';
+        }
+
+        function speechTagFor(code) {
+            var lang = languageByCode(code);
+            return lang && lang.tts_tag ? lang.tts_tag : code;
+        }
+
+        function toggleSpeech(text, btn, languageCode) {
             if (currentSpeech && !currentSpeech.ended) {
                 window.speechSynthesis.cancel();
                 document.querySelectorAll('.speak-btn.speaking').forEach(b => b.classList.remove('speaking'));
@@ -3569,18 +3851,20 @@
                 return;
             }
 
+            var code = speechLanguageCode(languageCode);
             var utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'en-US';
+            utterance.lang = speechTagFor(code);
             utterance.rate = 0.9;
             utterance.pitch = 1.0;
 
+            var prefix = String(utterance.lang).slice(0, 2).toLowerCase();
             var voices = window.speechSynthesis.getVoices();
-            var englishVoice = voices.find(function(v) {
-                return v.lang.startsWith('en') && v.name.includes('Female');
+            var preferred = voices.find(function(v) {
+                return v.lang.toLowerCase().indexOf(prefix) === 0 && v.name.includes('Female');
             }) || voices.find(function(v) {
-                return v.lang.startsWith('en');
+                return v.lang.toLowerCase().indexOf(prefix) === 0;
             });
-            if (englishVoice) utterance.voice = englishVoice;
+            if (preferred) utterance.voice = preferred;
 
             utterance.onstart = function() { btn.classList.add('speaking'); };
             utterance.onend = function() { btn.classList.remove('speaking'); currentSpeech = null; };
@@ -3657,7 +3941,7 @@
 
                 var title = document.createElement('span');
                 title.className = 'conv-title';
-                title.textContent = conv.title || 'Empty conversation';
+                title.textContent = conv.title || t('chat.empty');
                 item.appendChild(title);
 
                 var profileLabel = document.createElement('span');
@@ -3668,7 +3952,7 @@
                 var delBtn = document.createElement('button');
                 delBtn.className = 'conv-delete';
                 delBtn.textContent = '✕';
-                delBtn.title = 'Delete conversation';
+                delBtn.title = t('chat.delete_conversation');
                 delBtn.addEventListener('click', function(e) {
                     e.stopPropagation();
                     deleteConversation(conv.id);
@@ -3696,6 +3980,8 @@
                     blurToggle.classList.toggle('on', blurEnabled);
                     autoSpeakEnabled = data.pronunciation_enabled;
                     autoSpeakToggle.classList.toggle('on', autoSpeakEnabled);
+                    currentConversationLanguage = data.language || null;
+                    updateChatLanguageBadge();
                     data.messages.forEach(function(msg) {
                         if (msg.role === 'user') {
                             addMessage(msg.content, true);
@@ -3708,7 +3994,7 @@
                 })
                 .catch(function(err) {
                     console.error('Failed to load conversation:', err);
-                    addError('Failed to load conversation history.');
+                    addError(t('error.load_conversation_history'));
                 });
         }
 
@@ -3720,6 +4006,7 @@
         }
 
         function openProfileModal() {
+            fillLanguageSelect(conversationLanguageSelect, UI_DEFAULT_LEARNING);
             if (profiles.length === 0) {
                 loadProfiles(function() {
                     renderProfileList();
@@ -3772,13 +4059,28 @@
             });
         }
 
+        function updateChatLanguageBadge() {
+            if (!chatLanguageBadge) return;
+            if (!currentConversationLanguage) {
+                chatLanguageBadge.hidden = true;
+                chatLanguageBadge.textContent = '';
+                return;
+            }
+            chatLanguageBadge.hidden = false;
+            chatLanguageBadge.textContent = languageBadgeText(currentConversationLanguage);
+        }
+
         function createConversation(profileKey) {
             profileModal.classList.remove('open');
+            var language = conversationLanguageSelect && conversationLanguageSelect.value
+                ? conversationLanguageSelect.value
+                : UI_DEFAULT_LEARNING;
             fetch("/api/v1/conversations/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     profile: profileKey,
+                    language: language,
                     blur_enabled: blurEnabled,
                     pronunciation_enabled: autoSpeakEnabled
                 })
@@ -3790,6 +4092,8 @@
                     blurToggle.classList.toggle('on', blurEnabled);
                     autoSpeakEnabled = data.pronunciation_enabled;
                     autoSpeakToggle.classList.toggle('on', autoSpeakEnabled);
+                    currentConversationLanguage = data.language || language;
+                    updateChatLanguageBadge();
                     while (chatMessages.firstChild) {
                         chatMessages.removeChild(chatMessages.lastChild);
                     }
@@ -3861,7 +4165,7 @@
                     }
 
                     setLoading(true);
-                    userInput.value = "Transcribing audio...";
+                    userInput.value = t('chat.transcribing');
 
                     var mimeType = mediaRecorder.mimeType || 'audio/webm';
                     var ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
@@ -3871,6 +4175,7 @@
 
                     const formData = new FormData();
                     formData.append('audio_file', audioBlob, 'record.' + ext);
+                    formData.append('language', currentConversationLanguage || UI_DEFAULT_LEARNING);
 
                     fetch("/api/v1/transcriber/", {
                         method: "POST",
@@ -3885,7 +4190,7 @@
                     })
                     .catch(error => {
                         console.error(error);
-                        addError('Transcription failed. Please try again.');
+                        addError(t('chat.transcription_failed_retry'));
                     })
                     .finally(() => {
                         setLoading(false);
@@ -3896,7 +4201,7 @@
                 recordButton.classList.add('recording');
             } catch (err) {
                 console.error('Error accessing microphone:', err);
-                addError('Microphone access denied. Please allow microphone permissions.');
+                addError(t('chat.mic_denied'));
             }
         }
 
@@ -3926,7 +4231,7 @@
             addMessage(userMessage, true);
 
             setLoading(true);
-            userInput.value = "Waiting for response...";
+            userInput.value = t('chat.waiting');
 
             var messages = getMessagesFromDOM();
 
@@ -3939,7 +4244,8 @@
                     "model": "openrouter/free",
                     "streaming": true,
                     "messages": messages,
-                    "conversation_id": currentConversationId
+                    "conversation_id": currentConversationId,
+                    "language": currentConversationLanguage
                 })
             })
             .then(response => {
@@ -3958,7 +4264,7 @@
             .catch(error => {
                 removeTyping();
                 console.error(error);
-                addError('Failed to get response. Please try again.');
+                addError(t('chat.response_failed'));
             })
             .finally(() => {
                 setLoading(false);
@@ -4084,7 +4390,6 @@
         }
 
         var DIFFICULTY_FOCUSES = ['any', 'hard', 'medium', 'low'];
-        var DIFFICULTY_FOCUS_LABELS = { any: 'Any', hard: 'Hard', medium: 'Medium', low: 'Low' };
 
         function loadSessionSettings() {
             var settings = { limit: 20, newPct: 10, learningPct: 30, previewEnabled: true, difficultyFocus: 'any' };
@@ -4125,7 +4430,7 @@
                 }
             }
             document.getElementById('difficulty-focus-value').textContent =
-                DIFFICULTY_FOCUS_LABELS[sessionSettings.difficultyFocus] || 'Any';
+                t('focus.' + sessionSettings.difficultyFocus);
         }
 
         function bindDifficultyFocus() {
@@ -4155,7 +4460,8 @@
             document.getElementById('composition-marker-new').style.left = newPct + '%';
             document.getElementById('composition-marker-learning').style.left = (newPct + learningPct) + '%';
             document.getElementById('composition-labels').textContent =
-                'New ' + newPct + '% · Learning ' + learningPct + '% · Review ' + (100 - newPct - learningPct) + '%';
+                t('status.new') + ' ' + newPct + '% · ' + t('status.learning') + ' ' + learningPct +
+                '% · ' + t('status.review') + ' ' + (100 - newPct - learningPct) + '%';
         }
 
         function bindCompositionSlider() {
@@ -4253,7 +4559,7 @@
         document.getElementById('session-cancel-btn').addEventListener('click', function() {
             closeSessionSettings();
         });
-        
+
         // Create hidden file input for APKG import
         var importFileInput = document.createElement('input');
         importFileInput.type = 'file';
@@ -4266,10 +4572,10 @@
             if (!this.files || this.files.length === 0) {
                 return;
             }
-            
+
             var file = this.files[0];
             importApkg(file);
-            
+
             // Reset input to allow selecting same file again
             this.value = '';
         });
@@ -4286,41 +4592,34 @@
             if (!this.files || this.files.length === 0) {
                 return;
             }
-            
+
             var file = this.files[0];
             importTxt(file);
-            
+
             // Reset input to allow selecting same file again
             this.value = '';
         });
 
-        function pluralize(n, one, few, many) {
-            var mod10 = n % 10, mod100 = n % 100;
-            if (mod10 === 1 && mod100 !== 11) return one;
-            if ([2, 3, 4].indexOf(mod10) !== -1 && [12, 13, 14].indexOf(mod100) === -1) return few;
-            return many;
-        }
-
         function formatDuration(minutes) {
-            if (minutes <= 0) return "сейчас";
+            if (minutes <= 0) return t('practice.now');
             var d = Math.floor(minutes / 1440);
             var h = Math.floor((minutes % 1440) / 60);
             var m = minutes % 60;
             var parts = [];
-            if (d) parts.push(d + " " + pluralize(d, "день", "дня", "дней"));
-            if (h) parts.push(h + " " + pluralize(h, "час", "часа", "часов"));
-            if (m) parts.push(m + " " + pluralize(m, "минута", "минуты", "минут"));
-            return parts.join(" ");
+            if (d) parts.push(tPlural('days', d));
+            if (h) parts.push(tPlural('hours', h));
+            if (m) parts.push(tPlural('minutes', m));
+            return parts.join(' ');
         }
 
         function formatTimeLeft(dueAt) {
-            if (!dueAt) return "готово";
+            if (!dueAt) return t('practice.ready');
             var due = new Date(dueAt);
             var now = new Date();
-            if (due <= now) return "готово";
+            if (due <= now) return t('practice.ready');
             var diffMs = due - now;
             var diffMin = Math.ceil(diffMs / 60000);
-            return "через " + formatDuration(diffMin);
+            return t('practice.in') + ' ' + formatDuration(diffMin);
         }
 
         function nullIfBlank(value) {
@@ -4336,7 +4635,13 @@
             return 'new';
         }
 
-        var CARD_CATEGORY_LABELS = { new: 'Новая', learning: 'На обучении', review: 'Повторение' };
+        function cardCategoryLabel(key) {
+            if (key === 'new') return t('status.new');
+            if (key === 'learning') return t('status.learning');
+            if (key === 'review') return t('status.review');
+            if (key === 'overdue') return t('status.overdue');
+            return '';
+        }
 
         function cardStatus(card) {
             var now = new Date();
@@ -4345,16 +4650,16 @@
             var reps = card.repetitions || 0;
             var interval = card.interval_minutes || 0;
             if (reps === 0 && interval === 0) {
-                return { key: 'new', label: 'Новая', cls: 'new-card' };
+                return { key: 'new', label: cardCategoryLabel('new'), cls: 'new-card' };
             }
             if (isDue && reps > 0) {
-                return { key: 'overdue', label: 'Просрочена', cls: 'overdue' };
+                return { key: 'overdue', label: cardCategoryLabel('overdue'), cls: 'overdue' };
             }
             if (isDue) {
-                return { key: 'due', label: 'готово', cls: 'normal' };
+                return { key: 'due', label: t('practice.ready'), cls: 'normal' };
             }
             if (reps === 0 && interval > 0) {
-                return { key: 'learning', label: 'На обучении', cls: 'learning' };
+                return { key: 'learning', label: cardCategoryLabel('learning'), cls: 'learning' };
             }
             return { key: 'waiting', label: formatTimeLeft(card.due_at), cls: 'normal' };
         }
@@ -4487,6 +4792,12 @@
                 var chip = document.createElement('button');
                 chip.className = 'deck-chip' + (deck.id === currentDeckId ? ' active' : '');
                 chip.textContent = deck.name;
+                if (deck.language) {
+                    var langBadge = document.createElement('span');
+                    langBadge.className = 'lang-badge';
+                    langBadge.textContent = languageBadgeText(deck.language);
+                    chip.appendChild(langBadge);
+                }
                 if (deck.due_count > 0) {
                     var badge = document.createElement('span');
                     badge.className = 'due-badge';
@@ -4502,6 +4813,24 @@
             });
         }
 
+        function updateDeckLanguageBadge(deck) {
+            if (!deckLanguageBadge) return;
+            if (!deck || !deck.language) {
+                deckLanguageBadge.hidden = true;
+                deckLanguageBadge.textContent = '';
+                return;
+            }
+            deckLanguageBadge.hidden = false;
+            deckLanguageBadge.textContent = languageBadgeText(deck.language);
+        }
+
+        function renderCurrentDeckHeader() {
+            var deck = decks.find(function(d) { return d.id === currentDeckId; });
+            deckTitle.textContent = deck ? deck.name : '';
+            updateDeckLanguageBadge(deck);
+            updateDeckSummary(deck);
+        }
+
         function renderDeckDetail() {
             if (!currentDeckId || decks.length === 0) {
                 deckDetail.hidden = true;
@@ -4510,9 +4839,7 @@
             }
             decksEmpty.hidden = true;
             deckDetail.hidden = false;
-            var deck = decks.find(function(d) { return d.id === currentDeckId; });
-            deckTitle.textContent = deck ? deck.name : '';
-            updateDeckSummary(deck);
+            renderCurrentDeckHeader();
             visibleCount = CARD_PAGE_SIZE;
             loadDeckCards();
         }
@@ -4523,11 +4850,15 @@
                 return;
             }
             var parts = [
-                deck.card_count + ' ' + pluralize(deck.card_count, 'карта', 'карты', 'карт'),
-                deck.due_count + ' ' + pluralize(deck.due_count, 'карта', 'карты', 'карт') + ' к тренировке'
+                tPlural('cards', deck.card_count),
+                tPlural('due_cards', deck.due_count)
             ];
             if (deck.scored_count > 0 && deck.avg_difficulty != null) {
-                parts.push('сложность ' + Number(deck.avg_difficulty).toFixed(1) + ' (оценено ' + deck.scored_count + ' из ' + deck.card_count + ')');
+                parts.push(t('decks.difficulty_summary', {
+                    score: Number(deck.avg_difficulty).toFixed(1),
+                    scored: deck.scored_count,
+                    total: deck.card_count
+                }));
             }
             deckSummaryEl.textContent = parts.join(' · ');
             deckSummaryEl.hidden = false;
@@ -4541,9 +4872,9 @@
             var empty = document.createElement('div');
             empty.className = 'review-empty';
             if (cardSearchQuery && currentCards.length > 0) {
-                empty.textContent = 'No cards match "' + cardSearchQuery + '".';
+                empty.textContent = t('decks.no_cards_match', { query: cardSearchQuery });
             } else {
-                empty.textContent = 'No cards yet. Add words below or chat with the tutor to collect them.';
+                empty.textContent = t('decks.no_cards');
             }
             list.appendChild(empty);
         }
@@ -4663,7 +4994,7 @@
         function updateSortDirButton() {
             var btn = document.getElementById('card-sort-dir-btn');
             btn.textContent = cardSortDir === 'asc' ? '↑' : '↓';
-            btn.title = cardSortDir === 'asc' ? 'По возрастанию' : 'По убыванию';
+            btn.title = cardSortDir === 'asc' ? t('decks.sort_due_asc') : t('decks.sort_due_desc');
         }
 
         function renderSortSegments() {
@@ -4711,16 +5042,16 @@
             var progressEl = document.getElementById('import-progress');
             var progressText = document.getElementById('import-progress-text');
             var progressFill = document.getElementById('import-progress-fill');
-            
+
             progressEl.hidden = false;
-            progressText.textContent = 'Uploading APKG file...';
+            progressText.textContent = t('import.uploading_apkg');
             progressFill.style.width = '30%';
 
             var formData = new FormData();
             formData.append('file', file);
 
             try {
-                progressText.textContent = 'Importing cards...';
+                progressText.textContent = t('import.importing_cards');
                 progressFill.style.width = '60%';
 
                 var response = await fetch("/api/v1/decks/" + currentDeckId + "/import-apkg", {
@@ -4734,8 +5065,8 @@
                 }
 
                 var result = await response.json();
-                
-                progressText.textContent = 'Import complete!';
+
+                progressText.textContent = t('decks.import_complete');
                 progressFill.style.width = '100%';
 
                 showImportReport(result, 'APKG');
@@ -4752,30 +5083,30 @@
                 }, 2000);
 
             } catch (error) {
-                progressText.textContent = 'Import failed';
+                progressText.textContent = t('import.failed');
                 progressFill.style.width = '0%';
-                
-                var errorMessage = 'Import failed';
-                
+
+                var errorMessage = t('import.failed');
+
                 if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
-                    errorMessage = 'Network error: Cannot connect to server. Please check your internet connection.';
+                    errorMessage = t('import.network_error');
                 } else if (error.message.includes('400') || error.message.includes('Bad Request')) {
-                    errorMessage = 'Invalid file: ' + error.message;
+                    errorMessage = t('import.invalid_file') + ' ' + error.message;
                 } else if (error.message.includes('404')) {
-                    errorMessage = 'Deck not found. Please refresh the page and try again.';
+                    errorMessage = t('import.deck_not_found');
                 } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
-                    errorMessage = 'File too large. Maximum file size is 250MB.';
+                    errorMessage = t('import.file_too_large_250');
                 } else if (error.message.includes('500')) {
-                    errorMessage = 'Server error. Please try again later.';
+                    errorMessage = t('import.server_error');
                 } else {
                     errorMessage = error.message;
                 }
-                
+
                 showImportReport({ imported: 0, failed: 0, duplicate_skipped: 0, success_rate: 0,
                     processing_time_seconds: 0, cards_per_second: 0, total_attempted: 0,
                     errors: [errorMessage] }, 'APKG');
                 console.error('APKG import error:', error);
-                
+
                 // Hide progress after error
                 setTimeout(function() {
                     progressEl.hidden = true;
@@ -4793,14 +5124,14 @@
             var progressFill = document.getElementById('import-progress-fill');
 
             progressEl.hidden = false;
-            progressText.textContent = 'Uploading TXT file...';
+            progressText.textContent = t('import.uploading_txt');
             progressFill.style.width = '30%';
 
             var formData = new FormData();
             formData.append('file', file);
 
             try {
-                progressText.textContent = 'Importing cards...';
+                progressText.textContent = t('import.importing_cards');
                 progressFill.style.width = '60%';
 
                 var response = await fetch("/api/v1/decks/" + currentDeckId + "/import-txt", {
@@ -4815,7 +5146,7 @@
 
                 var result = await response.json();
 
-                progressText.textContent = 'Import complete!';
+                progressText.textContent = t('decks.import_complete');
                 progressFill.style.width = '100%';
 
                 showImportReport(result, 'TXT');
@@ -4830,19 +5161,19 @@
                 }, 2000);
 
             } catch (error) {
-                progressText.textContent = 'Import failed';
+                progressText.textContent = t('import.failed');
                 progressFill.style.width = '0%';
 
-                var errorMessage = 'Import failed';
+                var errorMessage = t('import.failed');
 
                 if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
-                    errorMessage = 'Network error: Cannot connect to server. Please check your internet connection.';
+                    errorMessage = t('import.network_error');
                 } else if (error.message.includes('404')) {
-                    errorMessage = 'Deck not found. Please refresh the page and try again.';
+                    errorMessage = t('import.deck_not_found');
                 } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
-                    errorMessage = 'File too large. Maximum file size is 50MB.';
+                    errorMessage = t('import.file_too_large_50');
                 } else if (error.message.includes('500')) {
-                    errorMessage = 'Server error. Please try again later.';
+                    errorMessage = t('import.server_error');
                 } else {
                     errorMessage = error.message;
                 }
@@ -4866,19 +5197,15 @@
             { max: 10, cls: 'd-extreme' }
         ];
 
-        var DIFFICULTY_LABELS = {
-            0: 'no score',
-            1: '1 · trivial',
-            2: '2 · easy',
-            3: '3 · basic',
-            4: '4 · simple',
-            5: '5 · moderate',
-            6: '6 · medium',
-            7: '7 · hard',
-            8: '8 · very hard',
-            9: '9 · extreme',
-            10: '10 · nearly impossible'
-        };
+        function difficultyLabel(score) {
+            if (!score) return t('card.no_score');
+            var level = Math.min(10, Math.max(1, Number(score) || 0));
+            return t('level.' + level) || String(score);
+        }
+
+        function difficultyTitle(score) {
+            return t('card.difficulty') + ' ' + score + ' ' + t('card.difficulty_of');
+        }
 
         function difficultyBadgeClass(score) {
             for (var i = 0; i < DIFFICULTY_GRADES.length; i++) {
@@ -4892,7 +5219,7 @@
             var el = document.createElement('span');
             el.className = 'difficulty-badge ' + difficultyBadgeClass(score);
             el.textContent = score + '/10';
-            el.title = 'Сложность: ' + score + ' из 10';
+            el.title = difficultyTitle(score);
             return el;
         }
 
@@ -4901,13 +5228,13 @@
             if (!score) return;
             el.className = 'difficulty-badge ' + difficultyBadgeClass(score);
             el.textContent = score + '/10';
-            el.title = 'Сложность: ' + score + ' из 10';
+            el.title = difficultyTitle(score);
         }
 
         function difficultyOptionsHtml(selected) {
             var html = '';
             for (var i = 0; i <= 10; i++) {
-                var label = DIFFICULTY_LABELS[i] || String(i);
+                var label = difficultyLabel(i);
                 var sel = String(i) === String(selected || 0) ? ' selected' : '';
                 html += '<option value="' + i + '"' + sel + '>' + label + '</option>';
             }
@@ -4922,7 +5249,7 @@
             difficultyScoring = true;
             deckDifficultyBtn.disabled = true;
             progressEl.hidden = false;
-            progressText.textContent = overwriteAll ? 'Processing all cards...' : 'Processing cards...';
+            progressText.textContent = overwriteAll ? t('process.all_cards') : t('process.cards');
             progressFill.style.width = '40%';
 
             fetch("/api/v1/decks/" + currentDeckId + "/process", {
@@ -4939,8 +5266,8 @@
                 return r.json();
             })
             .then(function(result) {
-                progressText.textContent = 'Done: scored ' + result.scored + ', translated ' + result.translated +
-                    ', skipped ' + result.failed;
+                progressText.textContent = t('process.done') + ' ' + result.scored + t('process.translated') + ' ' + result.translated +
+                    t('process.skipped') + ' ' + result.failed;
                 progressFill.style.width = '100%';
                 loadDeckCards();
                 loadDecks();
@@ -4951,7 +5278,7 @@
             })
             .catch(function(err) {
                 console.error('Failed to process cards:', err);
-                progressText.textContent = 'Processing failed';
+                progressText.textContent = t('process.failed');
                 progressFill.style.width = '0%';
                 setTimeout(function() {
                     progressEl.hidden = true;
@@ -4973,40 +5300,40 @@
 
                 var frontInput = document.createElement('input');
                 frontInput.className = 'card-edit-input';
-                frontInput.placeholder = 'Word / phrase (front)';
+                frontInput.placeholder = t('card.front');
                 frontInput.value = card.front;
                 form.appendChild(frontInput);
 
                 var transcriptionInput = document.createElement('input');
                 transcriptionInput.className = 'card-edit-input';
-                transcriptionInput.placeholder = 'Transcription (IPA)';
+                transcriptionInput.placeholder = t('card.transcription');
                 transcriptionInput.value = card.transcription || '';
                 form.appendChild(transcriptionInput);
 
                 var partOfSpeechInput = document.createElement('input');
                 partOfSpeechInput.className = 'card-edit-input';
-                partOfSpeechInput.placeholder = 'Part of speech (optional)';
+                partOfSpeechInput.placeholder = t('card.part_of_speech');
                 partOfSpeechInput.value = card.part_of_speech || '';
                 form.appendChild(partOfSpeechInput);
 
                 var backInput = document.createElement('textarea');
                 backInput.className = 'card-edit-input';
                 backInput.rows = 2;
-                backInput.placeholder = 'Meaning (back)';
+                backInput.placeholder = t('card.back');
                 backInput.value = card.back;
                 form.appendChild(backInput);
 
                 var translationInput = document.createElement('textarea');
                 translationInput.className = 'card-edit-input';
                 translationInput.rows = 2;
-                translationInput.placeholder = 'Translation (optional)';
+                translationInput.placeholder = t('card.translation');
                 translationInput.value = card.translation || '';
                 form.appendChild(translationInput);
 
                 var exampleInput = document.createElement('textarea');
                 exampleInput.className = 'card-edit-input';
                 exampleInput.rows = 2;
-                exampleInput.placeholder = 'Example (optional)';
+                exampleInput.placeholder = t('card.example');
                 exampleInput.value = card.example || '';
                 form.appendChild(exampleInput);
 
@@ -5020,7 +5347,7 @@
 
                 var saveBtn = document.createElement('button');
                 saveBtn.className = 'card-save-btn';
-                saveBtn.textContent = 'Save';
+                saveBtn.textContent = t('deck.save');
                 saveBtn.addEventListener('click', function() {
                     var front = frontInput.value.trim();
                     var back = backInput.value.trim();
@@ -5055,7 +5382,7 @@
 
                 var cancelBtn = document.createElement('button');
                 cancelBtn.className = 'card-cancel-btn';
-                cancelBtn.textContent = 'Cancel';
+                cancelBtn.textContent = t('deck.cancel');
                 cancelBtn.addEventListener('click', function() {
                     editingCardId = null;
                     renderDeckDetail();
@@ -5109,7 +5436,7 @@
             var editBtn = document.createElement('button');
             editBtn.className = 'card-action-btn';
             editBtn.textContent = '✎';
-            editBtn.title = 'Edit card';
+            editBtn.title = t('card.edit');
             editBtn.addEventListener('click', function() {
                 editingCardId = card.id;
                 var parent = item.parentNode;
@@ -5121,7 +5448,7 @@
             var delBtn = document.createElement('button');
             delBtn.className = 'card-action-btn delete';
             delBtn.textContent = '✕';
-            delBtn.title = 'Delete card';
+            delBtn.title = t('card.delete');
             delBtn.addEventListener('click', function() {
                 fetch("/api/v1/cards/" + card.id, { method: "DELETE" })
                     .then(function() {
@@ -5213,15 +5540,15 @@
 
         function showImportReport(result, formatLabel) {
             var rows = [
-                ['Импортировано', result.imported + ' карточек'],
-                ['Пропущено ошибок', String(result.failed)],
-                ['Дубликаты', String(result.duplicate_skipped)],
-                ['Успешно', (result.success_rate ? result.success_rate.toFixed(1) : '0.0') + '%'],
-                ['Время', result.processing_time_seconds + ' с'],
-                ['Скорость', (result.cards_per_second ? result.cards_per_second.toFixed(1) : '0') + ' карт/с'],
-                ['Всего обработано', String(result.total_attempted)]
+                [t('import.imported'), tPlural('cards', result.imported)],
+                [t('import.skipped_errors'), String(result.failed)],
+                [t('import.duplicates'), String(result.duplicate_skipped)],
+                [t('import.success'), (result.success_rate ? result.success_rate.toFixed(1) : '0.0') + '%'],
+                [t('import.time'), result.processing_time_seconds + ' ' + t('import.seconds')],
+                [t('import.speed'), (result.cards_per_second ? result.cards_per_second.toFixed(1) : '0') + ' ' + t('import.cards') + '/' + t('import.seconds')],
+                [t('import.total'), String(result.total_attempted)]
             ];
-            importReportTitle.textContent = formatLabel + ': импорт завершён';
+            importReportTitle.textContent = formatLabel + t('import.done_suffix');
             importReportList.innerHTML = rows.map(function(row) {
                 return '<div class="import-report-row"><span class="import-report-label">' + row[0] +
                     '</span><span class="import-report-value">' + row[1] + '</span></div>';
@@ -5229,11 +5556,11 @@
             var errors = result.errors || [];
             if (errors.length) {
                 importReportErrors.hidden = false;
-                importReportErrors.innerHTML = '<div class="import-report-errors-title">Ошибки (' + errors.length + '):</div>' +
+                importReportErrors.innerHTML = '<div class="import-report-errors-title">' + t('import.errors_title') + errors.length + '):</div>' +
                     errors.slice(0, 5).map(function(err) {
                         return '<div>' + err + '</div>';
                     }).join('') +
-                    (errors.length > 5 ? '<div>… и ещё ' + (errors.length - 5) + '</div>' : '');
+                    (errors.length > 5 ? '<div>' + t('import.more') + (errors.length - 5) + '</div>' : '');
             } else {
                 importReportErrors.hidden = true;
                 importReportErrors.innerHTML = '';
@@ -5292,6 +5619,7 @@
         newDeckBtn.addEventListener('click', function() {
             newDeckNameInput.value = '';
             newDeckCreateBtn.disabled = true;
+            fillLanguageSelect(newDeckLanguageSelect, UI_DEFAULT_LEARNING);
             openModal(newDeckModal);
             newDeckNameInput.focus();
         });
@@ -5299,10 +5627,13 @@
         function submitNewDeck() {
             var name = newDeckNameInput.value.trim();
             if (!name) return;
+            var language = newDeckLanguageSelect && newDeckLanguageSelect.value
+                ? newDeckLanguageSelect.value
+                : UI_DEFAULT_LEARNING;
             fetch("/api/v1/decks/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: name })
+                body: JSON.stringify({ name: name, language: language })
             })
             .then(function(r) { return r.json(); })
             .then(function(deck) {
@@ -5350,7 +5681,7 @@
         deckDeleteBtn.addEventListener('click', function() {
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
             if (!deck) return;
-            deleteDeckText.textContent = '«' + deck.name + '» — ' + (deck.card_count || 0) + ' карточек. Действие необратимо.';
+            deleteDeckText.textContent = '«' + deck.name + '» — ' + tPlural('cards', deck.card_count || 0) + '. ' + t('deck.delete_title');
             openModal(deleteDeckModal);
         });
 
@@ -5445,11 +5776,11 @@
             if (processOpScore.checked) operations.push('score');
             if (processOpTranslate.checked) operations.push('translate');
             if (!operations.length) {
-                alert('Выберите хотя бы одну операцию');
+                alert(t('process.no_operation'));
                 return;
             }
             var overwriteAll = processOverwriteAll.checked;
-            if (overwriteAll && !window.confirm('Переделать всё? Существующие оценки и переводы будут перезаписаны.')) {
+            if (overwriteAll && !window.confirm(t('process.overwrite_all'))) {
                 return;
             }
             var limit = parseInt(difficultySlider.value, 10);
@@ -5468,13 +5799,13 @@
             reviewEmpty.hidden = true;
             reviewCardEl.hidden = true;
             if (!currentDeckId) {
-                reviewDeckLabel.textContent = 'Select a deck to practice.';
+                reviewDeckLabel.textContent = t('practice.select_deck');
                 reviewEmpty.hidden = false;
                 reviewBackBtn.hidden = false;
                 return;
             }
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
-            reviewDeckLabel.textContent = 'Practicing: ' + (deck ? deck.name : currentDeckId);
+            reviewDeckLabel.textContent = t('practice.practicing') + ' ' + (deck ? deck.name : currentDeckId);
             sessionLastGrade = {};
             sessionCardRepeats = {};
             sessionGradeEvents = { again: 0, hard: 0, good: 0, easy: 0 };
@@ -5523,9 +5854,9 @@
         }
 
         function formatRemaining(seconds) {
-            if (seconds <= 0) return "сейчас";
-            if (seconds < 60) return "~" + Math.ceil(seconds) + " сек";
-            return "~" + Math.ceil(seconds / 60) + " мин";
+            if (seconds <= 0) return t('practice.now');
+            if (seconds < 60) return '~' + tPlural('seconds', Math.ceil(seconds));
+            return '~' + tPlural('minutes', Math.ceil(seconds / 60));
         }
 
         function updateSessionProgress() {
@@ -5572,8 +5903,8 @@
                  cardTranscriptionEl.hidden = true;
              }
             var categoryBadge = document.getElementById('card-category-badge');
-            if (card.category && CARD_CATEGORY_LABELS[card.category]) {
-                categoryBadge.textContent = CARD_CATEGORY_LABELS[card.category];
+            if (card.category && cardCategoryLabel(card.category)) {
+                categoryBadge.textContent = cardCategoryLabel(card.category);
                 categoryBadge.className = 'card-category-badge ' + card.category;
                 categoryBadge.hidden = false;
             } else {
@@ -5632,7 +5963,7 @@
                 return;
             }
             cardTranslationBusy = true;
-            cardTranslationStatus.textContent = 'Перевод…';
+            cardTranslationStatus.textContent = t('card.translate_loading');
             cardTranslationStatus.hidden = false;
             fetch("/api/v1/cards/" + card.id + "/translate", { method: "POST" })
                 .then(function(r) {
@@ -5648,7 +5979,7 @@
                 })
                 .catch(function(err) {
                     console.error('Failed to translate card:', err);
-                    cardTranslationStatus.textContent = 'Не удалось перевести';
+                    cardTranslationStatus.textContent = t('card.translate_failed');
                     cardTranslationStatus.hidden = false;
                 })
                 .finally(function() {
@@ -5658,17 +5989,17 @@
 
         cardSpeakBtn.addEventListener('click', function() {
             var card = dueQueue[0];
-            if (card) toggleSpeech(card.front, cardSpeakBtn);
+            if (card) toggleSpeech(card.front, cardSpeakBtn, currentDeckLanguage());
         });
 
         cardSpeakBackBtn.addEventListener('click', function() {
             var card = dueQueue[0];
-            if (card) toggleSpeech(card.back, cardSpeakBackBtn);
+            if (card) toggleSpeech(card.back, cardSpeakBackBtn, currentDeckLanguage());
         });
 
         cardSpeakExampleBtn.addEventListener('click', function() {
             var card = dueQueue[0];
-            if (card && card.example) toggleSpeech(card.example, cardSpeakExampleBtn);
+            if (card && card.example) toggleSpeech(card.example, cardSpeakExampleBtn, currentDeckLanguage());
         });
 
         document.querySelectorAll('.grade-btn').forEach(function(btn) {
@@ -5732,15 +6063,15 @@
 
         function renderPreviewSession() {
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
-            document.getElementById('preview-title').textContent = 'Practice' + (deck ? ' · ' + deck.name : '');
+            document.getElementById('preview-title').textContent = t('practice.preview') + (deck ? ' · ' + deck.name : '');
             var total = sessionCardsAll.length;
             document.getElementById('preview-summary').textContent =
-                total + ' ' + pluralize(total, 'карта', 'карты', 'карт') + ' in session';
+                tPlural('cards', total) + ' ' + t('practice.in_session');
 
             var groups = [
-                { key: 'new', label: CARD_CATEGORY_LABELS.new },
-                { key: 'learning', label: CARD_CATEGORY_LABELS.learning },
-                { key: 'review', label: CARD_CATEGORY_LABELS.review }
+                { key: 'new', label: cardCategoryLabel('new') },
+                { key: 'learning', label: cardCategoryLabel('learning') },
+                { key: 'review', label: cardCategoryLabel('review') }
             ];
             var body = document.getElementById('preview-body');
             body.innerHTML = '';
@@ -5775,9 +6106,8 @@
 
         function formatSessionDuration(ms) {
             var seconds = Math.round(ms / 1000);
-            if (seconds < 60) return seconds + ' sec';
-            var minutes = Math.round(seconds / 60);
-            return minutes + ' min';
+            if (seconds < 60) return tPlural('seconds', seconds);
+            return tPlural('minutes', Math.round(seconds / 60));
         }
 
         function buildSessionReport() {
@@ -5820,7 +6150,10 @@
 
         function showSessionReport() {
             var report = buildSessionReport();
-            var order = [['again', 'Again'], ['hard', 'Hard'], ['good', 'Good'], ['easy', 'Easy']];
+            var order = [
+                ['again', t('card.again')], ['hard', t('card.hard')],
+                ['good', t('card.good')], ['easy', t('card.easy')]
+            ];
             var maxCount = Math.max(report.counts.again, report.counts.hard, report.counts.good, report.counts.easy, 1);
             var rowsHtml = order.map(function(pair) {
                 var key = pair[0], label = pair[1];
@@ -5840,23 +6173,24 @@
                 var arrow = delta === 0 ? '—' : (delta > 0 ? '▲ +' : '▼ ');
                 var deltaText = delta === 0 ? '0' : (delta > 0 ? delta : Math.abs(delta));
                 var cls = delta > 0 ? 'report-up' : (delta < 0 ? 'report-down' : '');
-                dynamics = '<div class="report-dynamic ' + cls + '">Accuracy vs last session: ' +
-                    report.accuracy + '% (last ' + report.prevAccuracy + '%, ' + arrow + deltaText + '%)</div>';
+                dynamics = '<div class="report-dynamic ' + cls + '">' + t('report.accuracy_vs_last') + ' ' +
+                    report.accuracy + t('report.last_session') + ' ' + report.prevAccuracy + '%, ' + arrow + deltaText + '%)</div>';
             }
 
             localStorage.setItem('sessionLastReport', JSON.stringify({ accuracy: report.accuracy }));
 
             document.getElementById('session-report-body').innerHTML =
-                '<div class="report-summary">Cards: <b>' + report.total + '</b> · New: <b>' + report.newCount +
-                '</b> · Time: <b>' + report.duration + '</b></div>' +
-                '<div class="report-section-title">By grade</div>' +
+                '<div class="report-summary">' + t('report.cards') + ' <b>' + report.total + '</b> ' +
+                t('report.new') + ' <b>' + report.newCount + '</b> ' +
+                t('report.time') + ' <b>' + report.duration + '</b></div>' +
+                '<div class="report-section-title">' + t('report.by_grade') + '</div>' +
                 rowsHtml +
-                '<div class="report-section-title">Result</div>' +
-                '<div class="report-line">Accuracy (non-again): <b>' + report.accuracy + '%</b></div>' +
-                '<div class="report-line">Average grade: <b>' + report.avgScore.toFixed(1) + '/4</b></div>' +
-                '<div class="report-line">New learned: <b>' + report.newLearned + '</b></div>' +
-                '<div class="report-line">Set aside (Again): <b>' + report.againFinal + '</b></div>' +
-                (report.deckTotal ? '<div class="report-line">Reviewed from deck: <b>' + report.total + '/' + report.deckTotal + '</b></div>' : '') +
+                '<div class="report-section-title">' + t('report.result') + '</div>' +
+                '<div class="report-line">' + t('report.accuracy') + ' <b>' + report.accuracy + '%</b></div>' +
+                '<div class="report-line">' + t('report.avg_grade') + ' <b>' + report.avgScore.toFixed(1) + '/4</b></div>' +
+                '<div class="report-line">' + t('report.new_learned') + ' <b>' + report.newLearned + '</b></div>' +
+                '<div class="report-line">' + t('report.again') + ' <b>' + report.againFinal + '</b></div>' +
+                (report.deckTotal ? '<div class="report-line">' + t('report.reviewed') + ' <b>' + report.total + '/' + report.deckTotal + '</b></div>' : '') +
                 dynamics;
 
             sessionReportModal.classList.add('open');
@@ -5909,7 +6243,10 @@
         var storyFragSaveBtn = document.getElementById('story-frag-save-btn');
         var storyFragResult = document.getElementById('story-frag-result');
 
-        var STORY_SIZE_LABELS = { small: 'Small', medium: 'Medium', large: 'Large' };
+        function storySizeLabel(size) {
+            var label = t('story.' + size);
+            return label === 'story.' + size ? size : label;
+        }
         var storySize = 'medium';
         var storyLevel = 3;
         var storyDeckId = null;
@@ -5920,7 +6257,7 @@
 
         function openStoryModal() {
             if (!currentDeckId) {
-                alert('Please select a deck first');
+                alert(t('story.select_deck'));
                 return;
             }
             storyDeckId = currentDeckId;
@@ -5942,7 +6279,7 @@
 
         function selectStorySize(size) {
             storySize = size;
-            storySizeValue.textContent = STORY_SIZE_LABELS[size] || size;
+            storySizeValue.textContent = storySizeLabel(size);
             Array.prototype.forEach.call(storySizeSegments.children, function(btn) {
                 btn.classList.toggle('active', btn.dataset.size === size);
             });
@@ -5964,9 +6301,11 @@
         });
 
         function formatStoryMeta(story) {
-            var size = STORY_SIZE_LABELS[story.size] || story.size;
+            var size = storySizeLabel(story.size);
             var created = story.created_at ? new Date(story.created_at).toLocaleDateString() : '';
-            return size + ' · Level ' + story.level + (created ? ' · ' + created : '');
+            var lang = languageByCode(story.language);
+            var langName = lang ? lang.name_native : (story.language || '');
+            return size + ' ' + t('story.level_sep') + ' ' + story.level + (langName ? ' · ' + langName : '') + (created ? ' · ' + created : '');
         }
 
         function loadStoryList() {
@@ -5984,13 +6323,13 @@
             if (!stories || stories.length === 0) {
                 var empty = document.createElement('div');
                 empty.className = 'story-empty';
-                empty.textContent = 'No stories yet. Generate one above.';
+                empty.textContent = t('story.none');
                 storyListEl.appendChild(empty);
                 return;
             }
             var heading = document.createElement('div');
             heading.className = 'story-list-title';
-            heading.textContent = 'Recent stories';
+            heading.textContent = t('story.recent');
             storyListEl.appendChild(heading);
 
             stories.forEach(function(story) {
@@ -6015,7 +6354,7 @@
 
                 var del = document.createElement('button');
                 del.className = 'story-list-delete';
-                del.title = 'Delete story';
+                del.title = t('story.delete');
                 del.textContent = '✕';
                 del.addEventListener('click', function(e) {
                     e.stopPropagation();
@@ -6037,7 +6376,7 @@
         }
 
         function deleteStory(storyId) {
-            if (!window.confirm('Delete this story?')) return;
+            if (!window.confirm(t('story.delete_confirm'))) return;
             fetch("/api/v1/stories/" + storyId, { method: 'DELETE' })
                 .then(function(r) {
                     if (!r.ok) throw new Error('Failed to delete story');
@@ -6064,7 +6403,7 @@
             if (!storyDeckId || storyGenerating) return;
             storyGenerating = true;
             storyGenerateBtn.disabled = true;
-            setStoryStatus('Generating story…', false);
+            setStoryStatus(t('story.generate_loading'), false);
 
             fetch("/api/v1/stories/", {
                 method: 'POST',
@@ -6072,8 +6411,8 @@
                 body: JSON.stringify({ deck_id: storyDeckId, size: storySize, level: storyLevel })
             })
                 .then(function(r) {
-                    if (r.status === 404) throw new Error('Deck not found');
-                    if (!r.ok) throw new Error('Generation failed');
+                    if (r.status === 404) throw new Error(t('story.deck_not_found'));
+                    if (!r.ok) throw new Error(t('story.generation_failed'));
                     return r.json();
                 })
                 .then(function(story) {
@@ -6083,7 +6422,7 @@
                 })
                 .catch(function(err) {
                     console.error('Story generation failed:', err);
-                    setStoryStatus('Could not generate a story. Please try again.', true);
+                    setStoryStatus(t('story.generation_failed_msg'), true);
                 })
                 .finally(function() {
                     storyGenerating = false;
@@ -6093,10 +6432,24 @@
 
         storyGenerateBtn.addEventListener('click', generateStory);
 
+        function updateStoryLanguageBadge() {
+            if (!storyReaderLanguage) return;
+            var code = currentStory && currentStory.language;
+            if (!code) {
+                storyReaderLanguage.hidden = true;
+                storyReaderLanguage.textContent = '';
+                return;
+            }
+            storyReaderLanguage.hidden = false;
+            storyReaderLanguage.textContent = languageBadgeText(code);
+        }
+
         function openStoryReader(story) {
+            storyReader.hidden = false;
             currentStory = story;
             storyReaderTitle.textContent = story.title || '';
             storyReaderMeta.textContent = formatStoryMeta(story);
+            updateStoryLanguageBadge();
             renderStorySentences(story.sentences || []);
             hideStoryFragPanel();
             storyReader.classList.add('open');
@@ -6111,12 +6464,12 @@
 
                 var en = document.createElement('div');
                 en.className = 'story-sentence-en';
-                en.textContent = sentence.en;
+                en.textContent = sentence.text;
                 wrap.appendChild(en);
 
                 var ru = document.createElement('div');
                 ru.className = 'story-sentence-translation';
-                ru.textContent = sentence.ru;
+                ru.textContent = sentence.translation;
                 wrap.appendChild(ru);
 
                 wrap.addEventListener('click', function() {
@@ -6153,6 +6506,7 @@
         }
 
         function showStoryFragPanel(text, sentence, rect) {
+            storyFragPanel.hidden = false;
             storySelectionText = text;
             var enEl = sentence ? sentence.querySelector('.story-sentence-en') : null;
             storySelectionSentence = enEl ? enEl.textContent : text;
@@ -6207,11 +6561,11 @@
             if (!text) return;
             storyFragResult.hidden = false;
             storyFragResult.classList.remove('error');
-            storyFragResult.textContent = 'Перевод…';
+            storyFragResult.textContent = t('card.translate_loading');
             fetch("/api/v1/translate/", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: text })
+                body: JSON.stringify({ text: text, language: currentStory ? currentStory.language : null })
             })
                 .then(function(r) {
                     if (!r.ok) throw new Error('Translation failed');
@@ -6223,7 +6577,7 @@
                 .catch(function(err) {
                     console.error('Translation failed:', err);
                     storyFragResult.classList.add('error');
-                    storyFragResult.textContent = 'Не удалось перевести.';
+                    storyFragResult.textContent = t('story.translation_failed');
                 });
         });
 
@@ -6231,10 +6585,10 @@
             if (!currentStory || !storySelectionText) return;
             var text = storySelectionText;
             var sentence = storySelectionSentence;
-            if (!window.confirm('Add "' + text + '" to this deck?')) return;
+            if (!window.confirm(t('story.add_confirm', { word: text }))) return;
             storyFragResult.hidden = false;
             storyFragResult.classList.remove('error');
-            storyFragResult.textContent = 'Сохранение…';
+            storyFragResult.textContent = t('story.save_loading');
             fetch("/api/v1/stories/" + currentStory.id + "/save-card", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -6243,7 +6597,7 @@
                 .then(function(r) {
                     if (r.status === 409) {
                         storyFragResult.classList.add('error');
-                        storyFragResult.textContent = 'Такая карточка уже есть в деке.';
+                        storyFragResult.textContent = t('story.already_exists');
                         return null;
                     }
                     if (!r.ok) throw new Error('Save failed');
@@ -6252,20 +6606,20 @@
                 .then(function(data) {
                     if (!data) return;
                     storyFragResult.classList.remove('error');
-                    storyFragResult.textContent = 'Добавлено в деку ✓';
+                    storyFragResult.textContent = t('story.added');
                     loadDeckCards();
                 })
                 .catch(function(err) {
                     console.error('Failed to save card:', err);
                     storyFragResult.classList.add('error');
-                    storyFragResult.textContent = 'Не удалось добавить карточку.';
+                    storyFragResult.textContent = t('story.add_failed');
                 });
         });
 
         bindCompositionSlider();
         bindDifficultyFocus();
 
-        checkAuth();
+        uiReady.then(checkAuth);
     </script>
 </body>
 </html>

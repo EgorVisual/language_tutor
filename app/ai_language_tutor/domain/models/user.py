@@ -6,6 +6,9 @@ from core.database import Base
 from sqlalchemy.orm import relationship
 
 
+DEFAULT_SUPPORT_LANGUAGE = "ru"
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -22,5 +25,6 @@ class User(Base):
     password_hash = Column(String, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
     is_active = Column(Boolean, nullable=False, default=True)
+    support_language = Column(String, nullable=False, default=DEFAULT_SUPPORT_LANGUAGE)
 
     sessions = relationship("Session", back_populates="user", cascade="all, delete-orphan")

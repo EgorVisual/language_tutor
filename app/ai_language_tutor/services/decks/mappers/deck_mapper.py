@@ -16,6 +16,7 @@ class DeckMapper:
         return {
             "id": deck.id,
             "name": deck.name,
+            "language": deck.language,
             "card_count": card_count,
             "due_count": due_count,
             "avg_difficulty": avg_difficulty,
@@ -26,4 +27,19 @@ class DeckMapper:
         }
 
 
-deck_to_dict = DeckMapper.to_dict
+def deck_to_dict(
+    deck: Deck,
+    card_count: int = 0,
+    due_count: int = 0,
+    avg_difficulty: float | None = None,
+    scored_count: int = 0,
+    unscored_count: int = 0,
+) -> dict[str, Any]:
+    return DeckMapper.to_dict(
+        deck,
+        card_count=card_count,
+        due_count=due_count,
+        avg_difficulty=avg_difficulty,
+        scored_count=scored_count,
+        unscored_count=unscored_count,
+    )
