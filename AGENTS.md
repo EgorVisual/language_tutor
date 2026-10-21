@@ -225,6 +225,20 @@ POST /api/v1/decks/{deck_id}/import-apkg
 - Автоматический расчёт следующего повторения
 - Queue из due карточек для практики
 
+### Статусы карточек
+
+Статус карточки — **вычисляемое** значение (в БД не хранится), единая точка определения: `services/cards/utils/card_status.py` (`CardStatus(StrEnum)`, `card_status(card, now)` + зеркальные SQL-предикаты `sql_is_new/sql_is_seen/sql_is_learning/sql_is_waiting`).
+
+- `new` — `repetitions == 0 && interval_minutes == 0`
+- `learning` — видели (`repetitions > 0 || interval_minutes > 0`) && `due_at <= now`
+- `waiting` — видели && `due_at > now`
+
+`GET /api/v1/cards/` принимает query-параметр `status` (`new|learning|waiting`, комбинируется с `deck_id`; недопустимое значение → 422). `CardDTO` отдаёт `status` (вместо прежнего `learning: bool`). В `GET /api/v1/cards/stats` поле `learning` = все виденные карты.
+
+### Практика (сессия)
+
+`GET /api/v1/cards/session` принимает `deck_id`, `limit`, `new_pct` (0–100, дефолт **20**), `difficulty_focus`. `new_count = limit * new_pct // 100`, остаток — `learning`; добор learning → new. Внутри learning порядок `due_at asc`. Поля `learning_pct`/`review_pct` удалены.
+
 ### Контракт карточек
 
 Карточка содержит:

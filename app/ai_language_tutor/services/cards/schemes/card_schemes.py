@@ -1,6 +1,7 @@
 
 from pydantic import Field, BaseModel
 from ai_language_tutor.services.cards.utils.scheduler import Grade
+from ai_language_tutor.services.cards.utils.card_status import CardStatus
 
 
 class CardDTO(BaseModel):
@@ -17,7 +18,7 @@ class CardDTO(BaseModel):
     repetitions: int
     due_at: str
     created_at: str
-    learning: bool
+    status: CardStatus
 
 
 class NewWordItem(BaseModel):

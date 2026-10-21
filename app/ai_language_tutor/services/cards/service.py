@@ -6,6 +6,7 @@ from ai_language_tutor.domain.difficulty import FOCUS_ANY
 from ai_language_tutor.domain.models.card import Card
 from ai_language_tutor.services.cards.utils.scheduler import Grade, SM2Scheduler
 from ai_language_tutor.services.cards.utils.card_utils import extract_new_word_items
+from ai_language_tutor.services.cards.utils.card_status import CardStatus
 from ai_language_tutor.services.decks.daily_goal.service import DailyGoalService
 from ai_language_tutor.services.cards.mappers.card_mapper import card_to_dict
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
@@ -63,10 +64,17 @@ class CardService:
             added += 1
         return added
 
-    def list_cards(self, user_id: str, deck_id: int | None = None) -> list[dict[str, Any]]:
+    def list_cards(
+        self,
+        user_id: str,
+        deck_id: int | None = None,
+        status: CardStatus | None = None,
+    ) -> list[dict[str, Any]]:
         if deck_id is not None and self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
-        return [card_to_dict(card) for card in self._repository.fetch_all(deck_id, user_id)]
+        now = datetime.now(timezone.utc)
+        cards = self._repository.fetch_all(deck_id, user_id, status, now)
+        return [card_to_dict(card, now) for card in cards]
 
     def get_due(self, deck_id: int, user_id: str, limit: int = 20) -> list[dict[str, Any]]:
         if self._deck_repository.get_by_id(deck_id, user_id) is None:
@@ -80,28 +88,22 @@ class CardService:
         user_id: str,
         limit: int,
         new_pct: int,
-        learning_pct: int,
         difficulty_focus: str = FOCUS_ANY,
     ) -> list[dict[str, Any]]:
         if self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
         new_count = limit * new_pct // 100
-        learning_count = limit * learning_pct // 100
-        review_count = limit - new_count - learning_count
+        learning_count = limit - new_count
 
         new_cards = self._repository.get_due_new(deck_id, new_count, now, difficulty_focus=difficulty_focus)
         learning_cards = self._repository.get_due_learning(
             deck_id, learning_count, now, difficulty_focus=difficulty_focus
         )
-        review_cards = self._repository.get_due_review(
-            deck_id, review_count, now, difficulty_focus=difficulty_focus
-        )
 
-        taken_ids = [c.id for c in new_cards + learning_cards + review_cards]
+        taken_ids = [c.id for c in new_cards + learning_cards]
 
         extra_learning: list[Card] = []
-        extra_review: list[Card] = []
         extra_any: list[Card] = []
         if len(taken_ids) < limit:
             shortfall = limit - len(taken_ids)
@@ -111,19 +113,13 @@ class CardService:
             taken_ids.extend(c.id for c in extra_learning)
         if len(taken_ids) < limit:
             shortfall = limit - len(taken_ids)
-            extra_review = self._repository.get_due_review(
-                deck_id, shortfall, now, exclude_ids=list(taken_ids), difficulty_focus=difficulty_focus
-            )
-            taken_ids.extend(c.id for c in extra_review)
-        if len(taken_ids) < limit:
-            shortfall = limit - len(taken_ids)
             extra_any = self._repository.get_any(
                 deck_id, shortfall, now, exclude_ids=list(taken_ids), difficulty_focus=difficulty_focus
             )
 
-        cards = new_cards + learning_cards + review_cards + extra_learning + extra_review + extra_any
-        ordered = order_session(cards, difficulty_focus)
-        return [card_to_dict(card) for card in ordered]
+        cards = new_cards + learning_cards + extra_learning + extra_any
+        ordered = order_session(cards, difficulty_focus, now)
+        return [card_to_dict(card, now) for card in ordered]
 
     def stats(self, user_id: str, deck_id: int | None = None) -> dict[str, int]:
         if deck_id is not None and self._deck_repository.get_by_id(deck_id, user_id) is None:
