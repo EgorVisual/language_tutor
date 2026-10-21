@@ -269,7 +269,25 @@
         "practice.in_session": "dans la session",
         "process.rescore_hint": "Les évaluations de difficulté ne sont pas recalculées automatiquement lorsque vous changez la langue d’aide. Utilisez « Tout recalculer » pour les réévaluer.",
         "deck.daily_goal": "Objectif quotidien",
-        "deck.export": "Exporter"
+        "deck.export": "Exporter",
+        "decks.sort_alphabet_short": "A",
+        "status.filter_all": "Tous",
+        "status.filter_new": "Nouveau",
+        "status.filter_learning": "En apprentissage",
+        "status.filter_waiting": "En attente",
+        "deck.daily_goal_question": "Combien de mots souhaitez-vous réviser dans ce deck chaque jour ?",
+        "deck.daily_goal_remove": "Retirer",
+        "deck.export_title": "Exporter le deck",
+        "deck.export_hint": "Choisissez les champs à inclure. Votre progression n'est jamais exportée.",
+        "deck.export_download": "Télécharger",
+        "deck.export_front_back": "recto, verso",
+        "deck.export_example": "exemple",
+        "deck.export_transcription": "transcription",
+        "deck.export_pos": "partie du discours",
+        "deck.export_translation": "traduction",
+        "deck.export_difficulty": "difficulté (score IA)",
+        "import.deck_file": "Fichier de deck",
+        "import.uploading_deck": "Envoi du fichier de deck..."
     },
     "plurals": {
         "cards": {

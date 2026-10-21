@@ -269,7 +269,25 @@
         "practice.in_session": "in der Sitzung",
         "process.rescore_hint": "Die Schwierigkeitsbewertungen werden beim Wechsel der Unterstützungssprache nicht automatisch neu berechnet. Verwende „Alles neu berechnen“, um sie erneut zu bewerten.",
         "deck.daily_goal": "Tagesziel",
-        "deck.export": "Exportieren"
+        "deck.export": "Exportieren",
+        "decks.sort_alphabet_short": "A",
+        "status.filter_all": "Alle",
+        "status.filter_new": "Neu",
+        "status.filter_learning": "Lernend",
+        "status.filter_waiting": "Geplant",
+        "deck.daily_goal_question": "Wie viele Wörter möchtest du in dieser Sammlung täglich üben?",
+        "deck.daily_goal_remove": "Entfernen",
+        "deck.export_title": "Sammlung exportieren",
+        "deck.export_hint": "Wähle die Felder aus. Dein Wiederholungsfortschritt wird nie exportiert.",
+        "deck.export_download": "Herunterladen",
+        "deck.export_front_back": "Vorderseite, Rückseite",
+        "deck.export_example": "Beispiel",
+        "deck.export_transcription": "Transkription",
+        "deck.export_pos": "Wortart",
+        "deck.export_translation": "Übersetzung",
+        "deck.export_difficulty": "Schwierigkeit (KI-Wert)",
+        "import.deck_file": "Sammlungsdatei",
+        "import.uploading_deck": "Sammlungsdatei wird hochgeladen..."
     },
     "plurals": {
         "cards": {

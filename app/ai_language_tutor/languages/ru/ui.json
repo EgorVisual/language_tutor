@@ -269,7 +269,25 @@
         "practice.in_session": "в сессии",
         "process.rescore_hint": "Оценки сложности не пересчитываются автоматически при смене языка поддержки. Используйте «Переделать всё», чтобы оценить их заново.",
         "deck.daily_goal": "Цель на день",
-        "deck.export": "Экспорт"
+        "deck.export": "Экспорт",
+        "decks.sort_alphabet_short": "А",
+        "status.filter_all": "Все",
+        "status.filter_new": "Новые",
+        "status.filter_learning": "На обучении",
+        "status.filter_waiting": "Запланированные",
+        "deck.daily_goal_question": "Сколько слов вы хотите повторять в этой колоде каждый день?",
+        "deck.daily_goal_remove": "Убрать",
+        "deck.export_title": "Экспорт колоды",
+        "deck.export_hint": "Выберите поля для экспорта. Прогресс повторений никогда не экспортируется.",
+        "deck.export_download": "Скачать",
+        "deck.export_front_back": "слово, значение",
+        "deck.export_example": "пример",
+        "deck.export_transcription": "транскрипция",
+        "deck.export_pos": "часть речи",
+        "deck.export_translation": "перевод",
+        "deck.export_difficulty": "сложность (оценка ИИ)",
+        "import.deck_file": "Файл колоды",
+        "import.uploading_deck": "Загрузка файла колоды..."
     },
     "plurals": {
         "cards": {

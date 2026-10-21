@@ -269,7 +269,25 @@
         "practice.in_session": "in session",
         "process.rescore_hint": "Difficulty ratings are not recalculated automatically when you change the support language. Use “Redo everything” to score them again.",
         "deck.daily_goal": "Daily goal",
-        "deck.export": "Export"
+        "deck.export": "Export",
+        "decks.sort_alphabet_short": "A",
+        "status.filter_all": "All",
+        "status.filter_new": "New",
+        "status.filter_learning": "Learning",
+        "status.filter_waiting": "Waiting",
+        "deck.daily_goal_question": "How many words do you want to practice in this deck each day?",
+        "deck.daily_goal_remove": "Remove",
+        "deck.export_title": "Export deck",
+        "deck.export_hint": "Choose the fields to include. Your review progress is never exported.",
+        "deck.export_download": "Download",
+        "deck.export_front_back": "front, back",
+        "deck.export_example": "example",
+        "deck.export_transcription": "transcription",
+        "deck.export_pos": "part of speech",
+        "deck.export_translation": "translation",
+        "deck.export_difficulty": "difficulty (AI score)",
+        "import.deck_file": "Deck file",
+        "import.uploading_deck": "Uploading deck file..."
     },
     "plurals": {
         "cards": {

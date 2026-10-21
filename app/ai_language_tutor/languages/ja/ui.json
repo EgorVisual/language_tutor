@@ -269,7 +269,25 @@
         "practice.in_session": "セッション内",
         "process.rescore_hint": "サポート言語を変更しても難易度は自動で再計算されません。「すべてやり直す」で再評価してください。",
         "deck.daily_goal": "1日の目標",
-        "deck.export": "エクスポート"
+        "deck.export": "エクスポート",
+        "decks.sort_alphabet_short": "A",
+        "status.filter_all": "すべて",
+        "status.filter_new": "新規",
+        "status.filter_learning": "学習中",
+        "status.filter_waiting": "予定",
+        "deck.daily_goal_question": "このデッキで毎日何語練習しますか？",
+        "deck.daily_goal_remove": "外す",
+        "deck.export_title": "デッキをエクスポート",
+        "deck.export_hint": "含めるフィールドを選択してください。復習の進捗はエクスポートされません。",
+        "deck.export_download": "ダウンロード",
+        "deck.export_front_back": "表面, 裏面",
+        "deck.export_example": "例文",
+        "deck.export_transcription": "発音記号",
+        "deck.export_pos": "品詞",
+        "deck.export_translation": "翻訳",
+        "deck.export_difficulty": "難易度（AIスコア）",
+        "import.deck_file": "デッキファイル",
+        "import.uploading_deck": "デッキファイルをアップロード中..."
     },
     "plurals": {
         "cards": {

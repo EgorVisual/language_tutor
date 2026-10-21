@@ -1305,10 +1305,6 @@
             white-space: nowrap;
         }
 
-        .deck-chip .lang-badge {
-            margin-left: 6px;
-        }
-
         .modal-label {
             font-size: 13px;
             font-weight: 600;
@@ -2859,7 +2855,7 @@
     <div class="auth-overlay" id="auth-overlay">
         <div class="auth-card">
             <h2 data-i18n="app.title">Language Tutor</h2>
-            <p class="auth-subtitle" id="auth-subtitle">Sign in to continue</p>
+            <p class="auth-subtitle" id="auth-subtitle" data-i18n="auth.signin_title">Sign in to continue</p>
             <form id="auth-form">
                 <label class="auth-field">
                     <span data-i18n="auth.email">Email</span>
@@ -2870,11 +2866,11 @@
                     <input type="password" id="auth-password" autocomplete="current-password" required>
                 </label>
                 <div class="auth-error" id="auth-error"></div>
-                <button type="submit" class="auth-submit" id="auth-submit">Sign in</button>
+                <button type="submit" class="auth-submit" id="auth-submit" data-i18n="auth.signin">Sign in</button>
             </form>
             <div class="auth-switch">
-                <span id="auth-switch-text">No account?</span>
-                <a id="auth-switch-link">Create one</a>
+                <span id="auth-switch-text" data-i18n="auth.no_account">No account?</span>
+                <a id="auth-switch-link" data-i18n="auth.create_one">Create one</a>
             </div>
         </div>
     </div>
@@ -2882,7 +2878,7 @@
         <div class="sidebar-overlay" id="sidebar-overlay"></div>
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
-                <button class="new-chat-btn" id="new-chat-btn">+ New conversation</button>
+                <button class="new-chat-btn" id="new-chat-btn" data-i18n="nav.new_conversation">+ New conversation</button>
                 <button class="sidebar-close" id="sidebar-close">✕</button>
             </div>
             <div class="conversation-list" id="conversation-list"></div>
@@ -2939,7 +2935,6 @@
                     <div class="deck-detail" id="deck-detail" hidden>
                         <div class="deck-detail-header">
                             <span class="deck-title" id="deck-title"></span>
-                            <span class="lang-badge" id="deck-language-badge" hidden></span>
                             <button class="deck-menu-btn" id="deck-menu-btn" data-i18n-title="decks.actions" data-i18n-aria-label="decks.actions" title="Deck actions" aria-haspopup="menu" aria-expanded="false">⋮</button>
                             <div class="deck-menu" id="deck-menu" role="menu" hidden>
                                 <div class="deck-menu-sheet-header">
@@ -2965,7 +2960,7 @@
                         <div class="deck-summary" id="deck-summary" hidden></div>
 
                         <div class="deck-daily-goal" id="deck-daily-goal" hidden>
-                            <button class="deck-daily-goal-inner" id="deck-daily-goal-btn-inline" type="button" title="Set daily goal">
+                            <button class="deck-daily-goal-inner" id="deck-daily-goal-btn-inline" type="button" data-i18n-title="deck.daily_goal" title="Set daily goal">
                                 <span class="deck-daily-goal-icon">🎯</span>
                                 <span class="deck-daily-goal-track">
                                     <span class="deck-daily-goal-fill" id="deck-daily-goal-fill"></span>
@@ -3004,17 +2999,17 @@
                         <div class="card-toolbar">
                             <input type="text" id="card-search-input" class="card-toolbar-search" data-i18n-placeholder="decks.search" placeholder="🔍 Search..." autocomplete="off">
                             <div class="sort-segments" id="sort-segments">
-                                <button type="button" class="sort-segment" data-key="front" data-i18n-title="decks.sort_alphabet" title="Alphabet">А</button>
+                                <button type="button" class="sort-segment" data-key="front" data-i18n="decks.sort_alphabet_short" data-i18n-title="decks.sort_alphabet" title="Alphabet">A</button>
                                 <button type="button" class="sort-segment" data-key="practice" data-i18n-title="decks.sort_practice" title="Practice">📅</button>
                             </div>
                             <button class="card-toolbar-dir" id="card-sort-dir-btn" data-i18n-title="decks.sort_due_asc" title="Due ascending">↑</button>
                         </div>
 
                         <div class="status-filter-segments" id="status-filter-segments">
-                            <button type="button" class="status-filter-segment" data-status="all">Все</button>
-                            <button type="button" class="status-filter-segment" data-status="new">Новые</button>
-                            <button type="button" class="status-filter-segment" data-status="learning">На обучении</button>
-                            <button type="button" class="status-filter-segment" data-status="waiting">Запланированные</button>
+                            <button type="button" class="status-filter-segment" data-status="all" data-i18n="status.filter_all">All</button>
+                            <button type="button" class="status-filter-segment" data-status="new" data-i18n="status.filter_new">New</button>
+                            <button type="button" class="status-filter-segment" data-status="learning" data-i18n="status.filter_learning">Learning</button>
+                            <button type="button" class="status-filter-segment" data-status="waiting" data-i18n="status.filter_waiting">Waiting</button>
                         </div>
 
                         <form class="add-card-form" id="add-card-form" hidden>
@@ -3140,7 +3135,7 @@
             <div class="session-setting">
                 <div class="session-setting-label">
                     <span data-i18n="practice.difficulty_focus">Difficulty focus</span>
-                    <span id="difficulty-focus-value">Any</span>
+                    <span id="difficulty-focus-value" data-i18n="focus.any">Any</span>
                 </div>
                 <div class="difficulty-focus-segments" id="difficulty-focus-segments">
                     <button type="button" class="difficulty-focus-segment" data-focus="any" data-i18n="focus.any">Any</button>
@@ -3170,7 +3165,7 @@
 
     <div class="modal-overlay" id="session-preview-modal">
         <div class="modal session-preview">
-            <h3 id="preview-title">Session preview</h3>
+            <h3 id="preview-title" data-i18n="practice.preview">Session preview</h3>
             <div id="preview-summary" class="preview-summary"></div>
             <div id="preview-body" class="preview-body"></div>
             <button class="reveal-btn session-start-btn" id="preview-begin-btn" data-i18n="practice.begin">Begin practice</button>
@@ -3275,54 +3270,54 @@
 
     <div class="modal-overlay" id="daily-goal-modal">
         <div class="modal">
-            <h3>Daily goal</h3>
+            <h3 data-i18n="deck.daily_goal">Daily goal</h3>
             <div class="modal-body">
-                <div class="modal-text">How many words do you want to practice in this deck each day?</div>
+                <div class="modal-text" data-i18n="deck.daily_goal_question">How many words do you want to practice in this deck each day?</div>
                 <input type="number" class="modal-input" id="daily-goal-input" min="1" max="500" step="1" placeholder="50" autocomplete="off">
             </div>
             <div class="modal-actions">
-                <button class="btn-outline" id="daily-goal-cancel-btn">Cancel</button>
-                <button class="btn-danger" id="daily-goal-remove-btn">Remove</button>
-                <button class="reveal-btn" id="daily-goal-save-btn">Save</button>
+                <button class="btn-outline" id="daily-goal-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+                <button class="btn-danger" id="daily-goal-remove-btn" data-i18n="deck.daily_goal_remove">Remove</button>
+                <button class="reveal-btn" id="daily-goal-save-btn" data-i18n="deck.save">Save</button>
             </div>
         </div>
     </div>
 
     <div class="modal-overlay" id="export-deck-modal">
         <div class="modal">
-            <h3>Export deck</h3>
+            <h3 data-i18n="deck.export_title">Export deck</h3>
             <div class="modal-body">
-                <div class="modal-text">Choose the fields to include. Your review progress is never exported.</div>
+                <div class="modal-text" data-i18n="deck.export_hint">Choose the fields to include. Your review progress is never exported.</div>
                 <div class="export-fields">
                     <label class="export-field export-field-locked">
                         <input type="checkbox" checked disabled>
-                        <span>front, back</span>
+                        <span data-i18n="deck.export_front_back">front, back</span>
                     </label>
                     <label class="export-field">
                         <input type="checkbox" id="export-field-example" checked>
-                        <span>example</span>
+                        <span data-i18n="deck.export_example">example</span>
                     </label>
                     <label class="export-field">
                         <input type="checkbox" id="export-field-transcription" checked>
-                        <span>transcription</span>
+                        <span data-i18n="deck.export_transcription">transcription</span>
                     </label>
                     <label class="export-field">
                         <input type="checkbox" id="export-field-part-of-speech" checked>
-                        <span>part of speech</span>
+                        <span data-i18n="deck.export_pos">part of speech</span>
                     </label>
                     <label class="export-field">
                         <input type="checkbox" id="export-field-translation" checked>
-                        <span>translation</span>
+                        <span data-i18n="deck.export_translation">translation</span>
                     </label>
                     <label class="export-field">
                         <input type="checkbox" id="export-field-difficulty">
-                        <span>difficulty (AI score)</span>
+                        <span data-i18n="deck.export_difficulty">difficulty (AI score)</span>
                     </label>
                 </div>
             </div>
             <div class="modal-actions">
-                <button class="btn-outline" id="export-deck-cancel-btn">Cancel</button>
-                <button class="reveal-btn" id="export-deck-save-btn">Download</button>
+                <button class="btn-outline" id="export-deck-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+                <button class="reveal-btn" id="export-deck-save-btn" data-i18n="deck.export_download">Download</button>
             </div>
         </div>
     </div>
@@ -3343,7 +3338,7 @@
                 </button>
                 <button class="import-format-option" id="import-format-deck-btn">
                     <span class="import-format-icon">📦</span>
-                    <span class="import-format-label">Deck file</span>
+                    <span class="import-format-label" data-i18n="import.deck_file">Deck file</span>
                     <span class="import-format-desc">.deck.json</span>
                 </button>
             </div>
@@ -3353,7 +3348,7 @@
 
     <div class="modal-overlay" id="import-report-modal">
         <div class="modal">
-            <h3 id="import-report-title">Import complete</h3>
+            <h3 id="import-report-title" data-i18n="decks.import_complete">Import complete</h3>
             <div class="import-report-list" id="import-report-list"></div>
             <div class="import-report-errors" id="import-report-errors" hidden></div>
             <button class="reveal-btn" id="import-report-ok-btn" data-i18n="decks.ok" style="width:100%; margin-top:14px;">OK</button>
@@ -3410,7 +3405,6 @@
         var conversationLanguageSelect = document.getElementById('conversation-language');
         var newDeckLanguageSelect = document.getElementById('new-deck-language');
         var chatLanguageBadge = document.getElementById('chat-language-badge');
-        var deckLanguageBadge = document.getElementById('deck-language-badge');
         var storyReaderLanguage = document.getElementById('story-reader-language');
 
         var UI_LANGUAGES = [];
@@ -4989,12 +4983,6 @@
                 var chip = document.createElement('button');
                 chip.className = 'deck-chip' + (deck.id === currentDeckId ? ' active' : '');
                 chip.textContent = deck.name;
-                if (deck.language) {
-                    var langBadge = document.createElement('span');
-                    langBadge.className = 'lang-badge';
-                    langBadge.textContent = languageBadgeText(deck.language);
-                    chip.appendChild(langBadge);
-                }
                 if (deck.due_count > 0) {
                     var badge = document.createElement('span');
                     badge.className = 'due-badge';
@@ -5010,21 +4998,9 @@
             });
         }
 
-        function updateDeckLanguageBadge(deck) {
-            if (!deckLanguageBadge) return;
-            if (!deck || !deck.language) {
-                deckLanguageBadge.hidden = true;
-                deckLanguageBadge.textContent = '';
-                return;
-            }
-            deckLanguageBadge.hidden = false;
-            deckLanguageBadge.textContent = languageBadgeText(deck.language);
-        }
-
         function renderCurrentDeckHeader() {
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
             deckTitle.textContent = deck ? deck.name : '';
-            updateDeckLanguageBadge(deck);
             updateDeckSummary(deck);
         }
 
@@ -5116,10 +5092,11 @@
                 deckSummaryEl.hidden = true;
                 return;
             }
-            var parts = [
-                tPlural('cards', deck.card_count),
-                tPlural('due_cards', deck.due_count)
-            ];
+            var parts = [];
+            if (deck.language) {
+                parts.push(languageBadgeText(deck.language));
+            }
+            parts.push(tPlural('cards', deck.card_count), tPlural('due_cards', deck.due_count));
             if (deck.scored_count > 0 && deck.avg_difficulty != null) {
                 parts.push(t('decks.difficulty_summary', {
                     score: Number(deck.avg_difficulty).toFixed(1),
@@ -5515,14 +5492,14 @@
             var progressFill = document.getElementById('import-progress-fill');
 
             progressEl.hidden = false;
-            progressText.textContent = 'Uploading deck file...';
+            progressText.textContent = t('import.uploading_deck');
             progressFill.style.width = '30%';
 
             var formData = new FormData();
             formData.append('file', file);
 
             try {
-                progressText.textContent = 'Importing cards...';
+                progressText.textContent = t('import.importing_cards');
                 progressFill.style.width = '60%';
 
                 var response = await fetch("/api/v1/decks/" + currentDeckId + "/import-deck", {
@@ -5537,10 +5514,10 @@
 
                 var result = await response.json();
 
-                progressText.textContent = 'Import complete!';
+                progressText.textContent = t('decks.import_complete');
                 progressFill.style.width = '100%';
 
-                showImportReport(result, 'Deck file');
+                showImportReport(result, t('import.deck_file'));
 
                 loadDeckCards();
                 loadDecks();
@@ -5551,26 +5528,26 @@
                 }, 2000);
 
             } catch (error) {
-                progressText.textContent = 'Import failed';
+                progressText.textContent = t('import.failed');
                 progressFill.style.width = '0%';
 
-                var errorMessage = 'Import failed';
+                var errorMessage = t('import.failed');
 
                 if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
-                    errorMessage = 'Network error: Cannot connect to server. Please check your internet connection.';
+                    errorMessage = t('import.network_error');
                 } else if (error.message.includes('404')) {
-                    errorMessage = 'Deck not found. Please refresh the page and try again.';
+                    errorMessage = t('import.deck_not_found');
                 } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
-                    errorMessage = 'File too large. Maximum file size is 50MB.';
+                    errorMessage = t('import.file_too_large_50');
                 } else if (error.message.includes('500')) {
-                    errorMessage = 'Server error. Please try again later.';
+                    errorMessage = t('import.server_error');
                 } else {
                     errorMessage = error.message;
                 }
 
                 showImportReport({ imported: 0, failed: 0, duplicate_skipped: 0, success_rate: 0,
                     processing_time_seconds: 0, cards_per_second: 0, total_attempted: 0,
-                    errors: [errorMessage] }, 'Deck file');
+                    errors: [errorMessage] }, t('import.deck_file'));
                 console.error('Deck file import error:', error);
 
                 setTimeout(function() {

@@ -269,7 +269,25 @@
         "practice.in_session": "en la sesión",
         "process.rescore_hint": "Las valoraciones de dificultad no se recalculan automáticamente al cambiar el idioma de apoyo. Usa «Rehacer todo» para volver a evaluarlas.",
         "deck.daily_goal": "Objetivo diario",
-        "deck.export": "Exportar"
+        "deck.export": "Exportar",
+        "decks.sort_alphabet_short": "A",
+        "status.filter_all": "Todos",
+        "status.filter_new": "Nuevo",
+        "status.filter_learning": "En aprendizaje",
+        "status.filter_waiting": "En espera",
+        "deck.daily_goal_question": "¿Cuántas palabras quieres practicar en este mazo cada día?",
+        "deck.daily_goal_remove": "Quitar",
+        "deck.export_title": "Exportar mazo",
+        "deck.export_hint": "Elige los campos que quieres incluir. Tu progreso nunca se exporta.",
+        "deck.export_download": "Descargar",
+        "deck.export_front_back": "anverso, reverso",
+        "deck.export_example": "ejemplo",
+        "deck.export_transcription": "transcripción",
+        "deck.export_pos": "parte de la oración",
+        "deck.export_translation": "traducción",
+        "deck.export_difficulty": "dificultad (puntuación IA)",
+        "import.deck_file": "Archivo de mazo",
+        "import.uploading_deck": "Subiendo archivo de mazo..."
     },
     "plurals": {
         "cards": {
