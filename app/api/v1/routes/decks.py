@@ -12,7 +12,12 @@ from ai_language_tutor.services.cards.service import (
     CardService,
     DeckNotFoundError as CardDeckNotFoundError,
 )
-from ai_language_tutor.services.decks.service import DeckService
+from ai_language_tutor.services.decks.service import (
+    DeckService,
+    DeckNotEmptyError,
+    DeckNotFoundError as DeckServiceNotFoundError,
+    UnknownLanguageError,
+)
 from ai_language_tutor.services.decks.daily_goal.service import DailyGoalService
 from ai_language_tutor.services.decks.processing.service import DeckProcessingService
 
@@ -25,6 +30,7 @@ from api.v1.scheme.decks import (
     ApkgImportResponse,
     DeckImportResponse,
     ProcessDeckRequest,
+    DeckLanguageRequest,
     ProcessDeckResponse,
 )
 
@@ -46,7 +52,24 @@ async def create_deck(
     current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> dict[str, Any]:
-    return deck_service.create_deck(current_user.id, body.name)  # type: ignore[no-any-return]
+    return deck_service.create_deck(current_user.id, body.name, body.language)  # type: ignore[no-any-return]
+
+
+@router.patch("/{deck_id}", status_code=HTTPStatus.OK)
+async def update_deck_language(
+    deck_id: int,
+    body: DeckLanguageRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
+) -> dict[str, Any]:
+    try:
+        return deck_service.update_language(deck_id, current_user.id, body.language)  # type: ignore[no-any-return]
+    except DeckServiceNotFoundError:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    except DeckNotEmptyError:
+        raise HTTPException(status_code=409, detail="Deck is not empty")
+    except UnknownLanguageError:
+        raise HTTPException(status_code=422, detail="Unknown language code")
 
 
 @router.put("/{deck_id}", status_code=HTTPStatus.OK)
@@ -111,6 +134,7 @@ async def process_deck(
             operations=list(body.operations),
             overwrite_all=body.overwrite_all,
             limit=body.limit,
+            support_language=current_user.support_language,
         )
     except CardDeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
@@ -161,7 +185,8 @@ async def import_apkg(
             deck_id=deck_id,
             user_id=current_user.id,
             file_content=content,
-            card_service=card_service
+            card_service=card_service,
+            support_language=current_user.support_language,
         )
         
         return ApkgImportResponse(**result)
@@ -233,6 +258,7 @@ async def import_txt(
             user_id=current_user.id,
             file_content=content,
             card_service=card_service,
+            support_language=current_user.support_language,
         )
 
         return TxtImportResponse(**result)
@@ -273,6 +299,7 @@ async def export_deck(
             user_id=current_user.id,
             fields=list(body.fields),
             card_service=card_service,
+            support_language=current_user.support_language,
         )
     except ValueError as e:
         if "Deck with id" in str(e):
@@ -322,6 +349,7 @@ async def import_deck(
             user_id=current_user.id,
             file_content=content,
             card_service=card_service,
+            support_language=current_user.support_language,
         )
 
         return DeckImportResponse(**result)

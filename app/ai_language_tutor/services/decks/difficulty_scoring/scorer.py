@@ -1,6 +1,11 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
+from ai_language_tutor.languages.registry import (
+    DEFAULT_SUPPORT_LANGUAGE,
+    DEFAULT_LEARNING_LANGUAGE,
+)
+
 
 @dataclass(frozen=True)
 class ScoredWord:
@@ -10,7 +15,12 @@ class ScoredWord:
 
 class DifficultyScorer(ABC):
     @abstractmethod
-    def score_batch(self, words: list[tuple[str, str]]) -> list[ScoredWord]:
+    def score_batch(
+        self,
+        words: list[tuple[str, str]],
+        learning_language: str = DEFAULT_LEARNING_LANGUAGE,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> list[ScoredWord]:
         """Возвращает оценки сложности для батча (front, back) пар.
 
         Включает только успешно распарсенные слова; нераспознанные пропускаются.

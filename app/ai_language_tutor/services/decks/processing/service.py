@@ -2,6 +2,7 @@ from typing import Any
 from collections.abc import Callable, Iterator
 
 from ai_language_tutor.domain.models.card import Card
+from ai_language_tutor.languages.registry import DEFAULT_SUPPORT_LANGUAGE, DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.cards.service import DeckNotFoundError
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
@@ -45,10 +46,13 @@ class DeckProcessingService:
         operations: list[str],
         overwrite_all: bool = False,
         limit: int | None = None,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any]:
-        if self._deck_repository.get_by_id(deck_id, user_id) is None:
+        deck = self._deck_repository.get_by_id(deck_id, user_id)
+        if deck is None:
             raise DeckNotFoundError(deck_id)
 
+        source_language = deck.language or DEFAULT_LEARNING_LANGUAGE
         selected = [op for op in VALID_OPERATIONS if op in operations]
         all_cards = self._card_repository.fetch_all(deck_id, user_id)
 
@@ -58,13 +62,20 @@ class DeckProcessingService:
             else []
         )
         translate_cards = (
-            self._select(all_cards, lambda card: not card.translation, overwrite_all, limit)
+            self._select(
+                all_cards,
+                lambda card: not (card.translations or {}).get(support_language),
+                overwrite_all,
+                limit,
+            )
             if "translate" in selected
             else []
         )
 
-        scored, score_failed = self._score_cards(score_cards)
-        translated, translate_failed = self._translate_cards(translate_cards)
+        scored, score_failed = self._score_cards(score_cards, source_language, support_language)
+        translated, translate_failed = self._translate_cards(
+            translate_cards, source_language, support_language
+        )
 
         total = len({card.id for card in score_cards} | {card.id for card in translate_cards})
         return {
@@ -89,11 +100,20 @@ class DeckProcessingService:
             selected = selected[:limit]
         return selected
 
-    def _score_cards(self, cards: list[Card]) -> tuple[int, int]:
+    def _score_cards(
+        self,
+        cards: list[Card],
+        learning_language: str,
+        support_language: str,
+    ) -> tuple[int, int]:
         scored = 0
         failed = 0
         for batch in self._batches(cards):
-            results = self._scorer.score_batch([(card.front, card.back) for card in batch])
+            results = self._scorer.score_batch(
+                [(card.front, card.back) for card in batch],
+                learning_language=learning_language,
+                support_language=support_language,
+            )
             assignments = self._assign(batch, results, lambda item: item.score)
             for card in batch:
                 score = assignments.get(card.id)
@@ -104,18 +124,27 @@ class DeckProcessingService:
                     scored += 1
         return scored, failed
 
-    def _translate_cards(self, cards: list[Card]) -> tuple[int, int]:
+    def _translate_cards(
+        self,
+        cards: list[Card],
+        source_language: str,
+        support_language: str,
+    ) -> tuple[int, int]:
         translated = 0
         failed = 0
         for batch in self._batches(cards):
-            results = self._translator.translate_batch([(card.front, card.back) for card in batch])
+            results = self._translator.translate_batch(
+                [(card.front, card.back) for card in batch],
+                source_language=source_language,
+                target_language=support_language,
+            )
             assignments = self._assign(batch, results, lambda item: item.translation)
             for card in batch:
                 translation = assignments.get(card.id)
                 if translation is None:
                     failed += 1
                 else:
-                    self._card_repository.update_translation(card.id, translation)
+                    self._card_repository.update_translation(card.id, translation, support_language)
                     translated += 1
         return translated, failed
 

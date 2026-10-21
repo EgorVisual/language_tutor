@@ -48,6 +48,9 @@ def _create_deck(db_engine: Engine, user_id: str = "user-1", name: str = "Deck")
 
 
 def _create_card(db_engine: Engine, deck_id: int, front: str, back: str, **kwargs: object) -> None:
+    translation = kwargs.pop("translation", None)
+    if translation is not None:
+        kwargs["translations"] = {"ru": translation}
     CardRepository(db_engine).create(front=front, back=back, deck_id=deck_id, **kwargs)
 
 
@@ -206,7 +209,7 @@ def test_import_deck_file_success(
     cards = CardRepository(db_engine).fetch_all(deck_id)
     assert len(cards) == 2
     stored = {c.front: c for c in cards}
-    assert stored["abate"].translation == "утихать"
+    assert stored["abate"].translations["ru"] == "утихать"
     assert stored["keen"].difficulty == 7
 
 
@@ -353,4 +356,4 @@ def test_export_then_import_round_trip(
     assert body["imported"] == 1
     restored = CardRepository(db_engine).fetch_all(target_deck_id)[0]
     assert restored.front == "abate"
-    assert restored.translation == "утихать"
+    assert restored.translations["ru"] == "утихать"

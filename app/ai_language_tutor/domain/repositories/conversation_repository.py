@@ -4,7 +4,7 @@ from core.database import engine
 from sqlalchemy.orm import Session
 from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
 
-from ..models.conversation import Message, Conversation
+from ..models.conversation import DEFAULT_CONVERSATION_LANGUAGE, Message, Conversation
 
 
 class ConversationRepository:
@@ -14,6 +14,8 @@ class ConversationRepository:
         profile: str = DEFAULT_PROFILE,
         blur_enabled: bool = False,
         pronunciation_enabled: bool = True,
+        language: str = DEFAULT_CONVERSATION_LANGUAGE,
+        deck_id: int | None = None,
     ) -> Conversation:
         with Session(engine) as session:
             conv = Conversation(
@@ -21,6 +23,8 @@ class ConversationRepository:
                 profile=profile,
                 blur_enabled=blur_enabled,
                 pronunciation_enabled=pronunciation_enabled,
+                language=language,
+                deck_id=deck_id,
             )
             session.add(conv)
             session.commit()

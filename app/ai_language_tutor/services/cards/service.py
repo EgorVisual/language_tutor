@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from ai_language_tutor.response_parser import TutorResponseParser
 from ai_language_tutor.domain.difficulty import FOCUS_ANY
 from ai_language_tutor.domain.models.card import Card
+from ai_language_tutor.languages.registry import DEFAULT_SUPPORT_LANGUAGE, DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.cards.utils.scheduler import Grade, SM2Scheduler
 from ai_language_tutor.services.cards.utils.card_utils import extract_new_word_items
 from ai_language_tutor.services.cards.utils.card_status import CardStatus
@@ -48,39 +49,61 @@ class CardService:
             card_repository=self._repository,
         )
 
-    def collect_from_exchange(self, assistant_raw_text: str, user_id: str) -> int:
+    def collect_from_exchange(
+        self,
+        assistant_raw_text: str,
+        user_id: str,
+        deck_id: int | None = None,
+        language: str = DEFAULT_LEARNING_LANGUAGE,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> int:
         new_words = extract_new_word_items(assistant_raw_text, self._parser)
-        default_deck = self._deck_repository.get_or_create_default(user_id)
+        target_deck = self._resolve_target_deck(user_id, deck_id, language)
         added = 0
         for item in new_words:
             front = item["word"].strip()
-            if not front or self._repository.get_by_front(front, default_deck.id, user_id) is not None:
+            if not front or self._repository.get_by_front(front, target_deck.id, user_id) is not None:
                 continue
             self._repository.create(
                 front=front,
                 back=item["meaning"].strip(),
-                deck_id=default_deck.id,
+                deck_id=target_deck.id,
+                translations={support_language: item["meaning"].strip()},
             )
             added += 1
         return added
+
+    def _resolve_target_deck(self, user_id: str, deck_id: int | None, language: str) -> Any:
+        if deck_id is not None:
+            deck = self._deck_repository.get_by_id(deck_id, user_id)
+            if deck is not None:
+                return deck
+        return self._deck_repository.get_or_create_default_for_language(user_id, language)
 
     def list_cards(
         self,
         user_id: str,
         deck_id: int | None = None,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
         status: CardStatus | None = None,
     ) -> list[dict[str, Any]]:
         if deck_id is not None and self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
         cards = self._repository.fetch_all(deck_id, user_id, status, now)
-        return [card_to_dict(card, now) for card in cards]
+        return [card_to_dict(card, support_language, now) for card in cards]
 
-    def get_due(self, deck_id: int, user_id: str, limit: int = 20) -> list[dict[str, Any]]:
+    def get_due(
+        self,
+        deck_id: int,
+        user_id: str,
+        limit: int = 20,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> list[dict[str, Any]]:
         if self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
-        return [card_to_dict(card) for card in self._repository.get_due(deck_id, limit, now)]
+        return [card_to_dict(card, support_language, now) for card in self._repository.get_due(deck_id, limit, now)]
 
     def build_session(
         self,
@@ -89,6 +112,7 @@ class CardService:
         limit: int,
         new_pct: int,
         difficulty_focus: str = FOCUS_ANY,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> list[dict[str, Any]]:
         if self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
@@ -119,7 +143,7 @@ class CardService:
 
         cards = new_cards + learning_cards + extra_learning + extra_any
         ordered = order_session(cards, difficulty_focus, now)
-        return [card_to_dict(card, now) for card in ordered]
+        return [card_to_dict(card, support_language, now) for card in ordered]
 
     def stats(self, user_id: str, deck_id: int | None = None) -> dict[str, int]:
         if deck_id is not None and self._deck_repository.get_by_id(deck_id, user_id) is None:
@@ -138,11 +162,13 @@ class CardService:
         part_of_speech: str | None = None,
         translation: str | None = None,
         user_id: str | None = None,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any]:
         if self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
         if self._repository.get_by_front(front, deck_id, user_id) is not None:
             raise CardAlreadyExistsError(front)
+        translations = {support_language: translation} if translation else {}
         card = self._repository.create(
             front=front,
             back=back,
@@ -151,9 +177,9 @@ class CardService:
             transcription=transcription,
             difficulty=difficulty,
             part_of_speech=part_of_speech,
-            translation=translation,
+            translations=translations,
         )
-        return card_to_dict(card)
+        return card_to_dict(card, support_language)
 
     def update_card(
         self,
@@ -166,6 +192,7 @@ class CardService:
         difficulty: int | None = None,
         part_of_speech: str | None = None,
         translation: str | None = None,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any] | None:
         card = self._repository.get_by_id_for_user(card_id, user_id)
         if card is None:
@@ -175,30 +202,51 @@ class CardService:
         if existing is not None and existing.id != card_id:
             raise CardAlreadyExistsError(front)
 
+        translations = dict(card.translations or {})
+        if translation:
+            translations[support_language] = translation
+        else:
+            translations.pop(support_language, None)
+
         card.front = front
         card.back = back
-        card.translation = translation
+        card.translations = translations
         card.example = example
         card.transcription = transcription
         card.difficulty = difficulty
         card.part_of_speech = part_of_speech
         self._repository.save(card)
-        return card_to_dict(card)
+        return card_to_dict(card, support_language)
 
-    def translate_card(self, card_id: int, user_id: str) -> dict[str, Any] | None:
+    def translate_card(
+        self,
+        card_id: int,
+        user_id: str,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> dict[str, Any] | None:
         card = self._repository.get_by_id_for_user(card_id, user_id)
         if card is None:
             return None
-        if card.translation:
-            return card_to_dict(card)
 
-        translated = self._translator.translate_batch([(card.front, card.back)])
+        translations = dict(card.translations or {})
+        if translations.get(support_language):
+            return card_to_dict(card, support_language)
+
+        deck = self._deck_repository.get_by_id(card.deck_id, user_id) if card.deck_id else None
+        source_language = deck.language if deck is not None else DEFAULT_LEARNING_LANGUAGE
+
+        translated = self._translator.translate_batch(
+            [(card.front, card.back)],
+            source_language=source_language,
+            target_language=support_language,
+        )
         if not translated:
             raise TranslationUnavailableError(card_id)
 
-        card.translation = translated[0].translation
+        translations[support_language] = translated[0].translation
+        card.translations = translations
         self._repository.save(card)
-        return card_to_dict(card)
+        return card_to_dict(card, support_language)
 
     def review_card(self, card_id: int, user_id: str, grade: Grade) -> dict[str, Any] | None:
         card = self._repository.get_by_id_for_user(card_id, user_id)

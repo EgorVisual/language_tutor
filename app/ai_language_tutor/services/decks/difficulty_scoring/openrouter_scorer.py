@@ -1,6 +1,10 @@
 from core.config import SETTINGS
 from core.log_config import logger
 from core.openrouter import openrouter_client
+from ai_language_tutor.languages.registry import (
+    DEFAULT_SUPPORT_LANGUAGE,
+    DEFAULT_LEARNING_LANGUAGE,
+)
 from ai_language_tutor.services.decks.utils.llm_json import parse_json_array
 from ai_language_tutor.services.decks.difficulty_scoring.prompt import (
     DIFFICULTY_SCORE_MAX,
@@ -17,10 +21,15 @@ class OpenRouterDifficultyScorer(DifficultyScorer):
     def __init__(self, model: str | None = None) -> None:
         self._model = model or (SETTINGS.OPENROUTER.DEFAULT_MODEL or "openrouter/free")
 
-    def score_batch(self, words: list[tuple[str, str]]) -> list[ScoredWord]:
+    def score_batch(
+        self,
+        words: list[tuple[str, str]],
+        learning_language: str = DEFAULT_LEARNING_LANGUAGE,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> list[ScoredWord]:
         if not words:
             return []
-        prompt = build_difficulty_prompt(words)
+        prompt = build_difficulty_prompt(words, learning_language, support_language)
         try:
             completion = openrouter_client.chat.completions.create(
                 model=self._model,

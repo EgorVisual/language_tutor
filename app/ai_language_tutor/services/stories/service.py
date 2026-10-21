@@ -1,5 +1,6 @@
 from typing import Any
 
+from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.stories.selection import select_target_words
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
@@ -47,10 +48,14 @@ class StoryService:
         self._card_service = card_service
         self._translator = translator
 
-    def generate(self, deck_id: int, user_id: str, size: str, level: int) -> dict[str, Any]:
-        if self._deck_repository.get_by_id(deck_id, user_id) is None:
+    def generate(
+        self, deck_id: int, user_id: str, size: str, level: int, support_language: str
+    ) -> dict[str, Any]:
+        deck = self._deck_repository.get_by_id(deck_id, user_id)
+        if deck is None:
             raise StoryDeckNotFoundError(deck_id)
 
+        language = deck.language or DEFAULT_LEARNING_LANGUAGE
         cards = self._card_repository.fetch_all(deck_id)
         target_words = select_target_words(cards, size)
         recent_titles = self._story_repository.fetch_recent_titles(deck_id, RECENT_TITLES_LIMIT)
@@ -64,6 +69,8 @@ class StoryService:
             genre=genre,
             setting=setting,
             tone=tone,
+            language=language,
+            translation_language=support_language,
         )
         generated = self._generator.generate(request)
         if generated is None:
@@ -74,8 +81,10 @@ class StoryService:
             title=generated.title,
             size=size,
             level=level,
-            sentences=[{"en": s.en, "ru": s.ru} for s in generated.sentences],
+            sentences=[{"text": s.text, "translation": s.translation} for s in generated.sentences],
             target_words=target_words,
+            language=language,
+            translation_language=support_language,
         )
         return story_to_dict(story)  # type: ignore[no-any-return]
 
@@ -96,12 +105,18 @@ class StoryService:
             return False
         return self._story_repository.delete(story_id)  # type: ignore[no-any-return]
 
-    def save_card(self, story_id: str, user_id: str, front: str, sentence: str | None) -> dict[str, Any]:
+    def save_card(
+        self, story_id: str, user_id: str, front: str, sentence: str | None, support_language: str
+    ) -> dict[str, Any]:
         story = self._story_repository.get_by_id_for_user(story_id, user_id)
         if story is None:
             raise StoryNotFoundError(story_id)
 
-        translated = self._translator.translate_batch([(front, sentence or "")])
+        translated = self._translator.translate_batch(
+            [(front, sentence or "")],
+            source_language=story.language,
+            target_language=support_language,
+        )
         if not translated:
             raise StoryTranslationUnavailableError(story_id)
         translation = translated[0].translation
@@ -112,5 +127,6 @@ class StoryService:
             deck_id=story.deck_id,
             example=sentence,
             translation=translation,
+            support_language=support_language,
             user_id=user_id,
         )

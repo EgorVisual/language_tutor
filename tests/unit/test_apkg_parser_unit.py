@@ -3,24 +3,6 @@
 import pytest
 from unittest.mock import Mock, patch, MagicMock
 
-# Mock the imports to avoid dependency issues
-import sys
-
-# Create mock modules
-class MockPydanticBaseModel:
-    def __init__(self, **kwargs):
-        pass
-
-class MockDataclass:
-    def __init__(self, **kwargs):
-        pass
-
-# Mock modules before importing APKGParser
-sys.modules['pydantic'] = Mock()
-sys.modules['pydantic'].BaseModel = MockPydanticBaseModel
-sys.modules['dataclasses'] = Mock()
-sys.modules['dataclasses'].dataclass = MockDataclass
-
 from ai_language_tutor.services.decks.utils.apkg_parser import APKGParser, ApkgCard
 
 
@@ -129,7 +111,7 @@ class TestAPKGParserUnit:
         parser = APKGParser(b"test", "test.apkg")
         
         # Test TOEFL format
-        flds = "word\x1fpronunciation\x1fsound\x1fdefinition\x1fexample\x1f" + "\x1f" * nearly parse
+        flds = "word\x1fpronunciation\x1fsound\x1fdefinition\x1fexample\x1f" + "\x1f" * 10
         result = parser._parse_note_fields(flds)
         assert len(result) == 1
         assert result[0].front == "word"

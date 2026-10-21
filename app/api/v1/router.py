@@ -1,10 +1,22 @@
 from fastapi import APIRouter
 
-from api.v1.routes import auth, cards, decks, stories, transcriber, conversations, language_tutor
+from api.v1.routes import (
+    auth,
+    cards,
+    decks,
+    stories,
+    settings,
+    languages,
+    transcriber,
+    conversations,
+    language_tutor,
+)
 
 
 router = APIRouter(tags=["v1"], prefix="/v1")
 router.include_router(auth.router, prefix="/auth")
+router.include_router(settings.router)
+router.include_router(languages.router)
 router.include_router(language_tutor.router)
 router.include_router(transcriber.router)
 router.include_router(conversations.router)

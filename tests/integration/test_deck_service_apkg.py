@@ -46,10 +46,20 @@ class TestDeckServiceAPKGImport:
         # Verify card service was called correctly
         assert mock_card_service.create_card.call_count == 2
         mock_card_service.create_card.assert_any_call(
-            front="word1", back="def1", deck_id=1, example="Example for word1", user_id="u1"
+            front="word1",
+            back="def1",
+            deck_id=1,
+            example="Example for word1",
+            user_id="u1",
+            support_language="ru",
         )
         mock_card_service.create_card.assert_any_call(
-            front="word2", back="def2", deck_id=1, example="Example for word2", user_id="u1"
+            front="word2",
+            back="def2",
+            deck_id=1,
+            example="Example for word2",
+            user_id="u1",
+            support_language="ru",
         )
 
     def test_import_apkg_with_duplicates(self):
@@ -293,10 +303,20 @@ class TestDeckServiceAPKGImport:
         # Verify card service calls
         assert mock_card_service.create_card.call_count == 2
         mock_card_service.create_card.assert_any_call(
-            front="word1", back="def1", deck_id=1, example=None, user_id="u1"
+            front="word1",
+            back="def1",
+            deck_id=1,
+            example=None,
+            user_id="u1",
+            support_language="ru",
         )
         mock_card_service.create_card.assert_any_call(
-            front="word2", back="def2", deck_id=1, example="example2", user_id="u1"
+            front="word2",
+            back="def2",
+            deck_id=1,
+            example="example2",
+            user_id="u1",
+            support_language="ru",
         )
         
         assert result["imported"] == 2

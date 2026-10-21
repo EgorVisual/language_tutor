@@ -2,10 +2,17 @@ from typing import Literal
 from datetime import date
 
 from pydantic import Field, BaseModel
+from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
+from ai_language_tutor.languages.validation import LanguageCodeMixin
 
 
-class DeckRequest(BaseModel):
+class DeckRequest(LanguageCodeMixin):
     name: str = Field(min_length=1, max_length=100)
+    language: str = DEFAULT_LEARNING_LANGUAGE
+
+
+class DeckLanguageRequest(LanguageCodeMixin):
+    language: str
 
 
 class DailyGoalRequest(BaseModel):

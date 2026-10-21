@@ -1,6 +1,7 @@
 from typing import Literal
 
 from pydantic import Field, BaseModel
+from ai_language_tutor.languages.validation import OptionalLanguageCodeMixin
 
 
 StorySize = Literal["small", "medium", "large"]
@@ -13,8 +14,8 @@ class GenerateStoryRequest(BaseModel):
 
 
 class StorySentence(BaseModel):
-    en: str
-    ru: str
+    text: str
+    translation: str
 
 
 class StoryResponse(BaseModel):
@@ -23,6 +24,8 @@ class StoryResponse(BaseModel):
     title: str
     size: str
     level: int
+    language: str
+    translation_language: str
     sentences: list[StorySentence]
     target_words: list[str]
     created_at: str
@@ -34,11 +37,14 @@ class StorySummary(BaseModel):
     title: str
     size: str
     level: int
+    language: str
+    translation_language: str
     created_at: str
 
 
-class TranslateRequest(BaseModel):
+class TranslateRequest(OptionalLanguageCodeMixin):
     text: str = Field(min_length=1, max_length=1000)
+    language: str | None = None
 
 
 class TranslateResponse(BaseModel):

@@ -7,13 +7,19 @@ from ai_language_tutor.services.cards.utils.card_status import card_status
 
 class CardMapper:
     @staticmethod
-    def to_dict(card: Card, now: datetime | None = None) -> dict[str, Any]:
+    def to_dict(
+        card: Card,
+        support_language: str | None = None,
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
+        translations = dict(card.translations or {})
         current = now or datetime.now(timezone.utc)
         return {
             "id": card.id,
             "front": card.front,
             "back": card.back,
-            "translation": card.translation,
+            "translation": translations.get(support_language) if support_language else None,
+            "translations": translations,
             "example": card.example,
             "transcription": card.transcription,
             "difficulty": card.difficulty,
@@ -30,4 +36,9 @@ class CardMapper:
         }
 
 
-card_to_dict = CardMapper.to_dict
+def card_to_dict(
+    card: Card,
+    support_language: str | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    return CardMapper.to_dict(card, support_language, now)

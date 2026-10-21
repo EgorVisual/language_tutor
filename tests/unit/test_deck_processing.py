@@ -12,14 +12,14 @@ def make_card(
     front: str,
     back: str = "meaning",
     difficulty: int | None = None,
-    translation: str | None = None,
+    translations: dict[str, str] | None = None,
 ) -> Mock:
     card = Mock()
     card.id = card_id
     card.front = front
     card.back = back
     card.difficulty = difficulty
-    card.translation = translation
+    card.translations = translations or {}
     return card
 
 
@@ -31,7 +31,7 @@ def build_service(
     card_repo = Mock()
     card_repo.fetch_all.return_value = cards
     deck_repo = Mock()
-    deck_repo.get_by_id.return_value = Mock(id=1)
+    deck_repo.get_by_id.return_value = Mock(id=1, language="en")
     scorer = scorer or Mock()
     translator = translator or Mock()
     service = DeckProcessingService(card_repo, deck_repo, scorer, translator)
@@ -65,7 +65,7 @@ def test_score_operation_only_touches_unscored_cards() -> None:
 
 def test_translate_operation_only_touches_untranslated_cards() -> None:
     untranslated = make_card(1, "alpha")
-    translated = make_card(2, "beta", translation="бета")
+    translated = make_card(2, "beta", translations={"ru": "бета"})
     translator = Mock()
     translator.translate_batch.return_value = [TranslatedWord(word="alpha", translation="альфа")]
     service, card_repo, scorer, _ = build_service([untranslated, translated], translator=translator)
@@ -73,7 +73,7 @@ def test_translate_operation_only_touches_untranslated_cards() -> None:
     result = service.process_deck(1, "u1", ["translate"])
 
     assert result == {"scored": 0, "translated": 1, "failed": 0, "total": 1, "overwrite_all": False}
-    card_repo.update_translation.assert_called_once_with(1, "альфа")
+    card_repo.update_translation.assert_called_once_with(1, "альфа", "ru")
     card_repo.update_difficulty.assert_not_called()
     scorer.score_batch.assert_not_called()
 
@@ -90,12 +90,12 @@ def test_combined_operations_apply_both() -> None:
 
     assert result == {"scored": 1, "translated": 1, "failed": 0, "total": 1, "overwrite_all": False}
     card_repo.update_difficulty.assert_called_once_with(1, 7)
-    card_repo.update_translation.assert_called_once_with(1, "альфа")
+    card_repo.update_translation.assert_called_once_with(1, "альфа", "ru")
 
 
 def test_overwrite_all_processes_every_card() -> None:
-    first = make_card(1, "alpha", difficulty=2, translation="альфа")
-    second = make_card(2, "beta", difficulty=8, translation="бета")
+    first = make_card(1, "alpha", difficulty=2, translations={"ru": "альфа"})
+    second = make_card(2, "beta", difficulty=8, translations={"ru": "бета"})
     scorer = Mock()
     scorer.score_batch.return_value = [ScoredWord(word="alpha", score=1), ScoredWord(word="beta", score=9)]
     service, card_repo, _, _ = build_service([first, second], scorer=scorer)

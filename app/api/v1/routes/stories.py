@@ -6,6 +6,7 @@ from core.dependecies.auth import get_current_user
 from core.dependecies.stories import get_story_service
 from core.dependecies.translation import get_word_translator
 from ai_language_tutor.domain.models.user import User
+from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.cards.service import CardAlreadyExistsError
 from ai_language_tutor.services.stories.service import (
     StoryService,
@@ -34,7 +35,9 @@ async def generate_story(
     story_service: StoryService = Depends(get_story_service),  # noqa: B008
 ) -> dict[str, Any]:
     try:
-        return story_service.generate(body.deck_id, current_user.id, body.size, body.level)  # type: ignore[no-any-return]
+        return story_service.generate(  # type: ignore[no-any-return]
+            body.deck_id, current_user.id, body.size, body.level, current_user.support_language
+        )
     except StoryDeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
     except StoryGenerationError:
@@ -84,7 +87,9 @@ async def save_card_from_story(
     story_service: StoryService = Depends(get_story_service),  # noqa: B008
 ) -> dict[str, Any]:
     try:
-        return story_service.save_card(story_id, current_user.id, body.front, body.sentence)  # type: ignore[no-any-return]
+        return story_service.save_card(  # type: ignore[no-any-return]
+            story_id, current_user.id, body.front, body.sentence, current_user.support_language
+        )
     except StoryNotFoundError:
         raise HTTPException(status_code=404, detail="Story not found")
     except CardAlreadyExistsError:
@@ -99,7 +104,11 @@ async def translate_text(
     current_user: User = Depends(get_current_user),  # noqa: B008
     translator: WordTranslator = Depends(get_word_translator),  # noqa: B008
 ) -> TranslateResponse:
-    translated = translator.translate_batch([(body.text, "")])
+    translated = translator.translate_batch(
+        [(body.text, "")],
+        source_language=body.language or DEFAULT_LEARNING_LANGUAGE,
+        target_language=current_user.support_language,
+    )
     if not translated:
         raise HTTPException(status_code=502, detail="Translation failed")
     return TranslateResponse(translation=translated[0].translation)

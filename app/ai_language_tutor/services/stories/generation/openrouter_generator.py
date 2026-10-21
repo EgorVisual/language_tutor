@@ -1,6 +1,7 @@
 from core.config import SETTINGS
 from core.log_config import logger
 from core.openrouter import openrouter_client
+from ai_language_tutor.languages.registry import language_display_name
 from ai_language_tutor.services.decks.utils.llm_json import parse_json_object
 from ai_language_tutor.services.stories.generation.prompt import build_story_prompt
 from ai_language_tutor.services.stories.generation.generator import (
@@ -23,19 +24,22 @@ class OpenRouterStoryGenerator(StoryGenerator):
     def generate(self, request: StoryRequest) -> GeneratedStory | None:
         prompt = build_story_prompt(request)
         for _attempt in range(self._max_attempts):
-            story = self._generate_once(prompt)
+            story = self._generate_once(prompt, request.language)
             if story is not None:
                 return story
         return None
 
-    def _generate_once(self, prompt: str) -> GeneratedStory | None:
+    def _generate_once(self, prompt: str, language: str) -> GeneratedStory | None:
         try:
             completion = openrouter_client.chat.completions.create(
                 model=self._model,
                 messages=[
                     {
                         "role": "system",
-                        "content": "You are a creative English writer for language learners. Return ONLY valid JSON.",
+                        "content": (
+                            "You are a creative writer for language learners writing in "
+                            f"{language_display_name(language)}. Return ONLY valid JSON."
+                        ),
                     },
                     {"role": "user", "content": prompt},
                 ],
@@ -61,9 +65,9 @@ class OpenRouterStoryGenerator(StoryGenerator):
         for item in raw_sentences:
             if not isinstance(item, dict):
                 return None
-            en = str(item.get("en", "")).strip()
-            ru = str(item.get("ru", "")).strip()
-            if not en or not ru:
+            text = str(item.get("text", "")).strip()
+            translation = str(item.get("translation", "")).strip()
+            if not text or not translation:
                 return None
-            sentences.append(GeneratedSentence(en=en, ru=ru))
+            sentences.append(GeneratedSentence(text=text, translation=translation))
         return GeneratedStory(title=title, sentences=sentences)

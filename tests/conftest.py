@@ -41,7 +41,7 @@ def db_engine() -> Engine:
 @pytest.fixture
 def fake_user() -> SimpleNamespace:
     """Lightweight stand-in for an authenticated user."""
-    return SimpleNamespace(id="user-1", email="user@example.com")
+    return SimpleNamespace(id="user-1", email="user@example.com", support_language="ru")
 
 
 @pytest.fixture

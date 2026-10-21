@@ -31,7 +31,7 @@ def _run(coro: Coroutine[Any, Any, Any]) -> Any:
 
 
 def make_user() -> Mock:
-    return Mock(id="u1")
+    return Mock(id="u1", support_language="ru")
 
 
 def test_generate_story_returns_story() -> None:
@@ -40,7 +40,7 @@ def test_generate_story_returns_story() -> None:
     body = GenerateStoryRequest(deck_id=1, size="medium", level=3)
 
     assert _run(generate_story(body, make_user(), service)) == {"id": "s1", "title": "Story"}
-    service.generate.assert_called_once_with(1, "u1", "medium", 3)
+    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru")
 
 
 def test_generate_story_deck_not_found_returns_404() -> None:
@@ -149,7 +149,7 @@ def test_save_card_success() -> None:
     result = _run(save_card_from_story("s1", SaveCardRequest(front="word", sentence="A sentence."), make_user(), service))
 
     assert result == {"id": 42}
-    service.save_card.assert_called_once_with("s1", "u1", "word", "A sentence.")
+    service.save_card.assert_called_once_with("s1", "u1", "word", "A sentence.", "ru")
 
 
 def test_translate_text_returns_translation() -> None:
@@ -159,7 +159,9 @@ def test_translate_text_returns_translation() -> None:
     response = _run(translate_text(TranslateRequest(text="bank"), make_user(), translator))
 
     assert response.translation == "банк"
-    translator.translate_batch.assert_called_once_with([("bank", "")])
+    translator.translate_batch.assert_called_once_with(
+        [("bank", "")], source_language="en", target_language="ru"
+    )
 
 
 def test_translate_text_failure_returns_502() -> None:

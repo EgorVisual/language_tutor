@@ -213,3 +213,5 @@ __marimo__/
 .DS_Store!/.opencode/
 cards_file/
 .opencode/
+# Local TLS certificates
+infrastructure/nginx/certs/

@@ -13,7 +13,7 @@ def build_client(service_mock: Mock) -> TestClient:
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_card_service] = lambda: service_mock
-    app.dependency_overrides[get_current_user] = lambda: Mock(id="u1")
+    app.dependency_overrides[get_current_user] = lambda: Mock(id="u1", support_language="ru")
     return TestClient(app)
 
 
@@ -25,7 +25,7 @@ def test_list_cards_without_status_passes_none() -> None:
     response = client.get("/cards/?deck_id=5")
 
     assert response.status_code == 200
-    service.list_cards.assert_called_once_with("u1", 5, None)
+    service.list_cards.assert_called_once_with("u1", 5, support_language="ru", status=None)
 
 
 def test_list_cards_with_status_passes_enum() -> None:
@@ -36,7 +36,7 @@ def test_list_cards_with_status_passes_enum() -> None:
     response = client.get("/cards/?deck_id=5&status=learning")
 
     assert response.status_code == 200
-    service.list_cards.assert_called_once_with("u1", 5, CardStatus.LEARNING)
+    service.list_cards.assert_called_once_with("u1", 5, support_language="ru", status=CardStatus.LEARNING)
 
 
 def test_list_cards_with_status_without_deck() -> None:
@@ -47,7 +47,7 @@ def test_list_cards_with_status_without_deck() -> None:
     response = client.get("/cards/?status=new")
 
     assert response.status_code == 200
-    service.list_cards.assert_called_once_with("u1", None, CardStatus.NEW)
+    service.list_cards.assert_called_once_with("u1", None, support_language="ru", status=CardStatus.NEW)
 
 
 def test_list_cards_rejects_unknown_status() -> None:

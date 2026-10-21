@@ -25,7 +25,7 @@ def test_collect_from_exchange_creates_card_for_new_word() -> None:
     repo = Mock()
     repo.get_by_front.return_value = None
     deck_repo = Mock()
-    deck_repo.get_or_create_default.return_value = Mock(id=5)
+    deck_repo.get_or_create_default_for_language.return_value = Mock(id=5)
     service = build_service(repo, deck_repo)
 
     raw = (
@@ -37,15 +37,21 @@ def test_collect_from_exchange_creates_card_for_new_word() -> None:
     added = service.collect_from_exchange(raw, "u1")
 
     assert added == 1
+    deck_repo.get_or_create_default_for_language.assert_called_once_with("u1", "en")
     repo.get_by_front.assert_called_once_with("accommodate", 5, "u1")
-    repo.create.assert_called_once_with(front="accommodate", back="to provide with a room.", deck_id=5)
+    repo.create.assert_called_once_with(
+        front="accommodate",
+        back="to provide with a room.",
+        deck_id=5,
+        translations={"ru": "to provide with a room."},
+    )
 
 
 def test_collect_from_exchange_skips_duplicates_and_headers() -> None:
     repo = Mock()
     repo.get_by_front.side_effect = [Mock(), None]
     deck_repo = Mock()
-    deck_repo.get_or_create_default.return_value = Mock(id=5)
+    deck_repo.get_or_create_default_for_language.return_value = Mock(id=5)
     service = build_service(repo, deck_repo)
 
     raw = "**hello** — greeting.\n---\n**world** — the earth.\n"
@@ -54,7 +60,9 @@ def test_collect_from_exchange_skips_duplicates_and_headers() -> None:
 
     assert added == 1
     assert repo.create.call_count == 1
-    repo.create.assert_called_once_with(front="world", back="the earth.", deck_id=5)
+    repo.create.assert_called_once_with(
+        front="world", back="the earth.", deck_id=5, translations={"ru": "the earth."}
+    )
 
 
 def test_collect_from_exchange_returns_zero_for_empty_text() -> None:
@@ -92,6 +100,7 @@ def _card_mock(card_id: int = 7, deck_id: int = 1) -> Mock:
     card = Mock()
     card.id = card_id
     card.deck_id = deck_id
+    card.translations = {}
     card.repetitions = 0
     card.interval_minutes = 0
     card.ease_factor = 2.5
@@ -137,6 +146,7 @@ def test_update_card_raises_on_duplicate_front_of_other_card() -> None:
     card = Mock()
     card.id = 7
     card.deck_id = 1
+    card.translations = {}
     other = Mock()
     other.id = 9
     repo = Mock()
@@ -314,4 +324,3 @@ def test_review_card_keeps_sm2_fields_and_counters() -> None:
     assert card.lapses == 0
     assert card.ease_factor == pytest.approx(2.45)
     repo.save.assert_called_once_with(card)
-

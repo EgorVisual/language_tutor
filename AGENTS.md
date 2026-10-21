@@ -47,9 +47,14 @@ app/
       language_tutor.py          — POST /v1/language_tutor/ — чат (текст/voice-текст)
       transcriber.py             — POST /v1/transcriber/ — аудио → текст (multipart, требует авторизации)
       conversations.py           — CRUD диалогов: GET/POST /v1/conversations/, GET/PUT/DELETE /{conv_id}
+      languages.py               — публичные GET /v1/languages/, GET /v1/languages/{code}/ui/
+      settings.py                — GET/PATCH /v1/settings/ (support_language пользователя)
+      decks.py / cards.py / stories.py — деки, карточки, истории (языки колоды/поддержки)
     scheme/
       tutor_chat.py              — TutorChatRequestPayload, TutorChatResponse, NewWord
+      languages.py / settings.py / decks.py / cards.py / stories.py
     ai_language_tutor/
+    languages/                   — языковые пакеты (см. раздел «Языковые пакеты и локализация»)
     ai_language_tutor.py         — оркестратор: вставляет system-промпт (по профилю), вызывает ChatGenerator
     chat_generator/              — абстракция ChatGenerator + OpenRouterChatGenerator (обёртка OpenAI SDK)
     transcriber/                 — абстракция Transcriber + GroqTranscriber (pydub → wav → Whisper)
@@ -67,6 +72,19 @@ app/
 
 Правило слоёв: routes → service → repository → models. Service возвращает dict'ы, repository — ORM.
 
+## Языковые пакеты и локализация
+
+Поддерживаемые языки: `en`, `de`, `fr`, `es`, `it`, `ja`, `ru`. Дефолт обучения — `en`, дефолт поддержки — `ru`.
+
+- `app/ai_language_tutor/languages/<code>/` — `spec.py` (`SPEC: LanguageSpec`), `tutor.py` (`TUTOR_OVERLAY`, `PROMPT_OVERRIDES`), `grammar.py` (`GRAMMAR_NOTES`), `stories.py` (`STORY_HINTS`), `ui.json`.
+- `languages/registry.py` — автодискавери пакетов, `get_language`, `list_languages`, `is_registered`, `language_public_dict`, `language_display_name`, `validate_ui_parity`. Неизвестный код → `None`/404.
+- `ui.json` = `{"strings": {...}, "plurals": {...}}`. Плюралы — CLDR-категории (`one/few/many/other`), формат `{n}`. Наборы ключей во всех 7 пакетах обязаны совпадать: тест `test_ui_key_parity_between_packs`, pre-commit-хук `ui-parity` и `python app/scripts/check_ui_parity.py`.
+- UI-строки для чата/деков/карточек/историй/настроек фронт берёт из `GET /v1/languages/{code}/ui/`; названия языков — из `GET /v1/languages/` (`name_native` + `flag`).
+- `GET/PATCH /v1/settings/` хранит `User.support_language`. От него зависят переводы карточек, объяснения тьютора, профили и локализация UI.
+- Язык изучаемого материала: у деки (`Deck.language`) и диалога (`Conversation.language`). Язык диалога неизменяем (422), язык пустой деки менять можно, непустой — 409.
+- Промпты собираются с `[[LEARNING]]`/`[[SUPPORT]]` и `BILINGUAL_RULES`; маркеры `**Correction:**`/`**Why:**`/`**Upgrade:**` всегда английские (парсеры на бэке и фронте не меняются).
+- TTS/STT используют `tts_tag`/`stt_code` из `SPEC` языка диалога/деки.
+
 ## Профили tutor
 
 Преднастроенные промпты, выбираются при создании нового диалога:
@@ -74,9 +92,9 @@ app/
 - `vocabulary` — New words (слова + spaced repetition)
 - `tenses` — Tenses practice (построение времён)
 
-Профиль выбирается на фронте в модалке при "+ New conversation" → `POST /v1/conversations/` c `{profile, blur_enabled, pronunciation_enabled}`. Список профилей: `GET /v1/conversations/profiles`.
+Профиль выбирается на фронте в модалке при "+ New conversation" → `POST /v1/conversations/` c `{profile, language, deck_id, blur_enabled, pronunciation_enabled}`. Список профилей с локализованными названиями: `GET /v1/conversations/profiles` (язык — `support_language` пользователя).
 
-Каждый диалог хранит: `profile` (ключ промпта), `blur_enabled`, `pronunciation_enabled`. Эти настройки применяются при загрузке диалога (тоглы ◐/♫ в шапке). Изменение тоглов → `PATCH /v1/conversations/{conv_id}`. При отправке сообщения промпт берётся из профиля диалога (`language_tutor.py`).
+Каждый диалог хранит: `profile` (ключ промпта), `language` (язык практики, неизменяем), `deck_id` (куда складывать новые слова), `blur_enabled`, `pronunciation_enabled`. Эти настройки применяются при загрузке диалога (тоглы ◐/♫ в шапке). Изменение тоглов → `PATCH /v1/conversations/{conv_id}`. При отправке сообщения промпт берётся из профиля диалога (`language_tutor.py`).
 
 Blur блюрит ТОЛЬКО новые сообщения при включённом режиме; каждое сообщение проявляется индивидуально кнопкой 👁.
 
@@ -88,7 +106,8 @@ Blur блюрит ТОЛЬКО новые сообщения при включё
   "model": "openrouter/free",
   "streaming": false,
   "messages": [{"role": "user", "content": "..."}],
-  "conversation_id": null
+  "conversation_id": null,
+  "language": "en"
 }
 ```
 
@@ -114,6 +133,13 @@ Blur блюрит ТОЛЬКО новые сообщения при включё
 - В `Upgrade` слова, которые изменили, оборачиваются в `**bold**`
 - Новые слова: `**word** — meaning + example`
 - Парсер исключает `**Word:**`-заголовки (у них `:` в конце)
+
+## Данные: переводы, истории, миграция
+
+- `Card.translations` — JSONB/dict `{language_code: translation}`. API отдаёт весь словарь `translations` и плоский `translation` для текущего `support_language`.
+- `Story.sentences` — `[{"text": "...", "translation": "..."}]` (раньше — `[{"en": "...", "ru": "..."}]`). Снапшоты `Story.language`/`Story.translation_language` фиксируют языки на момент генерации.
+- `Difficulty` остаётся одним числом; при смене `support_language` оценки не пересчитываются — только явный `process` с `overwrite_all=true`.
+- Alembic-ревизия `c7e2b4a91d38` (поверх `4b2cf6d78b86`) добавляет языковые поля и конвертирует legacy-данные; логика конвертации — `ai_language_tutor/domain/data_migrations.py` + `tests/unit/test_data_migrations.py`.
 
 ## Соглашения
 
@@ -244,6 +270,8 @@ POST /api/v1/decks/{deck_id}/import-apkg
 Карточка содержит:
 - `front` (слово/фраза)
 - `back` (значение/перевод) 
+- `translations` (`{language_code: translation}`) + плоский `translation` для `support_language`
+- `language` — язык деки (у карточки наследуется через `deck_id`)
 - `example` (пример использования, опционально)
 - `due_at` (следующее повторение)
 - `interval` (интервал в днях)

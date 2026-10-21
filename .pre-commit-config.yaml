@@ -25,5 +25,12 @@ repos:
         entry: mypy
         args: [ "--config-file", "pyproject.toml" ]
 
+      - id: ui-parity
+        name: ui-parity
+        language: system
+        files: ^app/ai_language_tutor/languages/[^/]+/ui\.json$
+        entry: python app/scripts/check_ui_parity.py
+        pass_filenames: false
+
 exclude: ^app/ai_language_tutor/prompts/language_tutor/prompt.py
 fail_fast: true

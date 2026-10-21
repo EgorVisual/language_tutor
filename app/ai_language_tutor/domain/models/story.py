@@ -26,6 +26,8 @@ class Story(Base):
     title = Column(String, nullable=False)
     size = Column(String, nullable=False)
     level = Column(Integer, nullable=False)
+    language = Column(String, nullable=False, default="en")
+    translation_language = Column(String, nullable=False, default="ru")
     sentences = Column(_JSON_TYPE, nullable=False, default=list)
     target_words = Column(_JSON_TYPE, nullable=False, default=list)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)

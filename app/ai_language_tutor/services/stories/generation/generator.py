@@ -1,11 +1,16 @@
 from abc import ABC, abstractmethod
 from dataclasses import field, dataclass
 
+from ai_language_tutor.languages.registry import (
+    DEFAULT_SUPPORT_LANGUAGE,
+    DEFAULT_LEARNING_LANGUAGE,
+)
+
 
 @dataclass(frozen=True)
 class GeneratedSentence:
-    en: str
-    ru: str
+    text: str
+    translation: str
 
 
 @dataclass(frozen=True)
@@ -23,6 +28,8 @@ class StoryRequest:
     genre: str = ""
     setting: str = ""
     tone: str = ""
+    language: str = DEFAULT_LEARNING_LANGUAGE
+    translation_language: str = DEFAULT_SUPPORT_LANGUAGE
 
 
 class StoryGenerator(ABC):

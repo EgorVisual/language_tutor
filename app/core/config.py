@@ -38,7 +38,7 @@ class GroqSettings(BaseSettings):
     API_KEY: str = Field("", env="GROQ_API_KEY")
     BASE_URL: str = Field("https://api.groq.com/openai/v1", env="GROQ_BASE_URL")
     DEFAULT_MODEL: str = Field("whisper-large-v3-turbo", env="GROQ_DEFAULT_MODEL")
-    LANGUAGE: str = Field("en", env="GROQ_LANGUAGE")
+    LANGUAGE: str | None = Field(None, env="GROQ_LANGUAGE")
 
 
 class Settings(BaseSettings):

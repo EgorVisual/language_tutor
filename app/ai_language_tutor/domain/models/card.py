@@ -1,11 +1,14 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Date, Text, Float, Column, String, Integer, DateTime, ForeignKey
+from sqlalchemy import JSON, Date, Text, Float, Column, String, Integer, DateTime, ForeignKey
 from core.database import Base
 from sqlalchemy.orm import relationship
+from sqlalchemy.dialects.postgresql import JSONB
 
 
 INITIAL_EASE_FACTOR = 2.5
+
+_JSON_TYPE = JSON().with_variant(JSONB, "postgresql")
 
 
 def _now() -> datetime:
@@ -18,7 +21,7 @@ class Card(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     front = Column(String, nullable=False)
     back = Column(Text, nullable=False)
-    translation = Column(Text, nullable=True)
+    translations = Column(_JSON_TYPE, nullable=False, default=dict)
     example = Column(Text, nullable=True)
     transcription = Column(String, nullable=True)
     part_of_speech = Column(String, nullable=True)

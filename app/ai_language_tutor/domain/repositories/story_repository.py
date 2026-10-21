@@ -19,6 +19,8 @@ class StoryRepository:
         level: int,
         sentences: list[dict[str, str]],
         target_words: list[str],
+        language: str,
+        translation_language: str,
     ) -> Story:
         with Session(self._engine) as session:
             story = Story(
@@ -28,6 +30,8 @@ class StoryRepository:
                 level=level,
                 sentences=sentences,
                 target_words=target_words,
+                language=language,
+                translation_language=translation_language,
             )
             session.add(story)
             session.commit()

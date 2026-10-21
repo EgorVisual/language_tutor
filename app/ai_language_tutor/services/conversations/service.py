@@ -1,16 +1,23 @@
 from typing import Any
 
+from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
+from ai_language_tutor.domain.models.conversation import DEFAULT_CONVERSATION_LANGUAGE
 from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
+from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from ai_language_tutor.domain.repositories.conversation_repository import ConversationRepository
 from ai_language_tutor.services.conversations.mappers.message_mapper import message_to_dict
 from ai_language_tutor.services.conversations.utils.conversation_utils import truncate_title
 from ai_language_tutor.services.conversations.mappers.conversation_mapper import conversation_to_dict
 
 
-class ConversationService:
-    def __init__(self, repository: ConversationRepository) -> None:
-        self._repository = repository
+class ConversationDeckNotFoundError(Exception):
+    pass
 
+
+class ConversationService:
+    def __init__(self, repository: ConversationRepository, deck_repository: DeckRepository | None = None) -> None:
+        self._repository = repository
+        self._deck_repository = deck_repository
 
     def create_conversation(
         self,
@@ -18,9 +25,22 @@ class ConversationService:
         profile: str = DEFAULT_PROFILE,
         blur_enabled: bool = False,
         pronunciation_enabled: bool = True,
+        language: str = DEFAULT_LEARNING_LANGUAGE,
+        deck_id: int | None = None,
     ) -> dict[str, Any]:
-        conv = self._repository.create(user_id, profile, blur_enabled, pronunciation_enabled)
-        return conversation_to_dict(conv)
+        if deck_id is not None:
+            if self._deck_repository is None or self._deck_repository.get_by_id(deck_id, user_id) is None:
+                raise ConversationDeckNotFoundError(deck_id)
+        conv = self._repository.create(
+            user_id=user_id,
+            profile=profile,
+            blur_enabled=blur_enabled,
+            pronunciation_enabled=pronunciation_enabled,
+            language=language,
+            deck_id=deck_id,
+        )
+        result: dict[str, Any] = conversation_to_dict(conv)
+        return result
 
     def list_conversations(self, user_id: str) -> list[dict[str, Any]]:
         return [conversation_to_dict(c) for c in self._repository.fetch_all(user_id)]
@@ -31,7 +51,8 @@ class ConversationService:
         if conv is None:
             return None
 
-        return conversation_to_dict(conv)
+        result: dict[str, Any] = conversation_to_dict(conv)
+        return result
 
     def get_messages(self, conversation_id: str, user_id: str) -> list[dict[str, Any]]:
         return [message_to_dict(m) for m in self._repository.get_messages(conversation_id, user_id)]
@@ -51,12 +72,18 @@ class ConversationService:
     ) -> bool:
         return self._repository.update_settings(conv_id, user_id, blur_enabled, pronunciation_enabled)  # type: ignore[no-any-return]
 
-    def ensure_conversation(self, conversation_id: str | None, user_id: str) -> str:
+    def ensure_conversation(
+        self,
+        conversation_id: str | None,
+        user_id: str,
+        language: str = DEFAULT_CONVERSATION_LANGUAGE,
+        deck_id: int | None = None,
+    ) -> str:
         if conversation_id:
             if self._repository.get_by_id(conversation_id, user_id):
                 return conversation_id
 
-        conversation = self._repository.create(user_id)
+        conversation = self._repository.create(user_id, language=language, deck_id=deck_id)
         return conversation.id  # type: ignore[no-any-return]
 
     def save_exchange(self, conversation_id: str, user_id: str, user_content: str, assistant_content: str) -> None:

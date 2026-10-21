@@ -10,10 +10,12 @@ class ConversationMapper:
             "id": conversation.id,
             "title": conversation.title,
             "profile": conversation.profile,
+            "language": conversation.language,
+            "deck_id": conversation.deck_id,
             "blur_enabled": conversation.blur_enabled,
             "pronunciation_enabled": conversation.pronunciation_enabled,
             "created_at": conversation.created_at.isoformat(),
-        "updated_at": conversation.updated_at.isoformat(),
+            "updated_at": conversation.updated_at.isoformat(),
     }
 
 
