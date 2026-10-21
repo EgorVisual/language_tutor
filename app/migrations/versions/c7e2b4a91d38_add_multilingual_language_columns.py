@@ -16,7 +16,7 @@ from ai_language_tutor.domain.data_migrations import sentences_to_legacy_sentenc
 
 # revision identifiers, used by Alembic.
 revision: str = "c7e2b4a91d38"
-down_revision: Union[str, Sequence[str], None] = "4b2cf6d78b86"
+down_revision: Union[str, Sequence[str], None] = "f9d49a599df0"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -1,12 +1,19 @@
 from typing import Any
+from datetime import datetime, timezone
 
 from ai_language_tutor.domain.models.card import Card
+from ai_language_tutor.services.cards.utils.card_status import card_status
 
 
 class CardMapper:
     @staticmethod
-    def to_dict(card: Card, support_language: str | None = None) -> dict[str, Any]:
+    def to_dict(
+        card: Card,
+        support_language: str | None = None,
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
         translations = dict(card.translations or {})
+        current = now or datetime.now(timezone.utc)
         return {
             "id": card.id,
             "front": card.front,
@@ -25,9 +32,13 @@ class CardMapper:
             "lapses": card.lapses,
             "due_at": card.due_at.isoformat(),
             "created_at": card.created_at.isoformat(),
-            "learning": card.repetitions == 0 and card.interval_minutes > 0,
+            "status": card_status(card, current).value,
         }
 
 
-def card_to_dict(card: Card, support_language: str | None = None) -> dict[str, Any]:
-    return CardMapper.to_dict(card, support_language)
+def card_to_dict(
+    card: Card,
+    support_language: str | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    return CardMapper.to_dict(card, support_language, now)

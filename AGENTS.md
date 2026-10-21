@@ -186,6 +186,7 @@ app/api/v1/
     models.py                  — ORM: Deck, Card (владелец — `Deck.user_id`; карточки изолируются через деку)
     repository.py              — DeckRepository, CardRepository
     utils/apkg_parser.py       — APKGParser: парсинг Anki файлов → список карточек
+    daily_goal/                — DailyGoalService: дневная цель дека по московской дате
   ai_language_tutor/services/cards/
     service.py                 — CardService: управление карточками, spaced repetition
 ```
@@ -232,6 +233,16 @@ POST /api/v1/decks/{deck_id}/import-apkg
 - Подробный отчёт после завершения
 - Обработка ошибок (сетевые, размер файла, формат)
 
+### Дневная цель деков
+
+Виджет в заголовке выбранного дека (`.deck-daily-goal`): отображает цель и прогресс `reviewed / daily_goal` за московский день. Счётчик увеличивается на 1 при первом успешном оценивании (`hard/good/easy`) той же карты в день; `again` не засчитывается. Цель задаётся/меняется в меню дека (`⋮ → 🎯 Daily goal`) и может быть снята (`null`). Прогресс хранится не на колоде, а вычисляется по наличию `cards.daily_goal_counted_on` = текущая московская дата (бесплатный сброс при смене дня).
+
+**API:**
+- `GET /api/v1/decks/{deck_id}/daily-goal` → `{deck_id, daily_goal, reviewed, reached, msk_date}`
+- `PUT /api/v1/decks/{deck_id}/daily-goal` → задаёт или снимает цель (`daily_goal: int | None`, 1..500). `POST /api/v1/cards/{card_id}/review` дополнительно возвращает `daily_goal` при наличии цели (или `null`-прогресс не возвращается).
+
+**Схема БД:** `decks.daily_goal` (int, nullable), `cards.daily_goal_counted_on` (date, nullable), индекс `(deck_id, daily_goal_counted_on)`. Сброс по московской дате (`Europe/Moscow`) вычисляется в `core/time_utils.py`.
+
 ### Spaced Repetition
 
 Система интервального повторения на основе алгоритма SM-2:
@@ -239,6 +250,20 @@ POST /api/v1/decks/{deck_id}/import-apkg
 - Оценка recall (от 1 до 5)
 - Автоматический расчёт следующего повторения
 - Queue из due карточек для практики
+
+### Статусы карточек
+
+Статус карточки — **вычисляемое** значение (в БД не хранится), единая точка определения: `services/cards/utils/card_status.py` (`CardStatus(StrEnum)`, `card_status(card, now)` + зеркальные SQL-предикаты `sql_is_new/sql_is_seen/sql_is_learning/sql_is_waiting`).
+
+- `new` — `repetitions == 0 && interval_minutes == 0`
+- `learning` — видели (`repetitions > 0 || interval_minutes > 0`) && `due_at <= now`
+- `waiting` — видели && `due_at > now`
+
+`GET /api/v1/cards/` принимает query-параметр `status` (`new|learning|waiting`, комбинируется с `deck_id`; недопустимое значение → 422). `CardDTO` отдаёт `status` (вместо прежнего `learning: bool`). В `GET /api/v1/cards/stats` поле `learning` = все виденные карты.
+
+### Практика (сессия)
+
+`GET /api/v1/cards/session` принимает `deck_id`, `limit`, `new_pct` (0–100, дефолт **20**), `difficulty_focus`. `new_count = limit * new_pct // 100`, остаток — `learning`; добор learning → new. Внутри learning порядок `due_at asc`. Поля `learning_pct`/`review_pct` удалены.
 
 ### Контракт карточек
 

@@ -116,13 +116,12 @@ def test_order_session_unscored_cards_go_last() -> None:
 def test_order_session_interleaves_categories_within_rank() -> None:
     new1 = make_card(9, repetitions=0, interval_minutes=0)
     new2 = make_card(9, repetitions=0, interval_minutes=0)
-    learning = make_card(9, repetitions=0, interval_minutes=10)
-    review1 = make_card(9, repetitions=3, interval_minutes=100)
-    review2 = make_card(9, repetitions=3, interval_minutes=100)
+    learning1 = make_card(9, repetitions=0, interval_minutes=10)
+    learning2 = make_card(9, repetitions=3, interval_minutes=100)
 
-    result = order_session([new1, new2, learning, review1, review2], FOCUS_HARD)
+    result = order_session([new1, new2, learning1, learning2], FOCUS_HARD)
 
-    assert result == [new1, learning, review1, new2, review2]
+    assert result == [new1, learning1, new2, learning2]
 
 
 def test_order_session_sorts_within_category_by_due_at() -> None:

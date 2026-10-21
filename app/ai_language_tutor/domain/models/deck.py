@@ -22,6 +22,7 @@ class Deck(Base):
     language = Column(String, nullable=False, default=DEFAULT_DECK_LANGUAGE)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=_now, onupdate=_now)
+    daily_goal = Column(Integer, nullable=True)
 
     cards = relationship(
         "Card", back_populates="deck", cascade="all, delete-orphan"

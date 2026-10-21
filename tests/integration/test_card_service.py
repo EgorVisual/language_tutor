@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from unittest.mock import Mock
 
 import pytest
@@ -5,8 +6,19 @@ from ai_language_tutor.services.cards.service import CardService, DeckNotFoundEr
 from ai_language_tutor.services.cards.utils.scheduler import Grade
 
 
-def build_service(repo: Mock, deck_repo: Mock | None = None) -> CardService:
-    return CardService(repository=repo, deck_repository=deck_repo or Mock())
+def build_service(
+    repo: Mock,
+    deck_repo: Mock | None = None,
+    daily_goal_service: Mock | None = None,
+) -> CardService:
+    if daily_goal_service is None:
+        daily_goal_service = Mock()
+        daily_goal_service.record_review.return_value = None
+    return CardService(
+        repository=repo,
+        deck_repository=deck_repo or Mock(),
+        daily_goal_service=daily_goal_service,
+    )
 
 
 def test_collect_from_exchange_creates_card_for_new_word() -> None:
@@ -84,11 +96,23 @@ def test_create_card_raises_when_deck_missing() -> None:
         service.create_card("hello", "привет", deck_id=99, user_id="u1")
 
 
-def test_update_card_updates_fields_and_saves() -> None:
+def _card_mock(card_id: int = 7, deck_id: int = 1) -> Mock:
     card = Mock()
-    card.id = 7
-    card.deck_id = 1
+    card.id = card_id
+    card.deck_id = deck_id
     card.translations = {}
+    card.repetitions = 0
+    card.interval_minutes = 0
+    card.ease_factor = 2.5
+    card.review_count = 0
+    card.lapses = 0
+    card.due_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    card.created_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    return card
+
+
+def test_update_card_updates_fields_and_saves() -> None:
+    card = _card_mock()
     repo = Mock()
     repo.get_by_id_for_user.return_value = card
     repo.get_by_front.return_value = None
@@ -104,10 +128,7 @@ def test_update_card_updates_fields_and_saves() -> None:
 
 
 def test_update_card_allows_keeping_own_front() -> None:
-    card = Mock()
-    card.id = 7
-    card.deck_id = 1
-    card.translations = {}
+    card = _card_mock()
     existing = Mock()
     existing.id = 7
     repo = Mock()
@@ -228,3 +249,78 @@ def test_delete_card_delegates_to_repository() -> None:
 
     assert service.delete_card(42, "u1") is True
     repo.delete.assert_called_once_with(42)
+
+
+def _review_card_with_deck(deck_id: int | None) -> Mock:
+    card = Mock()
+    card.id = 1
+    card.deck_id = deck_id
+    card.repetitions = 0
+    card.ease_factor = 2.5
+    card.interval_minutes = 0
+    card.review_count = 0
+    card.lapses = 0
+    return card
+
+
+def test_review_card_records_daily_goal_on_success() -> None:
+    card = _review_card_with_deck(deck_id=5)
+    repo = Mock()
+    repo.get_by_id_for_user.return_value = card
+    progress = {"deck_id": 5, "daily_goal": 20, "reviewed": 1, "reached": False, "msk_date": "2026-01-01"}
+    daily_goal_service = Mock()
+    daily_goal_service.record_review.return_value = progress
+    service = build_service(repo, daily_goal_service=daily_goal_service)
+
+    result = service.review_card(1, "u1", Grade.GOOD)
+
+    daily_goal_service.record_review.assert_called_once_with(1, 5, "u1")
+    assert result is not None
+    assert result["daily_goal"] == progress
+
+
+def test_review_card_again_does_not_record_daily_goal() -> None:
+    card = _review_card_with_deck(deck_id=5)
+    repo = Mock()
+    repo.get_by_id_for_user.return_value = card
+    daily_goal_service = Mock()
+    service = build_service(repo, daily_goal_service=daily_goal_service)
+
+    result = service.review_card(1, "u1", Grade.AGAIN)
+
+    daily_goal_service.record_review.assert_not_called()
+    assert result is not None
+    assert result["daily_goal"] is None
+
+
+def test_review_card_without_deck_does_not_record_daily_goal() -> None:
+    card = _review_card_with_deck(deck_id=None)
+    repo = Mock()
+    repo.get_by_id_for_user.return_value = card
+    daily_goal_service = Mock()
+    service = build_service(repo, daily_goal_service=daily_goal_service)
+
+    result = service.review_card(1, "u1", Grade.EASY)
+
+    daily_goal_service.record_review.assert_not_called()
+    assert result is not None
+    assert result["daily_goal"] is None
+
+
+def test_review_card_keeps_sm2_fields_and_counters() -> None:
+    card = _review_card_with_deck(deck_id=5)
+    repo = Mock()
+    repo.get_by_id_for_user.return_value = card
+    daily_goal_service = Mock()
+    daily_goal_service.record_review.return_value = None
+    service = build_service(repo, daily_goal_service=daily_goal_service)
+
+    result = service.review_card(1, "u1", Grade.GOOD)
+
+    assert result is not None
+    assert card.repetitions == 1
+    assert card.interval_minutes == 1440
+    assert card.review_count == 1
+    assert card.lapses == 0
+    assert card.ease_factor == pytest.approx(2.45)
+    repo.save.assert_called_once_with(card)

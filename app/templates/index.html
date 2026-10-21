@@ -921,6 +921,39 @@
             text-align: center;
         }
 
+        .export-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .export-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: var(--text-primary);
+            cursor: pointer;
+            min-height: 32px;
+        }
+
+        .export-field input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent, #4f46e5);
+            cursor: pointer;
+        }
+
+        .export-field-locked {
+            color: var(--text-muted);
+            cursor: default;
+        }
+
+        .export-field-locked input[type="checkbox"] {
+            cursor: default;
+        }
+
         .import-report-list {
             display: flex;
             flex-direction: column;
@@ -1665,6 +1698,34 @@
             color: white;
         }
 
+        .status-filter-segments {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 8px 0;
+        }
+
+        .status-filter-segment {
+            height: 30px;
+            padding: 0 12px;
+            border: 1px solid var(--assistant-border);
+            border-radius: var(--radius-full);
+            background: var(--surface);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .status-filter-segment.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
         .card-toolbar .card-toolbar-dir {
             flex-shrink: 0;
             width: 36px;
@@ -1805,11 +1866,6 @@
             color: var(--primary);
         }
 
-        .review-badge.overdue {
-            background: #fef2f2;
-            color: var(--danger);
-        }
-
         .review-badge.new-card {
             background: #eff6ff;
             color: #2563eb;
@@ -1873,6 +1929,82 @@
             margin-top: -6px;
             font-size: 13px;
             color: var(--text-muted);
+        }
+
+        .deck-daily-goal {
+            margin-top: 10px;
+        }
+
+        .deck-daily-goal[hidden] {
+            display: none;
+        }
+
+        .deck-daily-goal-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--primary-light);
+            border-radius: var(--radius);
+            background: var(--primary-light);
+            cursor: pointer;
+            font: inherit;
+            text-align: left;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .deck-daily-goal-inner:hover {
+            background: #e4ddfc;
+        }
+
+        .deck-daily-goal-icon {
+            font-size: 14px;
+            line-height: 1;
+            flex: none;
+        }
+
+        .deck-daily-goal-track {
+            position: relative;
+            flex: 1 1 auto;
+            height: 8px;
+            border-radius: var(--radius-full);
+            background: rgba(91, 33, 182, 0.15);
+            overflow: hidden;
+        }
+
+        .deck-daily-goal-fill {
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 0%;
+            border-radius: var(--radius-full);
+            background: var(--primary);
+            transition: width 0.25s ease;
+        }
+
+        .deck-daily-goal-count {
+            flex: none;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            white-space: nowrap;
+        }
+
+        .deck-daily-goal.reached .deck-daily-goal-inner {
+            background: #dcfce7;
+            border-color: #bbf7d0;
+        }
+
+        .deck-daily-goal.reached .deck-daily-goal-track {
+            background: rgba(22, 163, 74, 0.18);
+        }
+
+        .deck-daily-goal.reached .deck-daily-goal-fill {
+            background: #16a34a;
+        }
+
+        .deck-daily-goal.reached .deck-daily-goal-count {
+            color: #15803d;
         }
 
         .difficulty-panel {
@@ -2099,10 +2231,6 @@
 
         .composition-fill-learning {
             background: #f59e0b;
-        }
-
-        .composition-fill-review {
-            background: #10b981;
             border-radius: 0 13px 13px 0;
         }
 
@@ -2237,10 +2365,6 @@
 
         .preview-dot.learning {
             background: #f59e0b;
-        }
-
-        .preview-dot.review {
-            background: #10b981;
         }
 
         .preview-cards {
@@ -2830,13 +2954,25 @@
                                 <div class="deck-menu-separator"></div>
                                 <div class="deck-menu-group-title" data-i18n="deck.manage">Manage</div>
                                 <button class="deck-menu-item" id="deck-rename-btn" role="menuitem"><span class="deck-menu-icon">✏</span> <span data-i18n="deck.rename">Rename deck</span></button>
+                                <button class="deck-menu-item" id="deck-daily-goal-btn" role="menuitem"><span class="deck-menu-icon">🎯</span> <span data-i18n="deck.daily_goal">Daily goal</span></button>
                                 <button class="deck-menu-item" id="deck-import-btn" role="menuitem"><span class="deck-menu-icon">📥</span> <span data-i18n="deck.import">Import</span></button>
+                                <button class="deck-menu-item" id="deck-export-btn" role="menuitem"><span class="deck-menu-icon">📤</span> <span data-i18n="deck.export">Export</span></button>
                                 <button class="deck-menu-item" id="deck-delete-btn" role="menuitem"><span class="deck-menu-icon">🗑</span> <span data-i18n="deck.delete">Delete deck</span></button>
                                 <button class="deck-menu-cancel" id="deck-menu-cancel-btn" data-i18n="deck.cancel">Cancel</button>
                             </div>
                         </div>
                         <div class="deck-menu-backdrop" id="deck-menu-backdrop" hidden></div>
                         <div class="deck-summary" id="deck-summary" hidden></div>
+
+                        <div class="deck-daily-goal" id="deck-daily-goal" hidden>
+                            <button class="deck-daily-goal-inner" id="deck-daily-goal-btn-inline" type="button" title="Set daily goal">
+                                <span class="deck-daily-goal-icon">🎯</span>
+                                <span class="deck-daily-goal-track">
+                                    <span class="deck-daily-goal-fill" id="deck-daily-goal-fill"></span>
+                                </span>
+                                <span class="deck-daily-goal-count" id="deck-daily-goal-count"></span>
+                            </button>
+                        </div>
 
                         <div class="deck-cta-row" id="deck-cta-row">
                             <button class="btn-outline" id="add-card-toggle-btn" data-i18n="decks.add_card">+ Add card</button>
@@ -2872,6 +3008,13 @@
                                 <button type="button" class="sort-segment" data-key="practice" data-i18n-title="decks.sort_practice" title="Practice">📅</button>
                             </div>
                             <button class="card-toolbar-dir" id="card-sort-dir-btn" data-i18n-title="decks.sort_due_asc" title="Due ascending">↑</button>
+                        </div>
+
+                        <div class="status-filter-segments" id="status-filter-segments">
+                            <button type="button" class="status-filter-segment" data-status="all">Все</button>
+                            <button type="button" class="status-filter-segment" data-status="new">Новые</button>
+                            <button type="button" class="status-filter-segment" data-status="learning">На обучении</button>
+                            <button type="button" class="status-filter-segment" data-status="waiting">Запланированные</button>
                         </div>
 
                         <form class="add-card-form" id="add-card-form" hidden>
@@ -2989,9 +3132,7 @@
                     <div class="composition-track">
                         <div class="composition-fill composition-fill-new" id="composition-fill-new"></div>
                         <div class="composition-fill composition-fill-learning" id="composition-fill-learning"></div>
-                        <div class="composition-fill composition-fill-review" id="composition-fill-review"></div>
                         <div class="composition-marker" id="composition-marker-new"></div>
-                        <div class="composition-marker" id="composition-marker-learning"></div>
                     </div>
                 </div>
                 <div class="composition-labels" id="composition-labels"></div>
@@ -3132,6 +3273,60 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="daily-goal-modal">
+        <div class="modal">
+            <h3>Daily goal</h3>
+            <div class="modal-body">
+                <div class="modal-text">How many words do you want to practice in this deck each day?</div>
+                <input type="number" class="modal-input" id="daily-goal-input" min="1" max="500" step="1" placeholder="50" autocomplete="off">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-outline" id="daily-goal-cancel-btn">Cancel</button>
+                <button class="btn-danger" id="daily-goal-remove-btn">Remove</button>
+                <button class="reveal-btn" id="daily-goal-save-btn">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="export-deck-modal">
+        <div class="modal">
+            <h3>Export deck</h3>
+            <div class="modal-body">
+                <div class="modal-text">Choose the fields to include. Your review progress is never exported.</div>
+                <div class="export-fields">
+                    <label class="export-field export-field-locked">
+                        <input type="checkbox" checked disabled>
+                        <span>front, back</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-example" checked>
+                        <span>example</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-transcription" checked>
+                        <span>transcription</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-part-of-speech" checked>
+                        <span>part of speech</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-translation" checked>
+                        <span>translation</span>
+                    </label>
+                    <label class="export-field">
+                        <input type="checkbox" id="export-field-difficulty">
+                        <span>difficulty (AI score)</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-outline" id="export-deck-cancel-btn">Cancel</button>
+                <button class="reveal-btn" id="export-deck-save-btn">Download</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="import-format-modal">
         <div class="modal">
             <h3 data-i18n="import.title">Import to deck</h3>
@@ -3145,6 +3340,11 @@
                     <span class="import-format-icon">📄</span>
                     <span class="import-format-label">TXT</span>
                     <span class="import-format-desc" data-i18n="import.txt_desc">tab-separated</span>
+                </button>
+                <button class="import-format-option" id="import-format-deck-btn">
+                    <span class="import-format-icon">📦</span>
+                    <span class="import-format-label">Deck file</span>
+                    <span class="import-format-desc">.deck.json</span>
                 </button>
             </div>
             <button class="modal-cancel" id="import-format-cancel-btn" data-i18n="deck.cancel">Cancel</button>
@@ -4297,6 +4497,10 @@
         var deckImportTxtBtn = document.getElementById('deck-import-txt-btn');
         var deckDifficultyBtn = document.getElementById('deck-difficulty-btn');
         var deckSummaryEl = document.getElementById('deck-summary');
+        var deckDailyGoalEl = document.getElementById('deck-daily-goal');
+        var deckDailyGoalFillEl = document.getElementById('deck-daily-goal-fill');
+        var deckDailyGoalCountEl = document.getElementById('deck-daily-goal-count');
+        var deckDailyGoalBtnInline = document.getElementById('deck-daily-goal-btn-inline');
         var difficultyPanel = document.getElementById('difficulty-panel');
         var difficultySlider = document.getElementById('difficulty-count-slider');
         var difficultyPanelValue = document.getElementById('difficulty-panel-value');
@@ -4309,6 +4513,12 @@
         var newDeckModal = document.getElementById('new-deck-modal');
         var renameDeckModal = document.getElementById('rename-deck-modal');
         var deleteDeckModal = document.getElementById('delete-deck-modal');
+        var dailyGoalModal = document.getElementById('daily-goal-modal');
+        var dailyGoalInput = document.getElementById('daily-goal-input');
+        var dailyGoalSaveBtn = document.getElementById('daily-goal-save-btn');
+        var dailyGoalRemoveBtn = document.getElementById('daily-goal-remove-btn');
+        var dailyGoalCancelBtn = document.getElementById('daily-goal-cancel-btn');
+        var deckDailyGoalBtn = document.getElementById('deck-daily-goal-btn');
         var importFormatModal = document.getElementById('import-format-modal');
         var importReportModal = document.getElementById('import-report-modal');
         var newDeckNameInput = document.getElementById('new-deck-name-input');
@@ -4321,7 +4531,17 @@
         var deleteDeckConfirmBtn = document.getElementById('delete-deck-confirm-btn');
         var deleteDeckCancelBtn = document.getElementById('delete-deck-cancel-btn');
         var importFormatApkgBtn = document.getElementById('import-format-apkg-btn');
+        var importFormatDeckBtn = document.getElementById('import-format-deck-btn');
         var importFormatCancelBtn = document.getElementById('import-format-cancel-btn');
+        var deckExportBtn = document.getElementById('deck-export-btn');
+        var exportDeckModal = document.getElementById('export-deck-modal');
+        var exportDeckSaveBtn = document.getElementById('export-deck-save-btn');
+        var exportDeckCancelBtn = document.getElementById('export-deck-cancel-btn');
+        var exportFieldExample = document.getElementById('export-field-example');
+        var exportFieldTranscription = document.getElementById('export-field-transcription');
+        var exportFieldPartOfSpeech = document.getElementById('export-field-part-of-speech');
+        var exportFieldTranslation = document.getElementById('export-field-translation');
+        var exportFieldDifficulty = document.getElementById('export-field-difficulty');
         var importReportTitle = document.getElementById('import-report-title');
         var importReportList = document.getElementById('import-report-list');
         var importReportErrors = document.getElementById('import-report-errors');
@@ -4358,6 +4578,7 @@
         var sessionProgressText = document.getElementById('session-progress-text');
         var decks = [];
         var currentDeckId = null;
+        var currentDailyGoal = null;
         var dueQueue = [];
         var editingCardId = null;
         var deckRefreshTimer = null;
@@ -4366,6 +4587,7 @@
         var CARD_PAGE_SIZE = 50;
         var cardSortKey = 'front';
         var cardSortDir = 'asc';
+        var cardStatusFilter = 'all';
         var visibleCount = CARD_PAGE_SIZE;
         var renderedCardCount = 0;
         var cardSortedCards = [];
@@ -4392,18 +4614,14 @@
         var DIFFICULTY_FOCUSES = ['any', 'hard', 'medium', 'low'];
 
         function loadSessionSettings() {
-            var settings = { limit: 20, newPct: 10, learningPct: 30, previewEnabled: true, difficultyFocus: 'any' };
+            var settings = { limit: 20, newPct: 20, previewEnabled: true, difficultyFocus: 'any' };
             try {
                 var saved = JSON.parse(localStorage.getItem('sessionSettings') || '{}');
                 settings.limit = clampInt(saved.limit, 1, 50, 20);
-                settings.newPct = clampInt(saved.newPct, 0, 100, 10);
-                settings.learningPct = clampInt(saved.learningPct, 0, 100, 30);
+                settings.newPct = clampInt(saved.newPct, 0, 100, 20);
                 settings.previewEnabled = saved.previewEnabled !== false;
                 if (DIFFICULTY_FOCUSES.indexOf(saved.difficultyFocus) !== -1) {
                     settings.difficultyFocus = saved.difficultyFocus;
-                }
-                if (settings.newPct + settings.learningPct > 100) {
-                    settings.learningPct = 100 - settings.newPct;
                 }
             } catch (e) { /* use defaults */ }
             return settings;
@@ -4413,7 +4631,6 @@
             localStorage.setItem('sessionSettings', JSON.stringify({
                 limit: sessionSettings.limit,
                 newPct: sessionSettings.newPct,
-                learningPct: sessionSettings.learningPct,
                 previewEnabled: sessionSettings.previewEnabled,
                 difficultyFocus: sessionSettings.difficultyFocus
             }));
@@ -4447,29 +4664,20 @@
 
         function renderComposition() {
             var newPct = sessionSettings.newPct;
-            var learningPct = sessionSettings.learningPct;
-            if (newPct + learningPct > 100) {
-                learningPct = 100 - newPct;
-                sessionSettings.learningPct = learningPct;
-            }
+            var learningPct = 100 - newPct;
             document.getElementById('composition-fill-new').style.width = newPct + '%';
             document.getElementById('composition-fill-learning').style.left = newPct + '%';
             document.getElementById('composition-fill-learning').style.width = learningPct + '%';
-            document.getElementById('composition-fill-review').style.left = (newPct + learningPct) + '%';
-            document.getElementById('composition-fill-review').style.width = (100 - newPct - learningPct) + '%';
             document.getElementById('composition-marker-new').style.left = newPct + '%';
-            document.getElementById('composition-marker-learning').style.left = (newPct + learningPct) + '%';
             document.getElementById('composition-labels').textContent =
-                t('status.new') + ' ' + newPct + '% · ' + t('status.learning') + ' ' + learningPct +
-                '% · ' + t('status.review') + ' ' + (100 - newPct - learningPct) + '%';
+                t('status.new') + ' ' + newPct + '% · ' + t('status.learning') + ' ' + learningPct + '%';
         }
 
         function bindCompositionSlider() {
             var slider = document.getElementById('composition-slider');
             var track = slider.querySelector('.composition-track');
             var markerNew = document.getElementById('composition-marker-new');
-            var markerLearn = document.getElementById('composition-marker-learning');
-            var dragMarker = null;
+            var dragging = false;
 
             function pctFromEvent(evt) {
                 var rect = track.getBoundingClientRect();
@@ -4479,49 +4687,28 @@
             }
 
             function applyMove(p) {
-                if (dragMarker === 'new') {
-                    var maxNew = sessionSettings.newPct + sessionSettings.learningPct;
-                    sessionSettings.newPct = Math.min(p, maxNew);
-                } else if (dragMarker === 'learning') {
-                    sessionSettings.learningPct = Math.max(0, p - sessionSettings.newPct);
-                }
+                sessionSettings.newPct = p;
                 renderComposition();
             }
 
-            function startDrag(e, marker) {
+            markerNew.addEventListener('pointerdown', function(e) {
                 e.preventDefault();
-                dragMarker = marker;
+                dragging = true;
                 e.currentTarget.setPointerCapture(e.pointerId);
-            }
-
-            function stopDrag() {
-                dragMarker = null;
-            }
-
-            markerNew.addEventListener('pointerdown', function(e) { startDrag(e, 'new'); });
-            markerLearn.addEventListener('pointerdown', function(e) { startDrag(e, 'learning'); });
+            });
             markerNew.addEventListener('pointermove', function(e) {
-                if (dragMarker === 'new') { var p = pctFromEvent(e); if (p !== null) applyMove(p); }
+                if (!dragging) return;
+                var p = pctFromEvent(e);
+                if (p !== null) applyMove(p);
             });
-            markerLearn.addEventListener('pointermove', function(e) {
-                if (dragMarker === 'learning') { var p = pctFromEvent(e); if (p !== null) applyMove(p); }
-            });
-            markerNew.addEventListener('pointerup', stopDrag);
-            markerNew.addEventListener('pointercancel', stopDrag);
-            markerLearn.addEventListener('pointerup', stopDrag);
-            markerLearn.addEventListener('pointercancel', stopDrag);
+            markerNew.addEventListener('pointerup', function() { dragging = false; });
+            markerNew.addEventListener('pointercancel', function() { dragging = false; });
 
             track.addEventListener('pointerdown', function(e) {
                 if (e.target.closest && e.target.closest('.composition-marker')) return;
                 var p = pctFromEvent(e);
                 if (p === null) return;
-                var learnPos = sessionSettings.newPct + sessionSettings.learningPct;
-                if (Math.abs(p - sessionSettings.newPct) <= Math.abs(p - learnPos)) {
-                    sessionSettings.newPct = Math.min(p, learnPos);
-                } else {
-                    sessionSettings.learningPct = Math.max(0, p - sessionSettings.newPct);
-                }
-                renderComposition();
+                applyMove(p);
             });
         }
 
@@ -4600,6 +4787,24 @@
             this.value = '';
         });
 
+        // Create hidden file input for native deck file import
+        var importDeckFileInput = document.createElement('input');
+        importDeckFileInput.type = 'file';
+        importDeckFileInput.accept = '.deck.json';
+        importDeckFileInput.style.display = 'none';
+        document.body.appendChild(importDeckFileInput);
+
+        importDeckFileInput.addEventListener('change', function() {
+            if (!this.files || this.files.length === 0) {
+                return;
+            }
+
+            var file = this.files[0];
+            importDeckFile(file);
+
+            this.value = '';
+        });
+
         function formatDuration(minutes) {
             if (minutes <= 0) return t('practice.now');
             var d = Math.floor(minutes / 1440);
@@ -4627,50 +4832,36 @@
             return v === '' ? null : v;
         }
 
-        function cardCategory(card) {
-            var reps = card.repetitions || 0;
-            var interval = card.interval_minutes || 0;
-            if (reps >= 1) return 'review';
-            if (interval > 0) return 'learning';
+        var CARD_STATUS_LABELS = { new: 'New', learning: 'Learning', waiting: 'Waiting' };
+        var CARD_STATUS_BADGE_CLASSES = { new: 'new-card', learning: 'learning', waiting: 'normal' };
+
+        function cardStatusKey(card) {
+            if (card && card.status && CARD_STATUS_LABELS[card.status]) return card.status;
             return 'new';
         }
 
-        function cardCategoryLabel(key) {
+        function cardStatusLabel(key) {
             if (key === 'new') return t('status.new');
             if (key === 'learning') return t('status.learning');
-            if (key === 'review') return t('status.review');
-            if (key === 'overdue') return t('status.overdue');
             return '';
         }
 
         function cardStatus(card) {
-            var now = new Date();
-            var due = card.due_at && new Date(card.due_at);
-            var isDue = !!due && due <= now;
-            var reps = card.repetitions || 0;
-            var interval = card.interval_minutes || 0;
-            if (reps === 0 && interval === 0) {
-                return { key: 'new', label: cardCategoryLabel('new'), cls: 'new-card' };
+            var key = cardStatusKey(card);
+            if (key === 'waiting') {
+                return { key: 'waiting', label: formatTimeLeft(card.due_at), cls: 'normal' };
             }
-            if (isDue && reps > 0) {
-                return { key: 'overdue', label: cardCategoryLabel('overdue'), cls: 'overdue' };
-            }
-            if (isDue) {
-                return { key: 'due', label: t('practice.ready'), cls: 'normal' };
-            }
-            if (reps === 0 && interval > 0) {
-                return { key: 'learning', label: cardCategoryLabel('learning'), cls: 'learning' };
-            }
-            return { key: 'waiting', label: formatTimeLeft(card.due_at), cls: 'normal' };
+            return { key: key, label: cardStatusLabel(key), cls: CARD_STATUS_BADGE_CLASSES[key] };
         }
-
-        var CARD_STATUS_RANK = { overdue: 0, due: 1, learning: 2, new: 3, waiting: 4 };
 
         var CARD_SORT_MODES = ['front', 'practice'];
 
         function cardSortValue(card, key) {
             if (key === 'front') return (card.front || '').toLowerCase();
-            if (key === 'practice') return CARD_STATUS_RANK[cardStatus(card).key];
+            if (key === 'practice') {
+                var st = cardStatusKey(card);
+                return st === 'new' ? 1 : 0;
+            }
             return null;
         }
 
@@ -4701,9 +4892,15 @@
         }
 
         function filterCards(cards, query) {
+            var result = cards;
+            if (cardStatusFilter && cardStatusFilter !== 'all') {
+                result = result.filter(function(card) {
+                    return cardStatusKey(card) === cardStatusFilter;
+                });
+            }
             var q = (query || '').trim().toLowerCase();
-            if (!q) return cards;
-            return cards.filter(function(card) {
+            if (!q) return result;
+            return result.filter(function(card) {
                 return (
                     (card.front || '').toLowerCase().indexOf(q) !== -1 ||
                     (card.transcription || '').toLowerCase().indexOf(q) !== -1 ||
@@ -4835,13 +5032,83 @@
             if (!currentDeckId || decks.length === 0) {
                 deckDetail.hidden = true;
                 decksEmpty.hidden = decks.length > 0;
+                currentDailyGoal = null;
+                renderDailyGoal();
                 return;
             }
             decksEmpty.hidden = true;
             deckDetail.hidden = false;
             renderCurrentDeckHeader();
+            loadDailyGoal(currentDeckId);
             visibleCount = CARD_PAGE_SIZE;
             loadDeckCards();
+        }
+
+        function loadDailyGoal(deckId) {
+            if (!deckId) {
+                currentDailyGoal = null;
+                renderDailyGoal();
+                return;
+            }
+            fetch("/api/v1/decks/" + deckId + "/daily-goal")
+                .then(function(r) {
+                    if (!r.ok) throw new Error('daily goal fetch failed');
+                    return r.json();
+                })
+                .then(function(data) {
+                    if (deckId !== currentDeckId) return;
+                    currentDailyGoal = data;
+                    renderDailyGoal();
+                })
+                .catch(function(err) {
+                    console.error('Failed to load daily goal:', err);
+                    if (deckId !== currentDeckId) return;
+                    currentDailyGoal = null;
+                    renderDailyGoal();
+                });
+        }
+
+        function renderDailyGoal() {
+            if (!currentDailyGoal || currentDailyGoal.daily_goal == null) {
+                deckDailyGoalEl.hidden = true;
+                deckDailyGoalEl.classList.remove('reached');
+                return;
+            }
+            var goal = currentDailyGoal.daily_goal;
+            var reviewed = currentDailyGoal.reviewed || 0;
+            var pct = goal > 0 ? Math.min(100, Math.round((reviewed / goal) * 100)) : 0;
+            deckDailyGoalFillEl.style.width = pct + '%';
+            deckDailyGoalCountEl.textContent = reviewed + ' / ' + goal;
+            deckDailyGoalEl.classList.toggle('reached', !!currentDailyGoal.reached);
+            deckDailyGoalEl.hidden = false;
+        }
+
+        function openDailyGoalModal() {
+            var goal = currentDailyGoal && currentDailyGoal.daily_goal != null ? currentDailyGoal.daily_goal : 50;
+            dailyGoalInput.value = goal;
+            openModal(dailyGoalModal);
+            dailyGoalInput.focus();
+        }
+
+        function saveDailyGoal(value) {
+            if (!currentDeckId) return;
+            fetch("/api/v1/decks/" + currentDeckId + "/daily-goal", {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ daily_goal: value })
+            })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('daily goal save failed');
+                    return r.json();
+                })
+                .then(function(data) {
+                    currentDailyGoal = data;
+                    renderDailyGoal();
+                    closeModal(dailyGoalModal);
+                })
+                .catch(function(err) {
+                    console.error('Failed to save daily goal:', err);
+                });
         }
 
         function updateDeckSummary(deck) {
@@ -5033,6 +5300,55 @@
 
         initCardSortControl();
 
+        var CARD_STATUS_FILTERS = ['all', 'new', 'learning', 'waiting'];
+
+        function loadCardStatusFilter() {
+            try {
+                var saved = localStorage.getItem('cardStatusFilter');
+                if (CARD_STATUS_FILTERS.indexOf(saved) !== -1) {
+                    cardStatusFilter = saved;
+                }
+            } catch (e) { /* use default */ }
+        }
+
+        function saveCardStatusFilter() {
+            try {
+                localStorage.setItem('cardStatusFilter', cardStatusFilter);
+            } catch (e) { /* ignore */ }
+        }
+
+        function renderStatusFilter() {
+            var container = document.getElementById('status-filter-segments');
+            if (!container) return;
+            var segments = container.querySelectorAll('.status-filter-segment');
+            for (var i = 0; i < segments.length; i++) {
+                if (segments[i].getAttribute('data-status') === cardStatusFilter) {
+                    segments[i].classList.add('active');
+                } else {
+                    segments[i].classList.remove('active');
+                }
+            }
+        }
+
+        function initCardStatusFilter() {
+            loadCardStatusFilter();
+            var container = document.getElementById('status-filter-segments');
+            if (!container) return;
+            container.addEventListener('click', function(e) {
+                var segment = e.target.closest('.status-filter-segment');
+                if (!segment) return;
+                var status = segment.getAttribute('data-status');
+                if (CARD_STATUS_FILTERS.indexOf(status) === -1) return;
+                cardStatusFilter = status;
+                saveCardStatusFilter();
+                renderStatusFilter();
+                resetCardListWindow(true);
+            });
+            renderStatusFilter();
+        }
+
+        initCardStatusFilter();
+
         async function importApkg(file) {
             if (!currentDeckId) {
                 return;
@@ -5186,6 +5502,135 @@
                 setTimeout(function() {
                     progressEl.hidden = true;
                 }, 1500);
+            }
+        }
+
+        async function importDeckFile(file) {
+            if (!currentDeckId) {
+                return;
+            }
+
+            var progressEl = document.getElementById('import-progress');
+            var progressText = document.getElementById('import-progress-text');
+            var progressFill = document.getElementById('import-progress-fill');
+
+            progressEl.hidden = false;
+            progressText.textContent = 'Uploading deck file...';
+            progressFill.style.width = '30%';
+
+            var formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                progressText.textContent = 'Importing cards...';
+                progressFill.style.width = '60%';
+
+                var response = await fetch("/api/v1/decks/" + currentDeckId + "/import-deck", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    var errorText = await response.text();
+                    throw new Error('Import failed: ' + (response.statusText || errorText));
+                }
+
+                var result = await response.json();
+
+                progressText.textContent = 'Import complete!';
+                progressFill.style.width = '100%';
+
+                showImportReport(result, 'Deck file');
+
+                loadDeckCards();
+                loadDecks();
+
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                    progressFill.style.width = '0%';
+                }, 2000);
+
+            } catch (error) {
+                progressText.textContent = 'Import failed';
+                progressFill.style.width = '0%';
+
+                var errorMessage = 'Import failed';
+
+                if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                    errorMessage = 'Network error: Cannot connect to server. Please check your internet connection.';
+                } else if (error.message.includes('404')) {
+                    errorMessage = 'Deck not found. Please refresh the page and try again.';
+                } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
+                    errorMessage = 'File too large. Maximum file size is 50MB.';
+                } else if (error.message.includes('500')) {
+                    errorMessage = 'Server error. Please try again later.';
+                } else {
+                    errorMessage = error.message;
+                }
+
+                showImportReport({ imported: 0, failed: 0, duplicate_skipped: 0, success_rate: 0,
+                    processing_time_seconds: 0, cards_per_second: 0, total_attempted: 0,
+                    errors: [errorMessage] }, 'Deck file');
+                console.error('Deck file import error:', error);
+
+                setTimeout(function() {
+                    progressEl.hidden = true;
+                }, 1500);
+            }
+        }
+
+        function exportDeckFilename(disposition) {
+            var utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+            if (utf8Match) {
+                try {
+                    return decodeURIComponent(utf8Match[1].trim());
+                } catch (e) {
+                    return utf8Match[1];
+                }
+            }
+            var plainMatch = disposition.match(/filename="?([^";]+)"?/i);
+            return plainMatch ? plainMatch[1] : 'deck.deck.json';
+        }
+
+        async function exportDeck() {
+            if (!currentDeckId) {
+                return;
+            }
+
+            var fields = ['front', 'back'];
+            if (exportFieldExample.checked) fields.push('example');
+            if (exportFieldTranscription.checked) fields.push('transcription');
+            if (exportFieldPartOfSpeech.checked) fields.push('part_of_speech');
+            if (exportFieldTranslation.checked) fields.push('translation');
+            if (exportFieldDifficulty.checked) fields.push('difficulty');
+
+            exportDeckSaveBtn.disabled = true;
+            try {
+                var response = await fetch("/api/v1/decks/" + currentDeckId + "/export", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ fields: fields })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Export failed: ' + response.status);
+                }
+
+                var blob = await response.blob();
+                var filename = exportDeckFilename(response.headers.get('Content-Disposition') || '');
+                var url = URL.createObjectURL(blob);
+                var link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+                closeModal(exportDeckModal);
+            } catch (error) {
+                console.error('Deck export error:', error);
+            } finally {
+                exportDeckSaveBtn.disabled = false;
             }
         }
 
@@ -5719,6 +6164,24 @@
             importFileInput.click();
         });
 
+        importFormatDeckBtn.addEventListener('click', function() {
+            closeModal(importFormatModal);
+            importDeckFileInput.click();
+        });
+
+        deckExportBtn.addEventListener('click', function() {
+            openModal(exportDeckModal);
+        });
+
+        exportDeckSaveBtn.addEventListener('click', exportDeck);
+        exportDeckCancelBtn.addEventListener('click', function() { closeModal(exportDeckModal); });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && exportDeckModal.classList.contains('open')) {
+                closeModal(exportDeckModal);
+            }
+        });
+
         newDeckNameInput.addEventListener('input', function() {
             newDeckCreateBtn.disabled = !this.value.trim();
         });
@@ -5741,10 +6204,29 @@
         deleteDeckConfirmBtn.addEventListener('click', submitDeleteDeck);
         deleteDeckCancelBtn.addEventListener('click', function() { closeModal(deleteDeckModal); });
 
+        deckDailyGoalBtn.addEventListener('click', openDailyGoalModal);
+        deckDailyGoalBtnInline.addEventListener('click', openDailyGoalModal);
+        dailyGoalCancelBtn.addEventListener('click', function() { closeModal(dailyGoalModal); });
+        dailyGoalRemoveBtn.addEventListener('click', function() { saveDailyGoal(null); });
+        dailyGoalSaveBtn.addEventListener('click', function() {
+            var value = parseInt(dailyGoalInput.value, 10);
+            if (isNaN(value) || value < 1 || value > 500) {
+                dailyGoalInput.focus();
+                return;
+            }
+            saveDailyGoal(value);
+        });
+        dailyGoalInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                dailyGoalSaveBtn.click();
+            }
+        });
+
         importFormatCancelBtn.addEventListener('click', function() { closeModal(importFormatModal); });
         importReportOkBtn.addEventListener('click', function() { closeModal(importReportModal); });
 
-        [newDeckModal, renameDeckModal, deleteDeckModal, importFormatModal, importReportModal].forEach(function(modal) {
+        [newDeckModal, renameDeckModal, deleteDeckModal, dailyGoalModal, importFormatModal, importReportModal, exportDeckModal].forEach(function(modal) {
             modal.addEventListener('click', function(e) {
                 if (e.target === modal) closeModal(modal);
             });
@@ -5815,7 +6297,6 @@
             fetch("/api/v1/cards/session?deck_id=" + currentDeckId
                     + "&limit=" + sessionSettings.limit
                     + "&new_pct=" + sessionSettings.newPct
-                    + "&learning_pct=" + sessionSettings.learningPct
                     + "&difficulty_focus=" + encodeURIComponent(sessionSettings.difficultyFocus))
                 .then(function(r) {
                     if (!r.ok) throw new Error('Failed to build session');
@@ -5825,7 +6306,6 @@
                     dueQueue = data;
                     sessionCardsAll = data.slice();
                     dueQueue.forEach(function(c) {
-                        if (!c.category) c.category = cardCategory(c);
                         sessionCardRepeats[c.id] = 1;
                     });
                     if (!dueQueue.length) {
@@ -5903,12 +6383,15 @@
                  cardTranscriptionEl.hidden = true;
              }
             var categoryBadge = document.getElementById('card-category-badge');
-            if (card.category && cardCategoryLabel(card.category)) {
-                categoryBadge.textContent = cardCategoryLabel(card.category);
-                categoryBadge.className = 'card-category-badge ' + card.category;
+            var sessionStatusKey = cardStatusKey(card);
+            if (sessionStatusKey === 'new') {
+                categoryBadge.textContent = cardStatusLabel('new');
+                categoryBadge.className = 'card-category-badge new';
                 categoryBadge.hidden = false;
             } else {
-                categoryBadge.hidden = true;
+                categoryBadge.textContent = cardStatusLabel('learning');
+                categoryBadge.className = 'card-category-badge learning';
+                categoryBadge.hidden = false;
             }
             applyDifficultyBadge(document.getElementById('card-difficulty'), card.difficulty);
             var posBadge = document.getElementById('card-pos');
@@ -6018,6 +6501,10 @@
                 .then(function(data) {
                     var grade = btn.dataset.grade;
                     var intervalMinutes = data.interval_minutes || 0;
+                    if (data.daily_goal !== undefined) {
+                        currentDailyGoal = data.daily_goal;
+                        if (!decksModule.hidden) renderDailyGoal();
+                    }
                     sessionGradeEvents[grade] = (sessionGradeEvents[grade] || 0) + 1;
                     if (grade !== 'again') {
                         sessionGradedCount += 1;
@@ -6052,12 +6539,14 @@
         reviewExitBtn.addEventListener('click', function() {
             cardsModule.hidden = true;
             decksModule.hidden = false;
+            if (currentDeckId) loadDailyGoal(currentDeckId);
             startDeckRefreshTimer();
         });
 
         reviewBackBtn.addEventListener('click', function() {
             cardsModule.hidden = true;
             decksModule.hidden = false;
+            if (currentDeckId) loadDailyGoal(currentDeckId);
             startDeckRefreshTimer();
         });
 
@@ -6069,14 +6558,13 @@
                 tPlural('cards', total) + ' ' + t('practice.in_session');
 
             var groups = [
-                { key: 'new', label: cardCategoryLabel('new') },
-                { key: 'learning', label: cardCategoryLabel('learning') },
-                { key: 'review', label: cardCategoryLabel('review') }
+                { key: 'new', label: cardStatusLabel('new') },
+                { key: 'learning', label: cardStatusLabel('learning') }
             ];
             var body = document.getElementById('preview-body');
             body.innerHTML = '';
             groups.forEach(function(g) {
-                var cards = sessionCardsAll.filter(function(c) { return c.category === g.key; });
+                var cards = sessionCardsAll.filter(function(c) { return cardStatusKey(c) === g.key; });
                 if (!cards.length) return;
                 var group = document.createElement('div');
                 group.className = 'preview-group';

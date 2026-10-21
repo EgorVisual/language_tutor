@@ -44,152 +44,108 @@ def call_ids(result: list[dict]) -> list[int]:
     return [c["id"] for c in result]
 
 
-def test_build_session_applies_category_quotas() -> None:
+def test_build_session_splits_new_and_learning() -> None:
     repo = Mock()
-    repo.get_due_new.return_value = [make_card(i) for i in (1, 2)]
-    repo.get_due_learning.return_value = [make_card(i) for i in range(10, 16)]
-    repo.get_due_review.return_value = [make_card(i) for i in range(20, 32)]
-    service = build_service(repo)
-
-    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=10, learning_pct=30)
-
-    assert len(result) == 20
-    repo.get_due_new.assert_called_once()
-    assert repo.get_due_new.call_args.args[1] == 2
-    repo.get_due_learning.assert_called_once()
-    assert repo.get_due_learning.call_args.args[1] == 6
-    repo.get_due_review.assert_called_once()
-    assert repo.get_due_review.call_args.args[1] == 12
-    assert call_ids(result)[:2] == [1, 2]
-    assert call_ids(result)[2:8] == list(range(10, 16))
-
-
-def test_build_session_review_count_is_remainder() -> None:
-    repo = Mock()
-    repo.get_due_new.return_value = [make_card(1)]
-    repo.get_due_learning.return_value = [make_card(i) for i in range(2, 6)]
-    repo.get_due_review.return_value = [make_card(i) for i in range(6, 16)]
-    service = build_service(repo)
-
-    result = service.build_session(deck_id=5, user_id="u1", limit=15, new_pct=10, learning_pct=30)
-
-    assert len(result) == 15
-    assert repo.get_due_new.call_args.args[1] == 1
-    assert repo.get_due_learning.call_args.args[1] == 4
-    assert repo.get_due_review.call_args.args[1] == 10
-    assert len(set(call_ids(result))) == 15
-
-
-def test_build_session_fills_shortfall_from_learning_reserve() -> None:
-    repo = Mock()
-    repo.get_due_new.return_value = [make_card(1)]
-    repo.get_due_learning.side_effect = [
-        [make_card(i) for i in range(10, 15)],
-        [make_card(i) for i in range(20, 22)],
-    ]
-    repo.get_due_review.return_value = [make_card(i) for i in range(30, 42)]
-    service = build_service(repo)
-
-    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=10, learning_pct=30)
-
-    assert len(result) == 20
-    assert repo.get_due_learning.call_count == 2
-    assert repo.get_due_review.call_count == 1
-    second_call = repo.get_due_learning.call_args_list[1]
-    assert second_call.args[1] == 2
-    assert set(second_call.kwargs["exclude_ids"]) == {1, *range(10, 15), *range(30, 42)}
-    assert len(set(call_ids(result))) == 20
-
-
-def test_build_session_fills_shortfall_from_review_when_learning_exhausted() -> None:
-    repo = Mock()
-    repo.get_due_new.return_value = [make_card(i) for i in range(1, 4)]
-    repo.get_due_learning.side_effect = [
-        [make_card(i) for i in range(10, 12)],
-        [],
-    ]
-    repo.get_due_review.side_effect = [
-        [make_card(i) for i in range(20, 24)],
-        [make_card(i) for i in range(30, 35)],
-    ]
+    repo.get_due_new.return_value = [make_card(i) for i in (1, 2, 3, 4)]
+    repo.get_due_learning.return_value = [make_card(i, repetitions=1, interval_minutes=1440) for i in range(10, 26)]
     repo.get_any.return_value = []
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=40, learning_pct=40)
+    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20)
 
-    assert len(result) == 14
-    assert repo.get_due_learning.call_count == 2
-    assert repo.get_due_review.call_count == 2
-    second_review = repo.get_due_review.call_args_list[1]
-    assert second_review.args[1] == 11
-    assert repo.get_due_new.call_count == 1
-    any_call = repo.get_any.call_args_list[0]
-    assert any_call.args[1] == 6
-    assert len(any_call.kwargs["exclude_ids"]) == 14
+    assert len(result) == 20
+    repo.get_due_new.assert_called_once()
+    assert repo.get_due_new.call_args.args[1] == 4
+    repo.get_due_learning.assert_called_once()
+    assert repo.get_due_learning.call_args.args[1] == 16
+    assert call_ids(result)[:4] == [1, 2, 3, 4]
 
 
-def test_build_session_single_category_100_percent() -> None:
+def test_build_session_new_pct_zero_means_all_learning() -> None:
+    repo = Mock()
+    repo.get_due_new.return_value = []
+    repo.get_due_learning.return_value = [make_card(i, repetitions=1) for i in range(2, 17)]
+    service = build_service(repo)
+
+    result = service.build_session(deck_id=5, user_id="u1", limit=15, new_pct=0)
+
+    assert len(result) == 15
+    assert repo.get_due_new.call_args.args[1] == 0
+    assert repo.get_due_learning.call_args.args[1] == 15
+
+
+def test_build_session_new_pct_100_means_all_new() -> None:
     repo = Mock()
     repo.get_due_new.return_value = [make_card(i) for i in range(1, 21)]
     repo.get_due_learning.return_value = []
-    repo.get_due_review.return_value = []
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=100, learning_pct=0)
+    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=100)
 
     assert len(result) == 20
     assert repo.get_due_new.call_args.args[1] == 20
     assert repo.get_due_learning.call_args.args[1] == 0
-    assert repo.get_due_review.call_args.args[1] == 0
+
+
+def test_build_session_fills_shortfall_via_any_reserve() -> None:
+    repo = Mock()
+    repo.get_due_new.return_value = [make_card(1)]
+    repo.get_due_learning.side_effect = [
+        [make_card(i, repetitions=1) for i in range(10, 15)],
+        [],
+    ]
+    repo.get_any.return_value = [make_card(i) for i in range(20, 34)]
+    service = build_service(repo)
+
+    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20)
+
+    assert len(result) == 20
+    assert repo.get_due_new.call_count == 1
+    assert repo.get_due_learning.call_count == 2
+    any_call = repo.get_any.call_args_list[0]
+    assert any_call.args[1] == 14
+    assert set(any_call.kwargs["exclude_ids"]) == {1, *range(10, 15)}
+    assert len(set(call_ids(result))) == 20
+
+
+def test_build_session_tops_up_with_get_any() -> None:
+    repo = Mock()
+    repo.get_due_new.return_value = [make_card(i) for i in range(1, 5)]
+    repo.get_due_learning.side_effect = [
+        [make_card(i, repetitions=1) for i in range(10, 15)],
+        [],
+    ]
+    repo.get_any.return_value = [make_card(i, repetitions=1) for i in range(30, 36)]
+    service = build_service(repo)
+
+    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20)
+
+    assert len(result) == 15
+    any_call = repo.get_any.call_args_list[0]
+    assert any_call.args[1] == 11
+    assert len(any_call.kwargs["exclude_ids"]) == 9
 
 
 def test_build_session_empty_when_no_cards() -> None:
     repo = Mock()
     repo.get_due_new.return_value = []
     repo.get_due_learning.return_value = []
-    repo.get_due_review.return_value = []
     repo.get_any.return_value = []
     service = build_service(repo)
 
-    assert service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=10, learning_pct=30) == []
+    assert service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20) == []
 
 
-def test_build_session_tops_up_with_undue_cards() -> None:
+def test_build_session_passes_difficulty_focus_to_repository() -> None:
     repo = Mock()
-    repo.get_due_new.return_value = [make_card(i) for i in range(1, 4)]
-    repo.get_due_learning.side_effect = [
-        [make_card(i) for i in range(10, 15)],
-        [],
-    ]
-    repo.get_due_review.side_effect = [
-        [make_card(i) for i in range(20, 23)],
-        [],
-    ]
-    repo.get_any.return_value = [make_card(i) for i in range(30, 39)]
+    repo.get_due_new.return_value = [make_card(1, difficulty=9)]
+    repo.get_due_learning.return_value = [make_card(2, difficulty=5, repetitions=4, interval_minutes=100)]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=40, learning_pct=40)
+    service.build_session(deck_id=5, user_id="u1", limit=3, new_pct=34, difficulty_focus="hard")
 
-    assert len(result) == 20
-    any_call = repo.get_any.call_args_list[0]
-    assert any_call.args[1] == 9
-    assert len(any_call.kwargs["exclude_ids"]) == 11
-
-
-def test_build_session_tops_up_all_new_deck() -> None:
-    repo = Mock()
-    repo.get_due_new.return_value = [make_card(i) for i in range(1, 3)]
-    repo.get_due_learning.return_value = []
-    repo.get_due_review.return_value = []
-    repo.get_any.return_value = [make_card(i) for i in range(100, 118)]
-    service = build_service(repo)
-
-    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=10, learning_pct=30)
-
-    assert len(result) == 20
-    any_call = repo.get_any.call_args_list[0]
-    assert any_call.args[1] == 18
-    assert repo.get_due_new.call_count == 1
+    assert repo.get_due_new.call_args.kwargs["difficulty_focus"] == "hard"
+    assert repo.get_due_learning.call_args.kwargs["difficulty_focus"] == "hard"
 
 
 def build_client(service_mock: Mock) -> TestClient:
@@ -208,7 +164,7 @@ def test_session_endpoint_delegates_with_defaults() -> None:
     response = client.get("/cards/session?deck_id=5")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 20, 10, 30, "any", support_language="ru")
+    service.build_session.assert_called_once_with(5, "u1", 20, 20, "any", support_language="ru")
 
 
 def test_session_endpoint_passes_settings() -> None:
@@ -216,10 +172,10 @@ def test_session_endpoint_passes_settings() -> None:
     service.build_session.return_value = []
     client = build_client(service)
 
-    response = client.get("/cards/session?deck_id=5&limit=50&new_pct=100&learning_pct=0")
+    response = client.get("/cards/session?deck_id=5&limit=50&new_pct=100")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 50, 100, 0, "any", support_language="ru")
+    service.build_session.assert_called_once_with(5, "u1", 50, 100, "any", support_language="ru")
 
 
 def test_session_endpoint_clamps_limit_range() -> None:
@@ -230,7 +186,7 @@ def test_session_endpoint_clamps_limit_range() -> None:
     response = client.get("/cards/session?deck_id=5&limit=999")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 50, 10, 30, "any", support_language="ru")
+    service.build_session.assert_called_once_with(5, "u1", 50, 20, "any", support_language="ru")
 
 
 def test_session_endpoint_passes_difficulty_focus() -> None:
@@ -241,7 +197,7 @@ def test_session_endpoint_passes_difficulty_focus() -> None:
     response = client.get("/cards/session?deck_id=5&difficulty_focus=hard")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 20, 10, 30, "hard", support_language="ru")
+    service.build_session.assert_called_once_with(5, "u1", 20, 20, "hard", support_language="ru")
 
 
 def test_session_endpoint_rejects_unknown_difficulty_focus() -> None:
@@ -249,30 +205,6 @@ def test_session_endpoint_rejects_unknown_difficulty_focus() -> None:
     client = build_client(service)
 
     response = client.get("/cards/session?deck_id=5&difficulty_focus=extreme")
-
-    assert response.status_code == 422
-    service.build_session.assert_not_called()
-
-
-def test_build_session_passes_difficulty_focus_to_repository() -> None:
-    repo = Mock()
-    repo.get_due_new.return_value = [make_card(1, difficulty=9)]
-    repo.get_due_learning.return_value = [make_card(2, difficulty=5, interval_minutes=10)]
-    repo.get_due_review.return_value = [make_card(3, difficulty=2, repetitions=4)]
-    service = build_service(repo)
-
-    service.build_session(deck_id=5, user_id="u1", limit=3, new_pct=34, learning_pct=33, difficulty_focus="hard")
-
-    assert repo.get_due_new.call_args.kwargs["difficulty_focus"] == "hard"
-    assert repo.get_due_learning.call_args.kwargs["difficulty_focus"] == "hard"
-    assert repo.get_due_review.call_args.kwargs["difficulty_focus"] == "hard"
-
-
-def test_session_endpoint_rejects_new_plus_learning_over_100() -> None:
-    service = Mock()
-    client = build_client(service)
-
-    response = client.get("/cards/session?deck_id=5&new_pct=70&learning_pct=70")
 
     assert response.status_code == 422
     service.build_session.assert_not_called()

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Text, Float, Column, String, Integer, DateTime, ForeignKey
+from sqlalchemy import JSON, Date, Text, Float, Column, String, Integer, DateTime, ForeignKey
 from core.database import Base
 from sqlalchemy.orm import relationship
 from sqlalchemy.dialects.postgresql import JSONB
@@ -35,5 +35,6 @@ class Card(Base):
     due_at = Column(DateTime(timezone=True), nullable=False, default=_now)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=_now, onupdate=_now)
+    daily_goal_counted_on = Column(Date, nullable=True)
 
     deck = relationship("Deck", back_populates="cards")

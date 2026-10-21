@@ -6,11 +6,24 @@ from ai_language_tutor.languages.registry import (
     DEFAULT_LEARNING_LANGUAGE,
     is_registered,
 )
-from ai_language_tutor.services.cards.service import CardService, CardAlreadyExistsError
+from ai_language_tutor.services.cards.service import (
+    CardService,
+    DeckNotFoundError as CardDeckNotFoundError,
+    CardAlreadyExistsError,
+)
 from ai_language_tutor.services.decks.utils.txt_parser import TxtParser
 from ai_language_tutor.services.decks.utils.apkg_parser import APKGParser
 from ai_language_tutor.services.decks.mappers.deck_mapper import deck_to_dict
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
+from ai_language_tutor.services.decks.utils.deck_file_parser import (
+    OPTIONAL_FIELDS,
+    REQUIRED_FIELDS,
+    DECK_FILE_FORMAT,
+    SUPPORTED_FIELDS,
+    SUPPORTED_VERSION,
+    DeckFileParser,
+    build_deck_filename,
+)
 
 
 class DeckNotFoundError(Exception):
@@ -210,6 +223,121 @@ class DeckService:
             except Exception as e:
                 failed += 1
                 errors.append(f"Card {i+1} ('{txt_card.front[:30]}...'): {e!s}"[:100])
+
+        errors.extend(result.parse_errors)
+
+        end_time = time.time()
+        processing_time = end_time - start_time
+
+        return {
+            "deck_id": deck_id,
+            "deck_name": deck.name,
+            "imported": imported,
+            "failed": failed,
+            "duplicate_skipped": duplicate_skipped,
+            "total_attempted": len(result.cards),
+            "success_rate": (imported / len(result.cards) * 100) if result.cards else 0,
+            "processing_time_seconds": round(processing_time, 2),
+            "cards_per_second": round(imported / processing_time, 2) if processing_time > 0 else 0,
+            "errors": errors[:20],
+            "has_more_errors": len(errors) > 20,
+            "error_count": len(errors),
+        }
+
+    def export_deck(
+        self,
+        deck_id: int,
+        user_id: str,
+        fields: list[str],
+        card_service: CardService,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> tuple[str, dict[str, Any]]:
+        """Build native deck file payload and filename. Raises ValueError if deck is missing."""
+        deck = self._repository.get_by_id(deck_id, user_id)
+        if deck is None:
+            raise ValueError(f"Deck with id {deck_id} does not exist")
+
+        try:
+            cards = card_service.list_cards(user_id, deck_id, support_language)
+        except CardDeckNotFoundError:
+            raise ValueError(f"Deck with id {deck_id} does not exist")
+
+        selected = set(fields)
+        selected.update(REQUIRED_FIELDS)
+
+        exported_cards: list[dict[str, Any]] = []
+        present: set[str] = set()
+        for card in cards:
+            item: dict[str, Any] = {"front": card["front"], "back": card["back"]}
+            present.update(REQUIRED_FIELDS)
+            for name in OPTIONAL_FIELDS:
+                if name not in selected:
+                    continue
+                value = card.get(name)
+                if value is None:
+                    continue
+                item[name] = value
+                present.add(name)
+            exported_cards.append(item)
+
+        payload = {
+            "format": DECK_FILE_FORMAT,
+            "version": SUPPORTED_VERSION,
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "deck": {"name": deck.name},
+            "included_fields": [field for field in SUPPORTED_FIELDS if field in selected and field in present],
+            "cards": exported_cards,
+        }
+        return build_deck_filename(deck.name), payload
+
+    def import_deck_file(
+        self,
+        deck_id: int,
+        user_id: str,
+        file_content: bytes,
+        card_service: CardService,
+        max_file_size_mb: int = 50,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> dict[str, Any]:
+        """Import cards from a native deck file into an existing deck."""
+        import time
+        start_time = time.time()
+
+        deck = self._repository.get_by_id(deck_id, user_id)
+        if deck is None:
+            raise ValueError(f"Deck with id {deck_id} does not exist")
+
+        max_size_bytes = max_file_size_mb * 1024 * 1024
+        if len(file_content) > max_size_bytes:
+            raise ValueError(f"File exceeds maximum size limit ({max_file_size_mb}MB)")
+
+        result = DeckFileParser(file_content).parse()
+
+        imported = 0
+        failed = 0
+        duplicate_skipped = 0
+        errors: list[str] = []
+
+        for i, deck_card in enumerate(result.cards):
+            try:
+                card_service.create_card(
+                    front=deck_card.front,
+                    back=deck_card.back,
+                    deck_id=deck_id,
+                    example=deck_card.example,
+                    transcription=deck_card.transcription,
+                    difficulty=deck_card.difficulty,
+                    part_of_speech=deck_card.part_of_speech,
+                    translation=deck_card.translation,
+                    user_id=user_id,
+                    support_language=support_language,
+                )
+                imported += 1
+            except CardAlreadyExistsError:
+                duplicate_skipped += 1
+            except Exception as e:
+                failed += 1
+                errors.append(f"Card {i + 1} ('{deck_card.front[:30]}...'): {e!s}"[:100])
 
         errors.extend(result.parse_errors)
 
