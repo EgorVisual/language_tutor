@@ -174,10 +174,12 @@
         }
 
         header {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: center;
-            justify-content: space-between;
-            padding: 12px 16px;
+            gap: 8px;
+            min-height: 54px;
+            padding: 8px 14px;
             background: var(--surface);
             border-bottom: 1px solid var(--assistant-border);
             flex-shrink: 0;
@@ -186,42 +188,90 @@
         .header-left {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
+            min-width: 0;
         }
 
         .menu-btn {
-            background: none;
+            width: 32px;
+            height: 32px;
+            padding: 0;
             border: none;
-            font-size: 20px;
+            border-radius: 9px;
+            background: var(--bg);
+            font-size: 17px;
+            line-height: 1;
             cursor: pointer;
-            padding: 4px;
             color: var(--text-secondary);
             display: none;
-        }
-
-        .avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--primary), #8b5cf6);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 16px;
-            font-weight: 600;
             flex-shrink: 0;
         }
 
-        .header-info h1 {
-            font-size: 15px;
-            font-weight: 600;
-            line-height: 1.3;
+        .app-logo {
+            position: relative;
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            box-shadow: 0 3px 10px rgba(124, 58, 237, 0.24);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+            line-height: 1;
+            flex-shrink: 0;
+            user-select: none;
         }
 
-        .header-info span {
-            font-size: 12px;
+        .header-tabs {
+            display: inline-flex;
+            gap: 2px;
+            padding: 3px;
+            border-radius: 11px;
+            background: var(--bg);
+            justify-self: center;
+            flex-shrink: 0;
+        }
+
+        .tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-height: 30px;
+            padding: 5px 11px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
             color: var(--text-secondary);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .tab svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.65);
+        }
+
+        .tab.active {
+            background: var(--surface);
+            color: var(--primary);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
         }
 
         .chat-view {
@@ -234,18 +284,54 @@
         .chat-toolbar {
             display: flex;
             align-items: center;
-            justify-content: flex-end;
-            gap: 2px;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 38px;
             padding: 4px 16px;
             border-bottom: 1px solid var(--assistant-border);
             background: var(--surface);
             flex-shrink: 0;
         }
 
+        .chat-toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            margin-left: auto;
+        }
+
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 6px;
+            justify-self: end;
+            min-width: 0;
+        }
+
+        .header-lang {
+            position: relative;
+            display: flex;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .header-lang-icon {
+            position: absolute;
+            left: 8px;
+            font-size: 11px;
+            line-height: 1;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .header-lang::after {
+            content: '▾';
+            position: absolute;
+            right: 8px;
+            font-size: 9px;
+            line-height: 1;
+            color: var(--text-muted);
+            pointer-events: none;
         }
 
         .auto-speak-toggle {
@@ -1261,13 +1347,23 @@
         }
 
         .logout-btn {
+            width: 32px;
+            height: 32px;
+            padding: 0;
             border: none;
+            border-radius: 9px;
             background: var(--bg);
-            color: var(--text-muted);
-            border-radius: 10px;
-            padding: 8px 12px;
-            font-size: 13px;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .logout-btn svg {
+            width: 15px;
+            height: 15px;
         }
 
         .logout-btn:hover {
@@ -1275,20 +1371,24 @@
         }
 
         .lang-select {
-            border: 1px solid var(--assistant-border);
+            height: 32px;
+            width: 108px;
+            border: none;
             background: var(--bg);
             color: var(--text-primary);
-            border-radius: 10px;
-            padding: 7px 6px;
-            font-size: 13px;
+            border-radius: 9px;
+            padding: 0 18px 0 22px;
+            font-size: 12px;
             font-family: inherit;
             cursor: pointer;
-            max-width: 132px;
+            appearance: none;
+            -webkit-appearance: none;
+            text-overflow: ellipsis;
         }
 
         .lang-select:focus {
             outline: none;
-            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
         }
 
         .lang-badge {
@@ -1312,16 +1412,54 @@
         }
 
         @media (max-width: 480px) {
-            .header-info span[data-i18n="app.tagline"] {
+            header {
+                display: flex;
+                gap: 6px;
+                padding: 8px 10px;
+            }
+
+            .header-actions {
+                margin-left: auto;
+            }
+
+            .tab {
+                gap: 4px;
+                padding: 5px 7px;
+                font-size: 12px;
+            }
+
+            .lang-select {
+                width: 100px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            header {
+                gap: 6px;
+                padding: 8px 10px;
+            }
+
+            .header-left {
+                gap: 6px;
+            }
+
+            .app-logo {
+                width: 30px;
+                height: 30px;
+                border-radius: 9px;
+                font-size: 12px;
+            }
+
+            .tab {
+                padding: 5px 8px;
+            }
+
+            .tab-label {
                 display: none;
             }
 
             .lang-select {
-                max-width: 92px;
-            }
-
-            .logout-btn {
-                padding: 8px 9px;
+                width: 88px;
             }
         }
 
@@ -1330,37 +1468,6 @@
             font-size: 11px;
             color: var(--text-muted);
             margin-top: 2px;
-        }
-
-        .tabs {
-            display: flex;
-            gap: 4px;
-            padding: 0 16px;
-            background: var(--surface);
-            border-bottom: 1px solid var(--assistant-border);
-            flex-shrink: 0;
-        }
-
-        .tab {
-            padding: 10px 14px;
-            border: none;
-            background: none;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            border-bottom: 2px solid transparent;
-            transition: color 0.2s, border-color 0.2s;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .tab:hover {
-            color: var(--text-primary);
-        }
-
-        .tab.active {
-            color: var(--primary);
-            border-bottom-color: var(--primary);
         }
 
         .cards-view {
@@ -1754,12 +1861,42 @@
             opacity: 0.3;
         }
 
+        .deck-list-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 28px;
+        }
+
+        .deck-list-header .cards-list-title {
+            flex: 1;
+            min-width: 0;
+        }
+
         .cards-list-title {
             font-size: 13px;
             font-weight: 600;
             color: var(--text-muted);
             text-transform: uppercase;
             letter-spacing: 0.06em;
+        }
+
+        .deck-sort-compact {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex: none;
+        }
+
+        .deck-sort-compact .sort-segments {
+            border-radius: 8px;
+        }
+
+        .deck-sort-compact .sort-segment {
+            min-width: 28px;
+            height: 26px;
+            padding: 0 6px;
+            font-size: 12px;
         }
 
         .card-item {
@@ -2001,6 +2138,43 @@
 
         .deck-daily-goal.reached .deck-daily-goal-count {
             color: #15803d;
+        }
+
+        .deck-daily-goal-compact {
+            flex: none;
+            width: auto;
+            margin-top: 0;
+            min-width: 0;
+        }
+
+        .deck-daily-goal-compact .deck-daily-goal-inner {
+            width: auto;
+            max-width: 100%;
+            min-height: 24px;
+            padding: 2px 8px 2px 4px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            gap: 5px;
+        }
+
+        .deck-daily-goal-compact .deck-daily-goal-inner:hover {
+            background: var(--primary-light);
+        }
+
+        .deck-daily-goal-compact .deck-daily-goal-icon {
+            font-size: 11px;
+        }
+
+        .deck-daily-goal-compact .deck-daily-goal-track {
+            flex: 0 0 44px;
+            width: 44px;
+            height: 4px;
+        }
+
+        .deck-daily-goal-compact .deck-daily-goal-count {
+            font-size: 11px;
+            line-height: 1.2;
         }
 
         .difficulty-panel {
@@ -2562,6 +2736,15 @@
             gap: 8px;
         }
 
+        .deck-title-block {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px 8px;
+        }
+
         .deck-title {
             flex: 1;
             min-width: 0;
@@ -2569,6 +2752,10 @@
             font-weight: 700;
             color: var(--text-primary);
             overflow-wrap: break-word;
+        }
+
+        .deck-title-block .deck-title {
+            flex: 0 1 auto;
         }
 
         .import-progress {
@@ -2837,6 +3024,509 @@
             color: #d9534f;
         }
 
+
+        .new-deck-btn,
+        .deck-chip {
+            min-height: 32px;
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        .deck-chip-bar {
+            gap: 6px;
+            padding-bottom: 2px;
+        }
+
+        .deck-detail-header {
+            gap: 10px;
+        }
+
+        .deck-title {
+            font-size: 18px;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .deck-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: none;
+        }
+
+        .deck-header-btn,
+        .deck-menu-btn {
+            position: relative;
+            width: 36px;
+            height: 36px;
+        }
+
+        .deck-header-btn::after,
+        .deck-menu-btn::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 14px;
+        }
+
+        .deck-header-btn {
+            padding: 0;
+            border: 1px solid var(--assistant-border);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 15px;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .deck-header-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .deck-practice-compact {
+            color: var(--primary);
+        }
+
+        .deck-menu {
+            width: min(360px, calc(100vw - 32px));
+            max-height: min(760px, calc(100vh - 240px));
+            padding: 8px;
+            overflow: hidden;
+        }
+
+        .deck-menu-sheet-header {
+            display: flex;
+        }
+
+        .deck-panel-scroll {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            padding: 0 4px 4px;
+        }
+
+        .deck-panel-summary {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 4px 8px 8px;
+        }
+
+        .deck-summary {
+            margin-top: 0;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .deck-daily-goal {
+            margin-top: 0;
+        }
+
+        .deck-panel-add {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: calc(100% - 8px);
+            min-height: 44px;
+            margin: 8px 4px;
+            border: 1px dashed var(--primary);
+            border-radius: 12px;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .deck-panel-add:hover {
+            border-style: solid;
+        }
+
+        .deck-panel-add-icon {
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .deck-panel-section {
+            padding: 2px 4px 6px;
+        }
+
+        .deck-panel-label {
+            padding: 6px 8px 4px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .deck-panel-section .status-filter-segments {
+            margin: 0 0 2px;
+            padding: 0 4px;
+        }
+
+        .status-filter-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 18px;
+            height: 18px;
+            margin-left: 6px;
+            padding: 0 5px;
+            border-radius: var(--radius-full);
+            background: var(--bg);
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status-filter-segment.active .status-filter-count {
+            background: rgba(255, 255, 255, 0.22);
+            color: #fff;
+        }
+
+        .deck-panel-sort-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 4px 4px;
+        }
+
+        .deck-sort-dir {
+            width: 28px;
+            height: 26px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .deck-menu-item-danger {
+            color: var(--danger);
+        }
+
+        .deck-menu-item-danger:hover {
+            background: #fef2f2;
+            color: var(--danger);
+        }
+
+        .card-search-row[hidden],
+        .deck-active-context[hidden] {
+            display: none;
+        }
+
+        .card-search-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--assistant-border);
+            border-radius: var(--radius);
+            background: var(--surface);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .card-search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+
+        .deck-active-context {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 34px;
+            padding: 6px 8px 6px 10px;
+            border-radius: 10px;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .deck-active-context-main {
+            flex: 1;
+            min-width: 0;
+            padding: 0;
+            border: none;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+
+        .deck-active-context-clear {
+            flex: none;
+            width: 26px;
+            height: 26px;
+            padding: 0;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: inherit;
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .deck-active-context-clear:hover {
+            background: rgba(91, 33, 182, 0.12);
+        }
+
+        .card-item {
+            flex: 0 0 auto;
+            padding: 0;
+            gap: 0;
+            overflow: hidden;
+        }
+
+        .card-item.is-expanded {
+            border-color: var(--primary);
+        }
+
+        .card-item-summary {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 12px;
+            border: none;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .card-item-main {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .card-item-title-row {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+
+        .card-item-front {
+            min-width: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            overflow-wrap: break-word;
+        }
+
+        .card-item-transcription {
+            min-width: 0;
+            font-size: 12px;
+            font-style: italic;
+            color: var(--text-muted);
+            overflow-wrap: break-word;
+        }
+
+        .card-item-back {
+            min-width: 0;
+            font-size: 13px;
+            color: var(--text-primary);
+            overflow-wrap: break-word;
+        }
+
+        .card-item-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+
+        .card-item-translation {
+            flex: 1;
+            min-width: 0;
+            font-size: 12px;
+            color: var(--text-secondary);
+            overflow-wrap: break-word;
+        }
+
+        .card-item-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex: none;
+            margin-left: auto;
+            padding: 2px 7px;
+            border-radius: var(--radius-full);
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.45;
+            white-space: nowrap;
+        }
+
+        .card-item-status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .card-item-status-badge.normal {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .card-item-status-badge.new-card {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        .card-item-status-badge.learning {
+            background: #fefce8;
+            color: #a16207;
+        }
+
+        .card-item-details {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 10px 12px 12px;
+            border-top: 1px solid var(--assistant-border);
+        }
+
+        .card-item-details[hidden] {
+            display: none;
+        }
+
+        .card-item-detail-row {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            color: var(--text-secondary);
+            overflow-wrap: break-word;
+        }
+
+        .card-item-detail-label {
+            flex: none;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .card-item-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .card-item-actions .card-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border-radius: 9px;
+            font-size: 16px;
+        }
+
+        .deck-empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 28px 16px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.45;
+        }
+
+        .deck-empty-state .new-chat-btn {
+            padding: 10px 18px;
+        }
+
+        .add-card-overlay .add-card-modal {
+            max-width: 440px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .add-card-form {
+            gap: 10px;
+            padding: 0;
+            border: none;
+            background: transparent;
+        }
+
+        .add-card-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .add-card-actions .btn-outline,
+        .add-card-actions .new-chat-btn {
+            padding: 10px 16px;
+        }
+
+        @media (max-width: 768px) {
+            .deck-menu {
+                width: 100%;
+                max-height: 88vh;
+                padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+            }
+
+            .deck-panel-scroll {
+                padding: 0 0 4px;
+            }
+
+            .deck-menu-cancel {
+                margin: 8px 0 0;
+            }
+
+            .add-card-overlay {
+                align-items: flex-end;
+                padding: 0;
+            }
+
+            .add-card-overlay .add-card-modal {
+                max-width: none;
+                border-radius: 18px 18px 0 0;
+                padding-bottom: calc(20px + env(safe-area-inset-bottom));
+            }
+        }
+
         ::-webkit-scrollbar {
             width: 4px;
         }
@@ -2887,29 +3577,37 @@
         <div class="app">
             <header>
                 <div class="header-left">
-                    <button class="menu-btn" id="menu-btn">☰</button>
-                    <div class="avatar">T</div>
-                    <div class="header-info">
-                        <h1 data-i18n="app.title">Language Tutor</h1>
-                        <span data-i18n="app.tagline">AI-powered English teacher</span>
-                        <span class="lang-badge" id="chat-language-badge" hidden></span>
-                    </div>
+                    <button class="menu-btn" id="menu-btn" data-i18n-title="nav.menu" data-i18n-aria-label="nav.menu" title="Menu" aria-label="Menu">☰</button>
+                    <div class="app-logo" role="img" data-i18n-title="app.title" data-i18n-aria-label="app.title" title="Language Tutor" aria-label="Language Tutor">Aa</div>
                 </div>
+                <nav class="header-tabs" role="tablist">
+                    <button class="tab active" data-tab="chat" role="tab" aria-selected="true" aria-controls="chat-view" data-i18n-title="nav.chat" data-i18n-aria-label="nav.chat" title="Chat" aria-label="Chat">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
+                        <span class="tab-label" data-i18n="nav.chat">Chat</span>
+                    </button>
+                    <button class="tab" data-tab="deck" role="tab" aria-selected="false" aria-controls="deck-view" data-i18n-title="nav.decks" data-i18n-aria-label="nav.decks" title="Decks" aria-label="Decks">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="16" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v14"/></svg>
+                        <span class="tab-label" data-i18n="nav.decks">Decks</span>
+                    </button>
+                </nav>
                 <div class="header-actions">
-                    <select class="lang-select" id="ui-lang-select" data-i18n-title="lang.interface" title="Interface language"></select>
-                    <button class="logout-btn" id="logout-btn" data-i18n="nav.signout" data-i18n-title="nav.signout" title="Sign out">Sign out</button>
+                    <label class="header-lang">
+                        <span class="header-lang-icon" aria-hidden="true">🌐</span>
+                        <select class="lang-select" id="ui-lang-select" data-i18n-title="lang.interface" data-i18n-aria-label="lang.interface" title="Interface language" aria-label="Interface language"></select>
+                    </label>
+                    <button class="logout-btn" id="logout-btn" data-i18n-title="nav.signout" data-i18n-aria-label="nav.signout" title="Sign out" aria-label="Sign out">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+                    </button>
                 </div>
             </header>
 
-            <nav class="tabs">
-                <button class="tab active" data-tab="chat" data-i18n="nav.chat">Chat</button>
-                <button class="tab" data-tab="deck" data-i18n="nav.decks">Decks</button>
-            </nav>
-
-            <div class="chat-view" id="chat-view">
+            <div class="chat-view" id="chat-view" role="tabpanel">
                 <div class="chat-toolbar">
-                    <button class="auto-speak-toggle" id="blur-toggle" data-i18n-title="chat.blur" title="Blur tutor messages">◐</button>
-                    <button class="auto-speak-toggle" id="auto-speak-toggle" data-i18n-title="chat.autoplay" title="Auto-play responses">♫</button>
+                    <span class="lang-badge" id="chat-language-badge" hidden></span>
+                    <div class="chat-toolbar-actions">
+                        <button class="auto-speak-toggle" id="blur-toggle" data-i18n-title="chat.blur" title="Blur tutor messages">◐</button>
+                        <button class="auto-speak-toggle" id="auto-speak-toggle" data-i18n-title="chat.autoplay" title="Auto-play responses">♫</button>
+                    </div>
                 </div>
 
                 <div class="message-container" id="message-container">
@@ -2925,7 +3623,7 @@
                 </div>
             </div>
 
-            <div class="deck-view" id="deck-view" hidden>
+            <div class="deck-view" id="deck-view" role="tabpanel" hidden>
                 <div class="deck-chip-bar">
                     <button class="new-deck-btn" id="new-deck-btn" data-i18n="decks.new">+ New deck</button>
                     <div class="deck-chips" id="deck-chips"></div>
@@ -2934,94 +3632,93 @@
                 <div class="decks-module" id="decks-module">
                     <div class="deck-detail" id="deck-detail" hidden>
                         <div class="deck-detail-header">
-                            <span class="deck-title" id="deck-title"></span>
-                            <button class="deck-menu-btn" id="deck-menu-btn" data-i18n-title="decks.actions" data-i18n-aria-label="decks.actions" title="Deck actions" aria-haspopup="menu" aria-expanded="false">⋮</button>
-                            <div class="deck-menu" id="deck-menu" role="menu" hidden>
-                                <div class="deck-menu-sheet-header">
-                                    <span class="deck-menu-sheet-title" data-i18n="decks.actions">Deck actions</span>
-                                    <button class="deck-menu-close" id="deck-menu-close-btn" data-i18n-aria-label="decks.close" aria-label="Close">✕</button>
+                            <div class="deck-title-block">
+                                <span class="deck-title" id="deck-title"></span>
+                                <div class="deck-daily-goal deck-daily-goal-compact" id="deck-daily-goal" hidden>
+                                    <button class="deck-daily-goal-inner" id="deck-daily-goal-btn-inline" type="button" data-i18n-title="deck.daily_goal" title="Set daily goal">
+                                        <span class="deck-daily-goal-icon">🎯</span>
+                                        <span class="deck-daily-goal-track">
+                                            <span class="deck-daily-goal-fill" id="deck-daily-goal-fill"></span>
+                                        </span>
+                                        <span class="deck-daily-goal-count" id="deck-daily-goal-count"></span>
+                                    </button>
                                 </div>
-                                <div class="deck-menu-group-title" data-i18n="decks.process">Process</div>
-                                <button class="deck-menu-item" id="deck-difficulty-btn" role="menuitem"><span class="deck-menu-icon">⚡</span> <span data-i18n="decks.rate_difficulty">Rate difficulty</span></button>
-                                <div class="deck-menu-separator"></div>
-                                <div class="deck-menu-group-title" data-i18n="nav.stories">Stories</div>
-                                <button class="deck-menu-item" id="deck-story-btn" role="menuitem"><span class="deck-menu-icon">📖</span> <span data-i18n="story.for_deck">Story for this deck</span></button>
-                                <div class="deck-menu-separator"></div>
-                                <div class="deck-menu-group-title" data-i18n="deck.manage">Manage</div>
-                                <button class="deck-menu-item" id="deck-rename-btn" role="menuitem"><span class="deck-menu-icon">✏</span> <span data-i18n="deck.rename">Rename deck</span></button>
-                                <button class="deck-menu-item" id="deck-daily-goal-btn" role="menuitem"><span class="deck-menu-icon">🎯</span> <span data-i18n="deck.daily_goal">Daily goal</span></button>
-                                <button class="deck-menu-item" id="deck-import-btn" role="menuitem"><span class="deck-menu-icon">📥</span> <span data-i18n="deck.import">Import</span></button>
-                                <button class="deck-menu-item" id="deck-export-btn" role="menuitem"><span class="deck-menu-icon">📤</span> <span data-i18n="deck.export">Export</span></button>
-                                <button class="deck-menu-item" id="deck-delete-btn" role="menuitem"><span class="deck-menu-icon">🗑</span> <span data-i18n="deck.delete">Delete deck</span></button>
-                                <button class="deck-menu-cancel" id="deck-menu-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+                            </div>
+                            <div class="deck-header-actions">
+                                <button class="deck-header-btn" id="deck-search-btn" type="button" data-i18n-title="decks.search" data-i18n-aria-label="decks.search" title="Search" aria-controls="card-search-row" aria-expanded="false">🔍</button>
+                                <button class="deck-header-btn deck-practice-compact" id="deck-practice-btn" type="button" data-i18n-title="decks.practice" data-i18n-aria-label="decks.practice" title="Practice">▶</button>
+                                <button class="deck-menu-btn" id="deck-menu-btn" data-i18n-title="decks.actions" data-i18n-aria-label="decks.actions" title="Deck actions" aria-haspopup="dialog" aria-expanded="false" aria-controls="deck-menu">⋮</button>
+                            </div>
+                            <div class="deck-menu" id="deck-menu" role="dialog" aria-modal="true" aria-labelledby="deck-menu-title" hidden>
+                                <div class="deck-menu-sheet-header">
+                                    <span class="deck-menu-sheet-title" id="deck-menu-title" data-i18n="decks.actions">Deck actions</span>
+                                    <button class="deck-menu-close" id="deck-menu-close-btn" type="button" data-i18n-aria-label="decks.close" aria-label="Close">✕</button>
+                                </div>
+                                <div class="deck-panel-scroll">
+                                    <div class="deck-panel-summary">
+                                        <div class="deck-summary" id="deck-summary" hidden></div>
+                                    </div>
+
+                                    <button class="deck-panel-add" id="deck-add-card-btn" type="button">
+                                        <span class="deck-panel-add-icon">＋</span>
+                                        <span data-i18n="decks.add_card">Add card</span>
+                                    </button>
+
+                                    <div class="deck-menu-group-title" id="deck-panel-browse" data-i18n="decks.browse">Browse</div>
+                                    <div class="deck-panel-section">
+                                        <div class="deck-panel-label" data-i18n="decks.filter">Filter</div>
+                                        <div class="status-filter-segments" id="status-filter-segments">
+                                            <button type="button" class="status-filter-segment" data-status="all"><span data-i18n="status.filter_all">All</span><span class="status-filter-count" data-count="all">0</span></button>
+                                            <button type="button" class="status-filter-segment" data-status="new"><span data-i18n="status.filter_new">New</span><span class="status-filter-count" data-count="new">0</span></button>
+                                            <button type="button" class="status-filter-segment" data-status="learning"><span data-i18n="status.filter_learning">Learning</span><span class="status-filter-count" data-count="learning">0</span></button>
+                                            <button type="button" class="status-filter-segment" data-status="waiting"><span data-i18n="status.filter_waiting">Waiting</span><span class="status-filter-count" data-count="waiting">0</span></button>
+                                        </div>
+                                    </div>
+
+                                    <div class="deck-menu-group-title" data-i18n="decks.process">Process</div>
+                                    <button class="deck-menu-item" id="deck-difficulty-btn" type="button" aria-expanded="false" aria-controls="difficulty-panel"><span class="deck-menu-icon">⚡</span> <span data-i18n="decks.rate_difficulty">Rate difficulty</span></button>
+                                    <div class="difficulty-panel" id="difficulty-panel" hidden>
+                                        <div class="difficulty-panel-title" data-i18n="decks.process_cards">Process cards</div>
+                                        <label class="difficulty-panel-op">
+                                            <input type="checkbox" id="process-op-score" checked> <span data-i18n="decks.rate_difficulty">Rate difficulty</span>
+                                        </label>
+                                        <label class="difficulty-panel-op">
+                                            <input type="checkbox" id="process-op-translate"> <span data-i18n="process.op_translate">Translate</span>
+                                        </label>
+                                        <div class="difficulty-panel-row">
+                                            <input type="range" id="difficulty-count-slider" min="1" max="50" value="50">
+                                            <span class="difficulty-panel-value" id="difficulty-panel-value">50</span>
+                                        </div>
+                                        <label class="difficulty-panel-op">
+                                            <input type="checkbox" id="process-overwrite-all"> <span data-i18n="process.redo">Redo everything</span>
+                                        </label>
+                                        <p class="difficulty-panel-hint" data-i18n="process.rescore_hint">Difficulty ratings are not recalculated automatically when you change the support language. Use “Redo everything” to score them again.</p>
+                                        <div class="difficulty-panel-actions">
+                                            <button class="new-chat-btn" id="difficulty-start-btn" data-i18n="decks.process">Process</button>
+                                            <button class="card-action-btn" id="difficulty-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="deck-menu-group-title" data-i18n="nav.stories">Stories</div>
+                                    <button class="deck-menu-item" id="deck-story-btn" type="button"><span class="deck-menu-icon">📖</span> <span data-i18n="story.for_deck">Story for this deck</span></button>
+
+                                    <div class="deck-menu-group-title" data-i18n="deck.manage">Manage</div>
+                                    <button class="deck-menu-item" id="deck-rename-btn" type="button"><span class="deck-menu-icon">✏</span> <span data-i18n="deck.rename">Rename deck</span></button>
+                                    <button class="deck-menu-item" id="deck-daily-goal-btn" type="button"><span class="deck-menu-icon">🎯</span> <span data-i18n="deck.daily_goal">Daily goal</span></button>
+                                    <button class="deck-menu-item" id="deck-import-btn" type="button"><span class="deck-menu-icon">📥</span> <span data-i18n="deck.import">Import</span></button>
+                                    <button class="deck-menu-item" id="deck-export-btn" type="button"><span class="deck-menu-icon">📤</span> <span data-i18n="deck.export">Export</span></button>
+                                    <div class="deck-menu-separator"></div>
+                                    <button class="deck-menu-item deck-menu-item-danger" id="deck-delete-btn" type="button"><span class="deck-menu-icon">🗑</span> <span data-i18n="deck.delete">Delete deck</span></button>
+                                </div>
+                                <button class="deck-menu-cancel" id="deck-menu-cancel-btn" type="button" data-i18n="decks.close">Close</button>
                             </div>
                         </div>
                         <div class="deck-menu-backdrop" id="deck-menu-backdrop" hidden></div>
-                        <div class="deck-summary" id="deck-summary" hidden></div>
 
-                        <div class="deck-daily-goal" id="deck-daily-goal" hidden>
-                            <button class="deck-daily-goal-inner" id="deck-daily-goal-btn-inline" type="button" data-i18n-title="deck.daily_goal" title="Set daily goal">
-                                <span class="deck-daily-goal-icon">🎯</span>
-                                <span class="deck-daily-goal-track">
-                                    <span class="deck-daily-goal-fill" id="deck-daily-goal-fill"></span>
-                                </span>
-                                <span class="deck-daily-goal-count" id="deck-daily-goal-count"></span>
-                            </button>
+                        <div class="card-search-row" id="card-search-row" hidden>
+                            <input type="search" id="card-search-input" class="card-search-input" data-i18n-placeholder="decks.search" data-i18n-aria-label="decks.search" placeholder="🔍 Search..." autocomplete="off">
                         </div>
-
-                        <div class="deck-cta-row" id="deck-cta-row">
-                            <button class="btn-outline" id="add-card-toggle-btn" data-i18n="decks.add_card">+ Add card</button>
-                            <button class="reveal-btn" id="deck-practice-btn" data-i18n="decks.practice">▶ Practice</button>
-                        </div>
-
-                        <div class="difficulty-panel" id="difficulty-panel" hidden>
-                            <div class="difficulty-panel-title" data-i18n="decks.process_cards">Process cards</div>
-                            <label class="difficulty-panel-op">
-                                <input type="checkbox" id="process-op-score" checked> <span data-i18n="decks.rate_difficulty">Rate difficulty</span>
-                            </label>
-                            <label class="difficulty-panel-op">
-                                <input type="checkbox" id="process-op-translate"> <span data-i18n="process.op_translate">Translate</span>
-                            </label>
-                            <div class="difficulty-panel-row">
-                                <input type="range" id="difficulty-count-slider" min="1" max="50" value="50">
-                                <span class="difficulty-panel-value" id="difficulty-panel-value">50</span>
-                            </div>
-                            <label class="difficulty-panel-op">
-                                <input type="checkbox" id="process-overwrite-all"> <span data-i18n="process.redo">Redo everything</span>
-                            </label>
-                            <p class="difficulty-panel-hint" data-i18n="process.rescore_hint">Difficulty ratings are not recalculated automatically when you change the support language. Use “Redo everything” to score them again.</p>
-                            <div class="difficulty-panel-actions">
-                                <button class="new-chat-btn" id="difficulty-start-btn" data-i18n="decks.process">Process</button>
-                                <button class="card-action-btn" id="difficulty-cancel-btn" data-i18n="deck.cancel">Cancel</button>
-                            </div>
-                        </div>
-
-                        <div class="card-toolbar">
-                            <input type="text" id="card-search-input" class="card-toolbar-search" data-i18n-placeholder="decks.search" placeholder="🔍 Search..." autocomplete="off">
-                            <div class="sort-segments" id="sort-segments">
-                                <button type="button" class="sort-segment" data-key="front" data-i18n="decks.sort_alphabet_short" data-i18n-title="decks.sort_alphabet" title="Alphabet">A</button>
-                                <button type="button" class="sort-segment" data-key="practice" data-i18n-title="decks.sort_practice" title="Practice">📅</button>
-                            </div>
-                            <button class="card-toolbar-dir" id="card-sort-dir-btn" data-i18n-title="decks.sort_due_asc" title="Due ascending">↑</button>
-                        </div>
-
-                        <div class="status-filter-segments" id="status-filter-segments">
-                            <button type="button" class="status-filter-segment" data-status="all" data-i18n="status.filter_all">All</button>
-                            <button type="button" class="status-filter-segment" data-status="new" data-i18n="status.filter_new">New</button>
-                            <button type="button" class="status-filter-segment" data-status="learning" data-i18n="status.filter_learning">Learning</button>
-                            <button type="button" class="status-filter-segment" data-status="waiting" data-i18n="status.filter_waiting">Waiting</button>
-                        </div>
-
-                        <form class="add-card-form" id="add-card-form" hidden>
-                            <input type="text" id="card-front-input" data-i18n-placeholder="card.front" placeholder="Word / phrase (front)" autocomplete="off">
-                            <input type="text" id="card-transcription-input" data-i18n-placeholder="card.transcription" placeholder="Transcription (IPA)" autocomplete="off">
-                            <input type="text" id="card-pos-input" data-i18n-placeholder="card.part_of_speech" placeholder="Part of speech (optional)" autocomplete="off">
-                            <textarea id="card-back-input" rows="2" data-i18n-placeholder="card.back" placeholder="Meaning (back)"></textarea>
-                            <textarea id="card-translation-input" rows="2" data-i18n-placeholder="card.translation" placeholder="Translation (optional)"></textarea>
-                            <textarea id="card-example-input" rows="2" data-i18n-placeholder="card.example" placeholder="Example (optional)"></textarea>
-                            <select id="card-difficulty-input" class="card-edit-input"></select>
-                            <button class="new-chat-btn" type="submit" data-i18n="card.add">Add card</button>
-                        </form>
+                        <div class="deck-active-context" id="deck-active-context" hidden></div>
 
                         <div class="import-progress" id="import-progress" hidden>
                             <div class="import-progress-text" id="import-progress-text" data-i18n="decks.importing">Importing APKG file...</div>
@@ -3030,7 +3727,16 @@
                             </div>
                         </div>
 
-                        <div class="cards-list-title" data-i18n="decks.cards_in_deck">Cards in this deck</div>
+                        <div class="deck-list-header">
+                            <div class="cards-list-title" data-i18n="decks.cards_in_deck">Cards in this deck</div>
+                            <div class="deck-sort-compact">
+                                <div class="sort-segments" id="sort-segments">
+                                    <button type="button" class="sort-segment" data-key="front" data-i18n="decks.sort_alphabet_short" data-i18n-title="decks.sort_alphabet" title="Alphabet">A</button>
+                                    <button type="button" class="sort-segment" data-key="practice" data-i18n-title="decks.sort_practice" title="Practice">📅</button>
+                                </div>
+                                <button class="deck-header-btn deck-sort-dir" id="card-sort-dir-btn" type="button" data-i18n-title="decks.sort_due_asc" title="Due ascending">↑</button>
+                            </div>
+                        </div>
                         <div class="cards-list" id="cards-list"></div>
                     </div>
                     <div class="review-empty" id="decks-empty" hidden data-i18n="decks.no_decks">
@@ -3283,6 +3989,25 @@
         </div>
     </div>
 
+    <div class="modal-overlay add-card-overlay" id="add-card-modal">
+        <div class="modal add-card-modal">
+            <h3 data-i18n="decks.add_card">Add card</h3>
+            <form class="add-card-form" id="add-card-form">
+                <input type="text" id="card-front-input" data-i18n-placeholder="card.front" placeholder="Word / phrase (front)" autocomplete="off">
+                <input type="text" id="card-transcription-input" data-i18n-placeholder="card.transcription" placeholder="Transcription (IPA)" autocomplete="off">
+                <input type="text" id="card-pos-input" data-i18n-placeholder="card.part_of_speech" placeholder="Part of speech (optional)" autocomplete="off">
+                <textarea id="card-back-input" rows="2" data-i18n-placeholder="card.back" placeholder="Meaning (back)"></textarea>
+                <textarea id="card-translation-input" rows="2" data-i18n-placeholder="card.translation" placeholder="Translation (optional)"></textarea>
+                <textarea id="card-example-input" rows="2" data-i18n-placeholder="card.example" placeholder="Example (optional)"></textarea>
+                <select id="card-difficulty-input" class="card-edit-input"></select>
+                <div class="add-card-actions">
+                    <button class="btn-outline" type="button" id="add-card-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+                    <button class="new-chat-btn" type="submit" data-i18n="card.add">Add card</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="export-deck-modal">
         <div class="modal">
             <h3 data-i18n="deck.export_title">Export deck</h3>
@@ -3531,6 +4256,10 @@
             renderComposition();
             renderDifficultyFocus();
             updateSortDirButton();
+            if (!deckDetail.hidden) {
+                renderStatusFilter();
+                renderActiveContext();
+            }
             if (decks.length) {
                 renderDeckChips();
                 renderCurrentDeckHeader();
@@ -4484,6 +5213,12 @@
         var cardsList = document.getElementById('cards-list');
         var newDeckBtn = document.getElementById('new-deck-btn');
         var deckMenuBtn = document.getElementById('deck-menu-btn');
+        var deckSearchBtn = document.getElementById('deck-search-btn');
+        var cardSearchRow = document.getElementById('card-search-row');
+        var cardSearchInput = document.getElementById('card-search-input');
+        var deckActiveContext = document.getElementById('deck-active-context');
+        var deckAddCardBtn = document.getElementById('deck-add-card-btn');
+        var deckPanelBrowse = document.getElementById('deck-panel-browse');
         var deckMenu = document.getElementById('deck-menu');
         var deckRenameBtn = document.getElementById('deck-rename-btn');
         var deckDeleteBtn = document.getElementById('deck-delete-btn');
@@ -4508,6 +5243,8 @@
         var renameDeckModal = document.getElementById('rename-deck-modal');
         var deleteDeckModal = document.getElementById('delete-deck-modal');
         var dailyGoalModal = document.getElementById('daily-goal-modal');
+        var addCardModal = document.getElementById('add-card-modal');
+        var addCardCancelBtn = document.getElementById('add-card-cancel-btn');
         var dailyGoalInput = document.getElementById('daily-goal-input');
         var dailyGoalSaveBtn = document.getElementById('daily-goal-save-btn');
         var dailyGoalRemoveBtn = document.getElementById('daily-goal-remove-btn');
@@ -4582,6 +5319,7 @@
         var cardSortKey = 'front';
         var cardSortDir = 'asc';
         var cardStatusFilter = 'all';
+        var expandedCardId = null;
         var visibleCount = CARD_PAGE_SIZE;
         var renderedCardCount = 0;
         var cardSortedCards = [];
@@ -4885,22 +5623,38 @@
             return sorted;
         }
 
+        function filterCardsByQuery(cards, query) {
+            var q = (query || '').trim().toLowerCase();
+            if (!q) return cards;
+            return cards.filter(function(card) {
+                return (
+                    (card.front || '').toLowerCase().indexOf(q) !== -1 ||
+                    (card.transcription || '').toLowerCase().indexOf(q) !== -1 ||
+                    (card.back || '').toLowerCase().indexOf(q) !== -1 ||
+                    (card.translation || '').toLowerCase().indexOf(q) !== -1
+                );
+            });
+        }
+
         function filterCards(cards, query) {
-            var result = cards;
+            var result = filterCardsByQuery(cards, query);
             if (cardStatusFilter && cardStatusFilter !== 'all') {
                 result = result.filter(function(card) {
                     return cardStatusKey(card) === cardStatusFilter;
                 });
             }
-            var q = (query || '').trim().toLowerCase();
-            if (!q) return result;
-            return result.filter(function(card) {
-                return (
-                    (card.front || '').toLowerCase().indexOf(q) !== -1 ||
-                    (card.transcription || '').toLowerCase().indexOf(q) !== -1 ||
-                    (card.back || '').toLowerCase().indexOf(q) !== -1
-                );
+            return result;
+        }
+
+        function statusCounts(cards) {
+            var base = filterCardsByQuery(cards, cardSearchQuery);
+            var counts = { all: base.length, new: 0, learning: 0, waiting: 0 };
+            base.forEach(function(card) {
+                var key = cardStatusKey(card);
+                if (counts[key] === undefined) counts[key] = 0;
+                counts[key] += 1;
             });
+            return counts;
         }
 
         var DECK_REFRESH_INTERVAL_MS = 180000;
@@ -4935,11 +5689,14 @@
         function switchTab(tab) {
             var isChat = tab === 'chat';
             document.querySelectorAll('.tab').forEach(function(btn) {
-                btn.classList.toggle('active', btn.dataset.tab === tab);
+                var selected = btn.dataset.tab === tab;
+                btn.classList.toggle('active', selected);
+                btn.setAttribute('aria-selected', String(selected));
             });
             document.getElementById('chat-view').hidden = !isChat;
             deckView.hidden = isChat;
             document.body.classList.toggle('deck-active', !isChat);
+            if (isChat) closeDeckPanel();
             if (!isChat) {
                 closeSidebar();
                 decksModule.hidden = false;
@@ -5005,9 +5762,15 @@
         }
 
         function renderDeckDetail() {
+            closeDeckPanel();
+            expandedCardId = null;
+            difficultyPanel.hidden = true;
+            deckDifficultyBtn.setAttribute('aria-expanded', 'false');
             if (!currentDeckId || decks.length === 0) {
                 deckDetail.hidden = true;
                 decksEmpty.hidden = decks.length > 0;
+                cardSearchRow.hidden = true;
+                deckActiveContext.hidden = true;
                 currentDailyGoal = null;
                 renderDailyGoal();
                 return;
@@ -5060,6 +5823,7 @@
         }
 
         function openDailyGoalModal() {
+            closeDeckPanel();
             var goal = currentDailyGoal && currentDailyGoal.daily_goal != null ? currentDailyGoal.daily_goal : 50;
             dailyGoalInput.value = goal;
             openModal(dailyGoalModal);
@@ -5114,13 +5878,97 @@
 
         function appendCardEmptyState(list) {
             var empty = document.createElement('div');
-            empty.className = 'review-empty';
+            empty.className = 'deck-empty-state';
+            var text = document.createElement('div');
             if (cardSearchQuery && currentCards.length > 0) {
-                empty.textContent = t('decks.no_cards_match', { query: cardSearchQuery });
+                text.textContent = t('decks.no_cards_match', { query: cardSearchQuery });
+            } else if (currentCards.length === 0) {
+                text.textContent = t('decks.no_cards');
             } else {
-                empty.textContent = t('decks.no_cards');
+                text.textContent = t('decks.no_cards_filter');
+            }
+            empty.appendChild(text);
+            if (currentCards.length === 0) {
+                var addBtn = document.createElement('button');
+                addBtn.className = 'new-chat-btn';
+                addBtn.type = 'button';
+                addBtn.textContent = t('decks.add_first_card');
+                addBtn.addEventListener('click', openAddCardModal);
+                empty.appendChild(addBtn);
             }
             list.appendChild(empty);
+        }
+
+        function updateStatusFilterCounts() {
+            var counts = statusCounts(currentCards);
+            var countsEls = document.querySelectorAll('#status-filter-segments .status-filter-count');
+            countsEls.forEach(function(el) {
+                var key = el.getAttribute('data-count');
+                el.textContent = String(counts[key] || 0);
+            });
+        }
+
+        function renderActiveContext() {
+            var parts = [];
+            var counts = statusCounts(currentCards);
+            if (cardStatusFilter !== 'all') {
+                parts.push(t('status.filter_' + cardStatusFilter) + ' · ' + (counts[cardStatusFilter] || 0));
+            }
+            var query = (cardSearchQuery || '').trim();
+            if (query) {
+                parts.push('“' + query + '”');
+            }
+            if (cardSortKey !== 'front' || cardSortDir !== 'asc') {
+                var sortLabel = cardSortKey === 'practice' ? t('decks.sort_practice') : t('decks.sort_alphabet');
+                parts.push(sortLabel + ' ' + (cardSortDir === 'asc' ? '↑' : '↓'));
+            }
+            if (parts.length === 0) {
+                deckActiveContext.hidden = true;
+                deckActiveContext.innerHTML = '';
+                return;
+            }
+            deckActiveContext.innerHTML = '';
+            var main = document.createElement('button');
+            main.type = 'button';
+            main.className = 'deck-active-context-main';
+            main.textContent = parts.join('  ·  ');
+            main.addEventListener('click', function() {
+                if (cardStatusFilter !== 'all') {
+                    openDeckPanel({ scrollToBrowse: true });
+                } else if (query) {
+                    setCardSearchOpen(true);
+                } else {
+                    var sortControl = document.getElementById('sort-segments');
+                    if (sortControl) sortControl.scrollIntoView({ block: 'nearest' });
+                }
+            });
+            deckActiveContext.appendChild(main);
+            if (parts.length > 0) {
+                var clear = document.createElement('button');
+                clear.type = 'button';
+                clear.className = 'deck-active-context-clear';
+                clear.textContent = '×';
+                clear.title = t('decks.clear_filter');
+                clear.setAttribute('aria-label', t('decks.clear_filter'));
+                clear.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    cardStatusFilter = 'all';
+                    saveCardStatusFilter();
+                    renderStatusFilter();
+                    if (cardSearchQuery) {
+                        cardSearchQuery = '';
+                        cardSearchInput.value = '';
+                    }
+                    cardSortKey = 'front';
+                    cardSortDir = 'asc';
+                    saveCardSort();
+                    renderSortSegments();
+                    expandedCardId = null;
+                    resetCardListWindow(true);
+                });
+                deckActiveContext.appendChild(clear);
+            }
+            deckActiveContext.hidden = false;
         }
 
         function loadCardList() {
@@ -5132,6 +5980,8 @@
             renderedCardCount = 0;
             var list = document.getElementById('cards-list');
             list.innerHTML = '';
+            updateStatusFilterCounts();
+            renderActiveContext();
             renderCardPage();
         }
 
@@ -5150,13 +6000,13 @@
             if (sentinel) sentinel.remove();
 
             if (cardSortedCards.length === 0) {
-                if (!list.querySelector('.review-empty')) {
+                if (!list.querySelector('.deck-empty-state')) {
                     list.innerHTML = '';
                     appendCardEmptyState(list);
                 }
                 return;
             }
-            var empty = list.querySelector('.review-empty');
+            var empty = list.querySelector('.deck-empty-state');
             if (empty) empty.remove();
 
             var target = Math.min(visibleCount, cardSortedCards.length);
@@ -5211,9 +6061,36 @@
                 });
         }
 
-        document.getElementById('card-search-input').addEventListener('input', function() {
+        function setCardSearchOpen(open) {
+            cardSearchRow.hidden = !open;
+            deckSearchBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) {
+                cardSearchInput.focus();
+                return;
+            }
+            if (cardSearchQuery) {
+                cardSearchQuery = '';
+                cardSearchInput.value = '';
+                expandedCardId = null;
+                resetCardListWindow(true);
+            }
+        }
+
+        cardSearchInput.addEventListener('input', function() {
             cardSearchQuery = this.value;
+            expandedCardId = null;
             resetCardListWindow(true);
+        });
+
+        cardSearchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                setCardSearchOpen(false);
+            }
+        });
+
+        deckSearchBtn.addEventListener('click', function() {
+            setCardSearchOpen(cardSearchRow.hidden);
         });
 
         function loadCardSort() {
@@ -5239,6 +6116,7 @@
             var btn = document.getElementById('card-sort-dir-btn');
             btn.textContent = cardSortDir === 'asc' ? '↑' : '↓';
             btn.title = cardSortDir === 'asc' ? t('decks.sort_due_asc') : t('decks.sort_due_desc');
+            btn.setAttribute('aria-label', btn.title);
         }
 
         function renderSortSegments() {
@@ -5262,12 +6140,14 @@
                 var key = segment.getAttribute('data-key');
                 if (CARD_SORT_MODES.indexOf(key) === -1) return;
                 cardSortKey = key;
+                expandedCardId = null;
                 saveCardSort();
                 renderSortSegments();
                 resetCardListWindow(true);
             });
             document.getElementById('card-sort-dir-btn').addEventListener('click', function() {
                 cardSortDir = cardSortDir === 'asc' ? 'desc' : 'asc';
+                expandedCardId = null;
                 saveCardSort();
                 renderSortSegments();
                 resetCardListWindow(true);
@@ -5305,6 +6185,7 @@
                     segments[i].classList.remove('active');
                 }
             }
+            updateStatusFilterCounts();
         }
 
         function initCardStatusFilter() {
@@ -5317,6 +6198,7 @@
                 var status = segment.getAttribute('data-status');
                 if (CARD_STATUS_FILTERS.indexOf(status) === -1) return;
                 cardStatusFilter = status;
+                expandedCardId = null;
                 saveCardStatusFilter();
                 renderStatusFilter();
                 resetCardListWindow(true);
@@ -5817,46 +6699,102 @@
                 return item;
             }
 
-            var header = document.createElement('div');
-            header.className = 'card-item-header';
+            var status = cardStatus(card);
+            item.dataset.cardId = String(card.id);
+            var isExpanded = expandedCardId === card.id;
+            if (isExpanded) item.classList.add('is-expanded');
 
-            var frontWrap = document.createElement('div');
-            frontWrap.className = 'card-item-frontline';
+            var summary = document.createElement('button');
+            summary.type = 'button';
+            summary.className = 'card-item-summary';
+            summary.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+            summary.setAttribute('aria-controls', 'card-details-' + card.id);
+            summary.setAttribute('aria-label', isExpanded ? t('decks.collapse_card') : t('decks.expand_card'));
+
+            var main = document.createElement('div');
+            main.className = 'card-item-main';
+
+            var titleRow = document.createElement('div');
+            titleRow.className = 'card-item-title-row';
 
             var frontText = document.createElement('span');
-            frontText.className = 'card-front-text';
+            frontText.className = 'card-item-front';
             frontText.textContent = card.front;
-            frontWrap.appendChild(frontText);
+            titleRow.appendChild(frontText);
 
-            var transcription = card.transcription;
-            if (transcription && transcription.trim()) {
+            if (card.transcription && card.transcription.trim()) {
                 var transcriptionEl = document.createElement('span');
-                transcriptionEl.className = 'card-transcription';
-                transcriptionEl.textContent = transcription;
-                frontWrap.appendChild(transcriptionEl);
+                transcriptionEl.className = 'card-item-transcription';
+                transcriptionEl.textContent = card.transcription;
+                titleRow.appendChild(transcriptionEl);
+            }
+            main.appendChild(titleRow);
+
+            if (card.back && card.back.trim()) {
+                var backEl = document.createElement('span');
+                backEl.className = 'card-item-back';
+                backEl.textContent = card.back;
+                main.appendChild(backEl);
             }
 
-            var diffBadge = buildDifficultyBadge(card.difficulty);
-            if (diffBadge) {
-                frontWrap.appendChild(diffBadge);
+            var metaRow = document.createElement('div');
+            metaRow.className = 'card-item-meta-row';
+            if (card.translation && card.translation.trim()) {
+                var translationEl = document.createElement('span');
+                translationEl.className = 'card-item-translation';
+                translationEl.textContent = card.translation;
+                metaRow.appendChild(translationEl);
             }
-            if (card.part_of_speech) {
-                var posBadge = document.createElement('span');
-                posBadge.className = 'pos-badge';
-                posBadge.textContent = card.part_of_speech;
-                frontWrap.appendChild(posBadge);
-            }
-            header.appendChild(frontWrap);
 
-            var badge = document.createElement('span');
-            badge.className = 'review-badge';
-            var status = cardStatus(card);
-            badge.classList.add(status.cls);
-            badge.textContent = status.label;
-            header.appendChild(badge);
+            var statusText = status.key === 'waiting'
+                ? t('status.filter_waiting') + ' · ' + status.label
+                : status.label;
+            var statusBadge = document.createElement('span');
+            statusBadge.className = 'card-item-status-badge ' + status.cls;
+            statusBadge.textContent = statusText;
+            statusBadge.title = statusText;
+            metaRow.appendChild(statusBadge);
+            main.appendChild(metaRow);
+            summary.appendChild(main);
+
+            summary.addEventListener('click', function() {
+                setExpandedCard(expandedCardId === card.id ? null : card.id);
+            });
+            item.appendChild(summary);
+
+            var details = document.createElement('div');
+            details.className = 'card-item-details';
+            details.id = 'card-details-' + card.id;
+            details.hidden = !isExpanded;
+
+            function appendDetailRow(label, value) {
+                if (!value) return;
+                var row = document.createElement('div');
+                row.className = 'card-item-detail-row';
+                var labelEl = document.createElement('span');
+                labelEl.className = 'card-item-detail-label';
+                labelEl.textContent = label;
+                var valueEl = document.createElement('span');
+                valueEl.textContent = value;
+                row.appendChild(labelEl);
+                row.appendChild(valueEl);
+                details.appendChild(row);
+            }
+
+            appendDetailRow(t('card.back'), card.back);
+            if (card.translation) appendDetailRow(t('card.translation'), card.translation);
+            if (card.example) appendDetailRow(t('card.example'), card.example);
+            if (card.part_of_speech) appendDetailRow(t('card.part_of_speech'), card.part_of_speech);
+            if (card.difficulty) appendDetailRow(t('card.difficulty'), String(card.difficulty) + '/10');
+            var statusText = status.key === 'waiting' ? t('status.filter_waiting') + ' · ' + status.label : status.label;
+            appendDetailRow(t('decks.card_status'), statusText);
+
+            var actions = document.createElement('div');
+            actions.className = 'card-item-actions';
 
             var editBtn = document.createElement('button');
             editBtn.className = 'card-action-btn';
+            editBtn.type = 'button';
             editBtn.textContent = '✎';
             editBtn.title = t('card.edit');
             editBtn.addEventListener('click', function() {
@@ -5865,10 +6803,11 @@
                 var fresh = buildCardItem(card, true);
                 parent.replaceChild(fresh, item);
             });
-            header.appendChild(editBtn);
+            actions.appendChild(editBtn);
 
             var delBtn = document.createElement('button');
             delBtn.className = 'card-action-btn delete';
+            delBtn.type = 'button';
             delBtn.textContent = '✕';
             delBtn.title = t('card.delete');
             delBtn.addEventListener('click', function() {
@@ -5881,30 +6820,52 @@
                         console.error('Failed to delete card:', err);
                     });
             });
-            header.appendChild(delBtn);
+            actions.appendChild(delBtn);
 
-            item.appendChild(header);
-
-            var backText = document.createElement('span');
-            backText.className = 'card-back-text';
-            backText.textContent = card.back;
-            item.appendChild(backText);
-
-            var example = card.example;
-            if (example && example.trim()) {
-                var exampleEl = document.createElement('span');
-                exampleEl.className = 'card-example-text';
-                exampleEl.textContent = example;
-                item.appendChild(exampleEl);
-            }
+            details.appendChild(actions);
+            item.appendChild(details);
 
             return item;
         }
 
-        document.getElementById('add-card-toggle-btn').addEventListener('click', function() {
-            var form = document.getElementById('add-card-form');
-            form.hidden = !form.hidden;
-        });
+        function setExpandedCard(cardId) {
+            expandedCardId = cardId;
+            var items = document.querySelectorAll('#cards-list .card-item');
+            items.forEach(function(item) {
+                var id = Number(item.getAttribute('data-card-id'));
+                var isOpen = cardId !== null && id === cardId;
+                item.classList.toggle('is-expanded', isOpen);
+                var summary = item.querySelector('.card-item-summary');
+                var details = item.querySelector('.card-item-details');
+                if (summary) {
+                    summary.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    summary.setAttribute('aria-label', isOpen ? t('decks.collapse_card') : t('decks.expand_card'));
+                }
+                if (details) details.hidden = !isOpen;
+            });
+        }
+
+        function resetAddCardForm() {
+            document.getElementById('card-front-input').value = '';
+            document.getElementById('card-transcription-input').value = '';
+            document.getElementById('card-pos-input').value = '';
+            document.getElementById('card-back-input').value = '';
+            document.getElementById('card-translation-input').value = '';
+            document.getElementById('card-example-input').value = '';
+            document.getElementById('card-difficulty-input').value = '0';
+        }
+
+        function openAddCardModal() {
+            closeDeckPanel();
+            resetAddCardForm();
+            openModal(addCardModal);
+            setTimeout(function() {
+                document.getElementById('card-front-input').focus();
+            }, 0);
+        }
+
+        deckAddCardBtn.addEventListener('click', openAddCardModal);
+        addCardCancelBtn.addEventListener('click', function() { closeModal(addCardModal); });
 
         document.getElementById('add-card-form').addEventListener('submit', function(e) {
             e.preventDefault();
@@ -5936,14 +6897,8 @@
                 return r.json();
             })
             .then(function() {
-                document.getElementById('card-front-input').value = '';
-                document.getElementById('card-transcription-input').value = '';
-                document.getElementById('card-pos-input').value = '';
-                document.getElementById('card-back-input').value = '';
-                document.getElementById('card-translation-input').value = '';
-                document.getElementById('card-example-input').value = '';
-                document.getElementById('card-difficulty-input').value = '0';
-                document.getElementById('add-card-form').hidden = true;
+                resetAddCardForm();
+                closeModal(addCardModal);
                 renderDeckDetail();
                 loadDecks();
             })
@@ -5990,51 +6945,63 @@
             openModal(importReportModal);
         }
 
-        function openDeckMenu() {
+        function openDeckPanel(options) {
             deckMenu.hidden = false;
-            if (window.matchMedia('(max-width: 768px)').matches) {
-                deckMenuBackdrop.hidden = false;
-            }
+            deckMenuBackdrop.hidden = !window.matchMedia('(max-width: 768px)').matches;
             deckMenuBtn.setAttribute('aria-expanded', 'true');
+            deckMenuCloseBtn.focus();
+            if (options && options.scrollToBrowse) {
+                setTimeout(function() {
+                    if (!deckMenu.hidden) {
+                        deckPanelBrowse.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                    }
+                }, 0);
+            }
         }
 
-        function closeDeckMenu() {
+        function closeDeckPanel() {
+            var wasOpen = !deckMenu.hidden;
             deckMenu.hidden = true;
             deckMenuBackdrop.hidden = true;
             deckMenuBtn.setAttribute('aria-expanded', 'false');
+            if (wasOpen && document.activeElement && deckMenu.contains(document.activeElement)) {
+                deckMenuBtn.focus();
+            }
         }
 
         deckMenuBtn.addEventListener('click', function(e) {
             e.stopPropagation();
             if (deckMenu.hidden) {
-                openDeckMenu();
+                openDeckPanel();
             } else {
-                closeDeckMenu();
+                closeDeckPanel();
             }
         });
 
-        deckMenuBackdrop.addEventListener('click', closeDeckMenu);
-        deckMenuCancelBtn.addEventListener('click', closeDeckMenu);
-        deckMenuCloseBtn.addEventListener('click', closeDeckMenu);
+        deckMenuBackdrop.addEventListener('click', closeDeckPanel);
+        deckMenuCancelBtn.addEventListener('click', closeDeckPanel);
+        deckMenuCloseBtn.addEventListener('click', closeDeckPanel);
 
         deckMenu.addEventListener('click', function(e) {
+            if (e.target.closest('#deck-difficulty-btn')) return;
             if (e.target.closest('.deck-menu-item')) {
-                closeDeckMenu();
+                closeDeckPanel();
             }
-        });
+        }, true);
 
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape' && !deckMenu.hidden) {
-                closeDeckMenu();
+                closeDeckPanel();
             }
         });
 
         document.addEventListener('click', function(e) {
             if (deckMenu.hidden) return;
             if (deckMenu.contains(e.target) || deckMenuBtn.contains(e.target)) return;
+            if (e.target.closest('#deck-active-context')) return;
             if (e.target === deckMenuBackdrop) return;
             if (window.matchMedia('(min-width: 769px)').matches) {
-                closeDeckMenu();
+                closeDeckPanel();
             }
         });
 
@@ -6203,7 +7170,7 @@
         importFormatCancelBtn.addEventListener('click', function() { closeModal(importFormatModal); });
         importReportOkBtn.addEventListener('click', function() { closeModal(importReportModal); });
 
-        [newDeckModal, renameDeckModal, deleteDeckModal, dailyGoalModal, importFormatModal, importReportModal, exportDeckModal].forEach(function(modal) {
+        [newDeckModal, renameDeckModal, deleteDeckModal, dailyGoalModal, addCardModal, importFormatModal, importReportModal, exportDeckModal].forEach(function(modal) {
             modal.addEventListener('click', function(e) {
                 if (e.target === modal) closeModal(modal);
             });
@@ -6211,6 +7178,11 @@
 
         deckDifficultyBtn.addEventListener('click', function() {
             if (!currentDeckId) return;
+            if (!difficultyPanel.hidden) {
+                difficultyPanel.hidden = true;
+                deckDifficultyBtn.setAttribute('aria-expanded', 'false');
+                return;
+            }
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
             var unscored = deck ? (deck.card_count - (deck.scored_count || 0)) : 0;
             var maxVal = Math.min(Math.max(unscored, 1), 1000);
@@ -6220,6 +7192,7 @@
             processOverwriteAll.checked = false;
             difficultySlider.disabled = false;
             difficultyPanel.hidden = false;
+            deckDifficultyBtn.setAttribute('aria-expanded', 'true');
         });
 
         difficultySlider.addEventListener('input', function() {
@@ -6244,11 +7217,13 @@
             }
             var limit = parseInt(difficultySlider.value, 10);
             difficultyPanel.hidden = true;
+            deckDifficultyBtn.setAttribute('aria-expanded', 'false');
             processDeck(operations, overwriteAll, limit);
         });
 
         difficultyCancelBtn.addEventListener('click', function() {
             difficultyPanel.hidden = true;
+            deckDifficultyBtn.setAttribute('aria-expanded', 'false');
         });
 
         var cardDifficultyInput = document.getElementById('card-difficulty-input');

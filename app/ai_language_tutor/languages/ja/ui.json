@@ -49,7 +49,7 @@
         "decks.close": "閉じる",
         "decks.process": "処理",
         "decks.rate_difficulty": "難度を評価",
-        "decks.add_card": "+ カードを追加",
+        "decks.add_card": "カードを追加",
         "decks.practice": "▶ 練習",
         "decks.process_cards": "カードを処理中",
         "decks.cards_in_deck": "このデッキのカード",
@@ -59,7 +59,7 @@
         "decks.sort_due_asc": "期限の昇順",
         "decks.sort_due_desc": "期限の降順",
         "decks.no_cards_match": "「{query}」に一致するカードはありません",
-        "decks.no_cards": "カードがまだありません。下から単語を追加するか、先生と話してカードを集めましょう。",
+        "decks.no_cards": "カードはまだありません。最初のカードを追加するか、チューターとのチャットで単語を集めましょう。",
         "decks.importing": "APKGファイルをインポート中...",
         "decks.import_complete": "インポートが完了しました",
         "decks.ok": "OK",
@@ -287,7 +287,16 @@
         "deck.export_translation": "翻訳",
         "deck.export_difficulty": "難易度（AIスコア）",
         "import.deck_file": "デッキファイル",
-        "import.uploading_deck": "デッキファイルをアップロード中..."
+        "import.uploading_deck": "デッキファイルをアップロード中...",
+        "decks.browse": "閲覧",
+        "decks.filter": "フィルター",
+        "decks.sort": "並べ替え",
+        "decks.add_first_card": "最初のカードを追加",
+        "decks.clear_filter": "フィルターを解除",
+        "decks.expand_card": "カードの詳細を表示",
+        "decks.collapse_card": "カードの詳細を隠す",
+        "decks.no_cards_filter": "選択したフィルターに一致するカードはありません。",
+        "decks.card_status": "ステータス"
     },
     "plurals": {
         "cards": {

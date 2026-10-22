@@ -49,7 +49,7 @@
         "decks.close": "Fermer",
         "decks.process": "Traiter",
         "decks.rate_difficulty": "Évaluer la difficulté",
-        "decks.add_card": "+ Ajouter une carte",
+        "decks.add_card": "Ajouter une carte",
         "decks.practice": "▶ Pratiquer",
         "decks.process_cards": "Traitement des cartes",
         "decks.cards_in_deck": "Cartes de ce paquet",
@@ -59,7 +59,7 @@
         "decks.sort_due_asc": "Échéance croissant",
         "decks.sort_due_desc": "Échéance décroissant",
         "decks.no_cards_match": "Aucune carte ne correspond à « {query} »",
-        "decks.no_cards": "Pas encore de cartes. Ajoutez des mots ci-dessous ou discutez avec le professeur pour en collectionner.",
+        "decks.no_cards": "Aucune carte pour l'instant. Ajoute ta première carte ou collecte des mots dans le chat avec le tuteur.",
         "decks.importing": "Import du fichier APKG...",
         "decks.import_complete": "Import terminé",
         "decks.ok": "OK",
@@ -287,7 +287,16 @@
         "deck.export_translation": "traduction",
         "deck.export_difficulty": "difficulté (score IA)",
         "import.deck_file": "Fichier de deck",
-        "import.uploading_deck": "Envoi du fichier de deck..."
+        "import.uploading_deck": "Envoi du fichier de deck...",
+        "decks.browse": "Parcourir",
+        "decks.filter": "Filtre",
+        "decks.sort": "Tri",
+        "decks.add_first_card": "Ajouter la première carte",
+        "decks.clear_filter": "Réinitialiser le filtre",
+        "decks.expand_card": "Afficher les détails de la carte",
+        "decks.collapse_card": "Masquer les détails de la carte",
+        "decks.no_cards_filter": "Aucune carte ne correspond au filtre sélectionné.",
+        "decks.card_status": "Statut"
     },
     "plurals": {
         "cards": {

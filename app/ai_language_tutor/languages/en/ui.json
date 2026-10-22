@@ -49,7 +49,7 @@
         "decks.close": "Close",
         "decks.process": "Process",
         "decks.rate_difficulty": "Rate difficulty",
-        "decks.add_card": "+ Add card",
+        "decks.add_card": "Add card",
         "decks.practice": "▶ Practice",
         "decks.process_cards": "Process cards",
         "decks.cards_in_deck": "Cards in this deck",
@@ -59,7 +59,7 @@
         "decks.sort_due_asc": "Due ascending",
         "decks.sort_due_desc": "Due descending",
         "decks.no_cards_match": "No cards match \"{query}\"",
-        "decks.no_cards": "No cards yet. Add words below or chat with the tutor to collect them.",
+        "decks.no_cards": "No cards yet. Add your first card or chat with the tutor to collect new words.",
         "decks.importing": "Importing APKG file...",
         "decks.import_complete": "Import complete",
         "decks.ok": "OK",
@@ -287,7 +287,16 @@
         "deck.export_translation": "translation",
         "deck.export_difficulty": "difficulty (AI score)",
         "import.deck_file": "Deck file",
-        "import.uploading_deck": "Uploading deck file..."
+        "import.uploading_deck": "Uploading deck file...",
+        "decks.browse": "Browse",
+        "decks.filter": "Filter",
+        "decks.sort": "Sort",
+        "decks.add_first_card": "Add first card",
+        "decks.clear_filter": "Clear filter",
+        "decks.expand_card": "Show card details",
+        "decks.collapse_card": "Hide card details",
+        "decks.no_cards_filter": "No cards match the selected filter.",
+        "decks.card_status": "Status"
     },
     "plurals": {
         "cards": {

@@ -49,7 +49,7 @@
         "decks.close": "Закрыть",
         "decks.process": "Обработать",
         "decks.rate_difficulty": "Оценить сложность",
-        "decks.add_card": "+ Добавить карточку",
+        "decks.add_card": "Добавить карточку",
         "decks.practice": "▶ Практика",
         "decks.process_cards": "Обработка карточек",
         "decks.cards_in_deck": "Карточки в этой колоде",
@@ -59,7 +59,7 @@
         "decks.sort_due_asc": "По возрастанию",
         "decks.sort_due_desc": "По убыванию",
         "decks.no_cards_match": "Нет карточек по запросу \"{query}\"",
-        "decks.no_cards": "Карточек пока нет. Добавьте слова ниже или пообщайтесь с репетитором, чтобы собрать их.",
+        "decks.no_cards": "Пока нет карточек. Добавьте первую карточку или соберите слова в чате с репетитором.",
         "decks.importing": "Импорт файла APKG...",
         "decks.import_complete": "Импорт завершён",
         "decks.ok": "ОК",
@@ -287,7 +287,16 @@
         "deck.export_translation": "перевод",
         "deck.export_difficulty": "сложность (оценка ИИ)",
         "import.deck_file": "Файл колоды",
-        "import.uploading_deck": "Загрузка файла колоды..."
+        "import.uploading_deck": "Загрузка файла колоды...",
+        "decks.browse": "Просмотр",
+        "decks.filter": "Фильтр",
+        "decks.sort": "Сортировка",
+        "decks.add_first_card": "Добавить первую карточку",
+        "decks.clear_filter": "Сбросить фильтр",
+        "decks.expand_card": "Показать детали карточки",
+        "decks.collapse_card": "Скрыть детали карточки",
+        "decks.no_cards_filter": "Нет карточек с выбранным фильтром.",
+        "decks.card_status": "Статус"
     },
     "plurals": {
         "cards": {

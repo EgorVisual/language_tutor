@@ -49,7 +49,7 @@
         "decks.close": "Cerrar",
         "decks.process": "Procesar",
         "decks.rate_difficulty": "Valorar dificultad",
-        "decks.add_card": "+ Añadir tarjeta",
+        "decks.add_card": "Añadir tarjeta",
         "decks.practice": "▶ Practicar",
         "decks.process_cards": "Procesando tarjetas",
         "decks.cards_in_deck": "Tarjetas de este mazo",
@@ -59,7 +59,7 @@
         "decks.sort_due_asc": "Vencimiento ascendente",
         "decks.sort_due_desc": "Vencimiento descendente",
         "decks.no_cards_match": "Ninguna tarjeta coincide con «{query}»",
-        "decks.no_cards": "Aún no hay tarjetas. Añade palabras abajo o conversa con el tutor para reunirlas.",
+        "decks.no_cards": "Aún no hay tarjetas. Añade tu primera tarjeta o recoge palabras en el chat con el tutor.",
         "decks.importing": "Importando archivo APKG...",
         "decks.import_complete": "Importación completada",
         "decks.ok": "OK",
@@ -287,7 +287,16 @@
         "deck.export_translation": "traducción",
         "deck.export_difficulty": "dificultad (puntuación IA)",
         "import.deck_file": "Archivo de mazo",
-        "import.uploading_deck": "Subiendo archivo de mazo..."
+        "import.uploading_deck": "Subiendo archivo de mazo...",
+        "decks.browse": "Explorar",
+        "decks.filter": "Filtro",
+        "decks.sort": "Orden",
+        "decks.add_first_card": "Añadir la primera tarjeta",
+        "decks.clear_filter": "Borrar filtro",
+        "decks.expand_card": "Mostrar detalles de la tarjeta",
+        "decks.collapse_card": "Ocultar detalles de la tarjeta",
+        "decks.no_cards_filter": "Ninguna tarjeta coincide con el filtro seleccionado.",
+        "decks.card_status": "Estado"
     },
     "plurals": {
         "cards": {
