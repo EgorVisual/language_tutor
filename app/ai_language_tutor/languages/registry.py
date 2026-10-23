@@ -5,7 +5,7 @@ import pkgutil
 import importlib
 
 from core.log_config import logger
-from ai_language_tutor.languages.base import LanguagePack, LanguageSpec
+from ai_language_tutor.languages.base import LanguagePack, LanguageSpec, StoryLevelSpec
 
 
 LANGUAGES_DIR = Path(__file__).parent
@@ -42,6 +42,25 @@ def _load_ui(pack_dir: Path) -> tuple[dict[str, str], dict[str, dict[str, str]]]
     return strings, plurals
 
 
+def _load_story_levels(code: str, raw: object) -> dict[int, StoryLevelSpec]:
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise LanguagePackError(f"STORY_LEVELS in '{code}' must be a dict")
+    levels: dict[int, StoryLevelSpec] = {}
+    for key, value in raw.items():
+        try:
+            level = int(key)
+        except (TypeError, ValueError) as exc:
+            raise LanguagePackError(f"STORY_LEVELS in '{code}' has non-integer key '{key}'") from exc
+        if not 1 <= level <= 5:
+            raise LanguagePackError(f"STORY_LEVELS in '{code}' has unsupported level '{level}'")
+        if not isinstance(value, StoryLevelSpec):
+            raise LanguagePackError(f"STORY_LEVELS in '{code}' level '{level}' must be StoryLevelSpec")
+        levels[level] = value
+    return levels
+
+
 def _load_pack(code: str) -> LanguagePack:
     module_name = f"{PACKAGE_NAME}.{code}"
     try:
@@ -74,6 +93,7 @@ def _load_pack(code: str) -> LanguagePack:
         tutor_overlay=str(getattr(tutor_module, "TUTOR_OVERLAY", "")),
         grammar_notes=str(getattr(grammar_module, "GRAMMAR_NOTES", "")),
         story_hints=str(getattr(stories_module, "STORY_HINTS", "")),
+        story_levels=_load_story_levels(code, getattr(stories_module, "STORY_LEVELS", None)),
         prompt_overrides={str(k): str(v) for k, v in overrides.items()},
         ui_strings=strings,
         ui_plurals=plurals,

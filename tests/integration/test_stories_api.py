@@ -40,7 +40,51 @@ def test_generate_story_returns_story() -> None:
     body = GenerateStoryRequest(deck_id=1, size="medium", level=3)
 
     assert _run(generate_story(body, make_user(), service)) == {"id": "s1", "title": "Story"}
-    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru")
+    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", None, None)
+
+
+def test_generate_story_passes_preset_genre() -> None:
+    service = Mock()
+    service.generate.return_value = {"id": "s1", "title": "Story"}
+    body = GenerateStoryRequest(deck_id=1, genre="fantasy")
+
+    _run(generate_story(body, make_user(), service))
+
+    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", "fantasy", None)
+
+
+def test_generate_story_passes_custom_genre() -> None:
+    service = Mock()
+    service.generate.return_value = {"id": "s1", "title": "Story"}
+    body = GenerateStoryRequest(deck_id=1, genre="custom", genre_custom="  pirates  ")
+
+    _run(generate_story(body, make_user(), service))
+
+    assert body.genre_custom == "pirates"
+    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", "custom", "pirates")
+
+
+def test_generate_story_rejects_unknown_genre() -> None:
+    with pytest.raises(ValidationError):
+        GenerateStoryRequest(deck_id=1, genre="space_opera")
+
+
+def test_generate_story_requires_custom_genre_text() -> None:
+    with pytest.raises(ValidationError):
+        GenerateStoryRequest(deck_id=1, genre="custom")
+    with pytest.raises(ValidationError):
+        GenerateStoryRequest(deck_id=1, genre="custom", genre_custom="   ")
+
+
+def test_generate_story_rejects_too_long_custom_genre() -> None:
+    with pytest.raises(ValidationError):
+        GenerateStoryRequest(deck_id=1, genre="custom", genre_custom="x" * 121)
+
+
+def test_generate_story_ignores_custom_text_without_custom_genre() -> None:
+    body = GenerateStoryRequest(deck_id=1, genre="drama", genre_custom="ignored")
+
+    assert body.genre_custom is None
 
 
 def test_generate_story_deck_not_found_returns_404() -> None:
@@ -146,7 +190,8 @@ def test_save_card_success() -> None:
     service = Mock()
     service.save_card.return_value = {"id": 42}
 
-    result = _run(save_card_from_story("s1", SaveCardRequest(front="word", sentence="A sentence."), make_user(), service))
+    request = SaveCardRequest(front="word", sentence="A sentence.")
+    result = _run(save_card_from_story("s1", request, make_user(), service))
 
     assert result == {"id": 42}
     service.save_card.assert_called_once_with("s1", "u1", "word", "A sentence.", "ru")

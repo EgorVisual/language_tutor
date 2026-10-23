@@ -44,6 +44,34 @@ def test_ui_key_parity_between_packs() -> None:
     assert validate_ui_parity() == []
 
 
+def test_every_pack_defines_levels_one_to_five() -> None:
+    for pack in list_languages():
+        assert sorted(pack.story_levels) == [1, 2, 3, 4, 5], pack.code
+        for level, spec in pack.story_levels.items():
+            assert spec.cefr, f"{pack.code}: level {level} lacks CEFR"
+            assert spec.sentence_length, f"{pack.code}: level {level} lacks sentence length"
+            assert spec.grammar, f"{pack.code}: level {level} lacks grammar"
+            assert spec.syntax, f"{pack.code}: level {level} lacks syntax"
+            assert spec.vocabulary, f"{pack.code}: level {level} lacks vocabulary"
+            assert spec.narrative, f"{pack.code}: level {level} lacks narrative"
+
+
+def test_story_hints_do_not_fix_a_single_level() -> None:
+    for pack in list_languages():
+        assert "A2" not in pack.story_hints, pack.code
+        assert "B1" not in pack.story_hints, pack.code
+
+
+def test_story_levels_grow_monotonically() -> None:
+    cefr_order = ["A1", "A2", "B1", "B2", "C1"]
+    for pack in list_languages():
+        levels = [pack.story_levels[level] for level in range(1, 6)]
+        assert [spec.cefr for spec in levels] == cefr_order, pack.code
+        min_lengths = [int(spec.sentence_length.split("-")[0]) for spec in levels]
+        assert min_lengths == sorted(set(min_lengths)), f"{pack.code}: {min_lengths}"
+        assert all(spec.grammar for spec in levels), pack.code
+
+
 def test_unknown_language_is_not_registered() -> None:
     assert is_registered("xx") is False
     assert get_language("xx") is None

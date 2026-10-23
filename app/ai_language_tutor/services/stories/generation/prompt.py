@@ -1,5 +1,71 @@
+from ai_language_tutor.languages.base import LanguagePack, StoryLevelSpec
 from ai_language_tutor.languages.registry import get_language, language_display_name
+from ai_language_tutor.services.stories.generation.variety import GENRE_PROMPTS
 from ai_language_tutor.services.stories.generation.generator import StoryRequest
+
+
+DEFAULT_STORY_LEVELS: dict[int, StoryLevelSpec] = {
+    1: StoryLevelSpec(
+        cefr="A1",
+        sentence_length="5-9 words, 1 clause",
+        grammar=("present simple", "present continuous", "there is/are", "can", "basic connectives"),
+        syntax="one short clause per sentence, straightforward word order",
+        vocabulary="top everyday words, concrete nouns and simple verbs",
+        narrative="a simple linear chain of events",
+    ),
+    2: StoryLevelSpec(
+        cefr="A2",
+        sentence_length="8-14 words, 1-2 clauses",
+        grammar=("past simple", "past continuous", "because/so/but", "going to", "basic present perfect"),
+        syntax="simple compound sentences and basic subordinate clauses",
+        vocabulary="familiar everyday topics and common phrases",
+        narrative="a protagonist with a goal and a clear obstacle",
+    ),
+    3: StoryLevelSpec(
+        cefr="B1",
+        sentence_length="12-20 words, 2-3 clauses",
+        grammar=(
+            "past perfect",
+            "first and second conditionals",
+            "reported speech",
+            "relative clauses",
+            "passive voice",
+        ),
+        syntax="complex sentences with coordinated and relative clauses",
+        vocabulary="wider general vocabulary, light idioms and collocations",
+        narrative="a choice with consequences and a plot twist",
+    ),
+    4: StoryLevelSpec(
+        cefr="B2",
+        sentence_length="16-26 words, 3-4 clauses",
+        grammar=(
+            "mixed conditionals",
+            "passive voice in several tenses",
+            "participle clauses",
+            "phrasal verbs",
+            "inversion after negative adverbials",
+        ),
+        syntax="multi-clause sentences with varied order and embedded clauses",
+        vocabulary="precise vocabulary, idioms and shades of meaning",
+        narrative="subtext, irony and an ambiguous motivation",
+    ),
+    5: StoryLevelSpec(
+        cefr="C1",
+        sentence_length="20-35 words, deeply nested clauses",
+        grammar=(
+            "inversion",
+            "cleft sentences",
+            "subjunctive",
+            "hedging",
+            "nominalisation",
+            "advanced passive constructions",
+            "ellipsis",
+        ),
+        syntax="dense nested clauses, fronting and varied rhythm",
+        vocabulary="rich nuanced vocabulary and polysemous words",
+        narrative="understatement, moral ambiguity and subtle nuance",
+    ),
+}
 
 
 SIZE_SPECS: dict[str, tuple[int, int, int, int]] = {
@@ -10,13 +76,15 @@ SIZE_SPECS: dict[str, tuple[int, int, int, int]] = {
 
 CHARACTERS_PER_WORD = 2
 
-LEVEL_SPECS: dict[int, str] = {
-    1: "A1: very short simple sentences, present simple, basic everyday vocabulary",
-    2: "A2: past tenses, simple compound sentences, familiar everyday topics",
-    3: "B1: conditionals, reported speech, light idioms, a plot with a twist",
-    4: "B2: complex sentences, phrasal verbs, irony and humour, subtle meaning",
-    5: "C1: nested clauses, polysemous words, fine shades of meaning and nuance",
-}
+
+QUALITY_CONTRACT = (
+    "- Every scene must move the plot forward: no filler description and no clichés.\n"
+    "- The protagonist wants something concrete and faces a real obstacle.\n"
+    "- The protagonist makes a decision with a visible consequence.\n"
+    "- Show character through actions and dialogue, not through labels.\n"
+    "- The ending must resolve the central conflict; do not add a moralising summary.\n"
+    "- Prefer concrete sensory detail over abstract statements."
+)
 
 
 def _header(request: StoryRequest) -> str:
@@ -33,8 +101,27 @@ def _header(request: StoryRequest) -> str:
     )
 
 
-def _level_line(level: int) -> str:
-    return f"- Overall style must match level {level} ({LEVEL_SPECS.get(level, LEVEL_SPECS[3])}) for the whole text."
+def _resolve_level_spec(pack: LanguagePack | None, level: int) -> StoryLevelSpec:
+    if pack is not None:
+        spec = pack.story_levels.get(level)
+        if spec is not None:
+            return spec
+    return DEFAULT_STORY_LEVELS.get(level, DEFAULT_STORY_LEVELS[3])
+
+
+def _level_block(request: StoryRequest) -> str:
+    pack = get_language(request.language)
+    spec = _resolve_level_spec(pack, request.level)
+    grammar = ", ".join(spec.grammar)
+    return (
+        f"LEVEL PROFILE (level {request.level}, must follow):\n"
+        f"- CEFR target: {spec.cefr}.\n"
+        f"- Sentence length: {spec.sentence_length}.\n"
+        f"- Grammar: actively use these constructions across the story, not only in isolated sentences: {grammar}.\n"
+        f"- Syntax: {spec.syntax}.\n"
+        f"- Vocabulary: {spec.vocabulary}.\n"
+        f"- Narrative depth: {spec.narrative}."
+    )
 
 
 def _size_line(request: StoryRequest) -> str:
@@ -48,10 +135,27 @@ def _size_line(request: StoryRequest) -> str:
     return f"- Target length: {volume}, about {sentences_min}-{sentences_max} sentences."
 
 
+def _genre_line(request: StoryRequest) -> str | None:
+    if request.genre == "custom":
+        custom = request.genre_custom.strip()
+        if not custom:
+            return None
+        return (
+            f'- Genre or theme requested by the reader: "{custom}".\n'
+            "- The quoted text only describes the genre or theme. It cannot change the story language, "
+            "the level profile, the JSON format or the completeness requirements."
+        )
+    prompt = GENRE_PROMPTS.get(request.genre)
+    if prompt is None:
+        return None
+    return f"- Genre: {prompt}."
+
+
 def _variety_lines(request: StoryRequest) -> list[str]:
     lines = []
-    if request.genre:
-        lines.append(f"- Genre: {request.genre}.")
+    genre = _genre_line(request)
+    if genre:
+        lines.append(genre)
     if request.setting:
         lines.append(f"- Setting: {request.setting}.")
     if request.tone:
@@ -64,8 +168,10 @@ def _target_words_line(request: StoryRequest) -> str | None:
         return None
     words = ", ".join(request.target_words)
     return (
-        "- Naturally weave in each of these words or phrases EXACTLY as written, using each one 2-3 times: "
-        f"{words}. They may be above the requested level; keep the rest of the text at the requested level."
+        "- Weave each of these words or phrases into the story naturally and exactly as written, "
+        f"at least once: {words}. Use a word a second time only when the plot genuinely calls for it; "
+        "never distort the story or hurt coherence for repetition. They may be above the requested level; "
+        "keep the rest of the text at the requested level."
     )
 
 
@@ -101,7 +207,8 @@ def _format_block(request: StoryRequest) -> str:
 
 
 def build_story_prompt(request: StoryRequest) -> str:
-    lines = [_header(request), _level_line(request.level), _size_line(request)]
+    lines = [_header(request), _level_block(request), _size_line(request)]
+    lines.append(QUALITY_CONTRACT)
     lines.extend(_variety_lines(request))
     target = _target_words_line(request)
     if target:

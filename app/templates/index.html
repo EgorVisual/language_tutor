@@ -2802,6 +2802,27 @@
             max-width: 440px;
         }
 
+        .story-genre-select {
+            width: 100%;
+            margin-top: 8px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--assistant-border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .story-custom-genre {
+            display: none;
+            margin-top: 8px;
+        }
+
+        .story-custom-genre.visible {
+            display: block;
+        }
+
         .story-generate-status {
             margin: 10px 0 0;
             font-size: 13px;
@@ -3905,6 +3926,31 @@
                     <button type="button" class="difficulty-focus-segment" data-level="4">4</button>
                     <button type="button" class="difficulty-focus-segment" data-level="5">5</button>
                 </div>
+            </div>
+            <div class="session-setting">
+                <div class="session-setting-label">
+                    <span data-i18n="story.genre">Genre</span>
+                </div>
+                <select class="story-genre-select" id="story-genre-select">
+                    <option value="random" data-i18n="story.genre.random">Random</option>
+                    <option value="everyday_dialogue" data-i18n="story.genre.everyday_dialogue">Everyday dialogue</option>
+                    <option value="adventure" data-i18n="story.genre.adventure">Adventure</option>
+                    <option value="fantasy" data-i18n="story.genre.fantasy">Fantasy</option>
+                    <option value="sci_fi" data-i18n="story.genre.sci_fi">Science fiction</option>
+                    <option value="detective" data-i18n="story.genre.detective">Detective</option>
+                    <option value="mystery" data-i18n="story.genre.mystery">Mystery</option>
+                    <option value="horror" data-i18n="story.genre.horror">Horror</option>
+                    <option value="romance" data-i18n="story.genre.romance">Romance</option>
+                    <option value="comedy" data-i18n="story.genre.comedy">Comedy</option>
+                    <option value="historical" data-i18n="story.genre.historical">Historical</option>
+                    <option value="travel" data-i18n="story.genre.travel">Travel</option>
+                    <option value="slice_of_life" data-i18n="story.genre.slice_of_life">Slice of life</option>
+                    <option value="fable" data-i18n="story.genre.fable">Fable / fairy tale</option>
+                    <option value="drama" data-i18n="story.genre.drama">Drama</option>
+                    <option value="thriller" data-i18n="story.genre.thriller">Thriller</option>
+                    <option value="custom" data-i18n="story.genre.custom">Custom</option>
+                </select>
+                <input type="text" class="modal-input story-custom-genre" id="story-genre-custom" data-i18n-placeholder="story.genre.custom_placeholder" placeholder="Your genre or theme" maxlength="120" autocomplete="off">
             </div>
             <button class="reveal-btn session-start-btn" id="story-generate-btn" data-i18n="story.generate">Generate story</button>
             <div class="story-generate-status" id="story-generate-status" hidden></div>
@@ -7668,8 +7714,10 @@
         var storyCancelBtn = document.getElementById('story-cancel-btn');
         var storySizeSegments = document.getElementById('story-size-segments');
         var storyLevelSegments = document.getElementById('story-level-segments');
+        var storyGenreSelect = document.getElementById('story-genre-select');
         var storySizeValue = document.getElementById('story-size-value');
         var storyLevelValue = document.getElementById('story-level-value');
+        var storyGenreCustom = document.getElementById('story-genre-custom');
         var storyGenerateBtn = document.getElementById('story-generate-btn');
         var storyGenerateStatus = document.getElementById('story-generate-status');
         var storyListEl = document.getElementById('story-list');
@@ -7689,6 +7737,7 @@
         }
         var storySize = 'medium';
         var storyLevel = 3;
+        var storyGenre = 'random';
         var storyDeckId = null;
         var currentStory = null;
         var storySelectionText = '';
@@ -7733,19 +7782,45 @@
             });
         }
 
+        function selectStoryGenre(genre) {
+            storyGenre = genre;
+            if (storyGenreSelect) storyGenreSelect.value = genre;
+            storyGenreCustom.classList.toggle('visible', genre === 'custom');
+            if (genre === 'custom') storyGenreCustom.focus();
+        }
+
         Array.prototype.forEach.call(storySizeSegments.children, function(btn) {
             btn.addEventListener('click', function() { selectStorySize(btn.dataset.size); });
         });
         Array.prototype.forEach.call(storyLevelSegments.children, function(btn) {
             btn.addEventListener('click', function() { selectStoryLevel(parseInt(btn.dataset.level, 10)); });
         });
+        if (storyGenreSelect) {
+            storyGenreSelect.addEventListener('change', function() {
+                selectStoryGenre(storyGenreSelect.value);
+            });
+        }
+
+        function storyGenreText(story) {
+            if (!story || !story.genre) return '';
+            if (story.genre === 'custom') {
+                return story.genre_custom || t('story.genre.custom');
+            }
+            var key = 'story.genre.' + story.genre;
+            var label = t(key);
+            return label === key ? story.genre : label;
+        }
 
         function formatStoryMeta(story) {
             var size = storySizeLabel(story.size);
             var created = story.created_at ? new Date(story.created_at).toLocaleDateString() : '';
             var lang = languageByCode(story.language);
             var langName = lang ? lang.name_native : (story.language || '');
-            return size + ' ' + t('story.level_sep') + ' ' + story.level + (langName ? ' · ' + langName : '') + (created ? ' · ' + created : '');
+            var genre = storyGenreText(story);
+            return size + ' ' + t('story.level_sep') + ' ' + story.level +
+                (genre ? ' · ' + genre : '') +
+                (langName ? ' · ' + langName : '') +
+                (created ? ' · ' + created : '');
         }
 
         function loadStoryList() {
@@ -7841,6 +7916,12 @@
 
         function generateStory() {
             if (!storyDeckId || storyGenerating) return;
+            var customGenre = storyGenre === 'custom' ? storyGenreCustom.value.trim() : '';
+            if (storyGenre === 'custom' && !customGenre) {
+                setStoryStatus(t('story.genre.custom_required'), true);
+                storyGenreCustom.focus();
+                return;
+            }
             storyGenerating = true;
             storyGenerateBtn.disabled = true;
             setStoryStatus(t('story.generate_loading'), false);
@@ -7848,7 +7929,13 @@
             fetch("/api/v1/stories/", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ deck_id: storyDeckId, size: storySize, level: storyLevel })
+                body: JSON.stringify({
+                    deck_id: storyDeckId,
+                    size: storySize,
+                    level: storyLevel,
+                    genre: storyGenre === 'random' ? null : storyGenre,
+                    genre_custom: customGenre || null
+                })
             })
                 .then(function(r) {
                     if (r.status === 404) throw new Error(t('story.deck_not_found'));

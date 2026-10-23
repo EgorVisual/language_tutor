@@ -26,6 +26,7 @@ class StoryRequest:
     target_words: list[str] = field(default_factory=list)
     recent_titles: list[str] = field(default_factory=list)
     genre: str = ""
+    genre_custom: str = ""
     setting: str = ""
     tone: str = ""
     language: str = DEFAULT_LEARNING_LANGUAGE

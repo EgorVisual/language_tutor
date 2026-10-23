@@ -9,6 +9,7 @@ from ai_language_tutor.services.stories.service import (
     StoryDeckNotFoundError,
     StoryTranslationUnavailableError,
 )
+from ai_language_tutor.services.stories.generation.variety import GENRE_PROMPTS
 from ai_language_tutor.services.stories.generation.generator import (
     GeneratedStory,
     GeneratedSentence,
@@ -43,6 +44,8 @@ def make_story_mock() -> Mock:
     story.sentences = [{"text": "Hi.", "translation": "Привет."}]
     story.language = "en"
     story.translation_language = "ru"
+    story.genre = "fantasy"
+    story.genre_custom = None
     story.target_words = []
     story.created_at = datetime(2025, 1, 1, tzinfo=timezone.utc)
     return story
@@ -99,6 +102,7 @@ def test_generate_builds_request_and_saves_story() -> None:
     assert request.recent_titles == ["Old Story"]
     assert request.language == "en"
     assert request.translation_language == "ru"
+    assert request.genre in GENRE_PROMPTS
     story_repo.create.assert_called_once_with(
         deck_id=1,
         title="New Story",
@@ -108,7 +112,67 @@ def test_generate_builds_request_and_saves_story() -> None:
         target_words=[],
         language="en",
         translation_language="ru",
+        genre=request.genre,
+        genre_custom=None,
     )
+
+
+def test_generate_uses_selected_genre() -> None:
+    deck_repo = Mock()
+    deck_repo.get_by_id.return_value = Mock(id=1, language="en")
+    card_repo = Mock()
+    card_repo.fetch_all.return_value = []
+    story_repo = Mock()
+    story_repo.fetch_recent_titles.return_value = []
+    story_repo.create.return_value = make_story_mock()
+    generator = Mock()
+    generator.generate.return_value = GeneratedStory(
+        title="New Story",
+        sentences=[GeneratedSentence(text="Hi.", translation="Привет.")],
+    )
+    service = build_service(
+        deck_repo=deck_repo,
+        card_repo=card_repo,
+        story_repo=story_repo,
+        generator=generator,
+    )
+
+    service.generate(1, "u1", "medium", 3, "ru", genre="horror")
+
+    request = generator.generate.call_args.args[0]
+    assert request.genre == "horror"
+    assert request.genre_custom == ""
+    assert story_repo.create.call_args.kwargs["genre"] == "horror"
+    assert story_repo.create.call_args.kwargs["genre_custom"] is None
+
+
+def test_generate_uses_custom_genre() -> None:
+    deck_repo = Mock()
+    deck_repo.get_by_id.return_value = Mock(id=1, language="en")
+    card_repo = Mock()
+    card_repo.fetch_all.return_value = []
+    story_repo = Mock()
+    story_repo.fetch_recent_titles.return_value = []
+    story_repo.create.return_value = make_story_mock()
+    generator = Mock()
+    generator.generate.return_value = GeneratedStory(
+        title="New Story",
+        sentences=[GeneratedSentence(text="Hi.", translation="Привет.")],
+    )
+    service = build_service(
+        deck_repo=deck_repo,
+        card_repo=card_repo,
+        story_repo=story_repo,
+        generator=generator,
+    )
+
+    service.generate(1, "u1", "medium", 3, "ru", genre="custom", genre_custom="  pirates  ")
+
+    request = generator.generate.call_args.args[0]
+    assert request.genre == "custom"
+    assert request.genre_custom == "pirates"
+    assert story_repo.create.call_args.kwargs["genre"] == "custom"
+    assert story_repo.create.call_args.kwargs["genre_custom"] == "pirates"
 
 
 def test_list_stories_returns_summaries() -> None:

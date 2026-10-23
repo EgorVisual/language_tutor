@@ -5,7 +5,7 @@ from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.stories.selection import select_target_words
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
-from ai_language_tutor.services.stories.generation.variety import pick_variety
+from ai_language_tutor.services.stories.generation.variety import GENRE_PROMPTS, pick_variety
 from ai_language_tutor.domain.repositories.story_repository import StoryRepository
 from ai_language_tutor.services.decks.translation.translator import WordTranslator
 from ai_language_tutor.services.stories.generation.generator import StoryRequest, StoryGenerator
@@ -49,7 +49,14 @@ class StoryService:
         self._translator = translator
 
     def generate(
-        self, deck_id: int, user_id: str, size: str, level: int, support_language: str
+        self,
+        deck_id: int,
+        user_id: str,
+        size: str,
+        level: int,
+        support_language: str,
+        genre: str | None = None,
+        genre_custom: str | None = None,
     ) -> dict[str, Any]:
         deck = self._deck_repository.get_by_id(deck_id, user_id)
         if deck is None:
@@ -59,14 +66,22 @@ class StoryService:
         cards = self._card_repository.fetch_all(deck_id)
         target_words = select_target_words(cards, size)
         recent_titles = self._story_repository.fetch_recent_titles(deck_id, RECENT_TITLES_LIMIT)
-        genre, setting, tone = pick_variety()
+        picked_genre, setting, tone = pick_variety()
+
+        custom_theme = ""
+        if genre == "custom" and genre_custom and genre_custom.strip():
+            picked_genre = "custom"
+            custom_theme = genre_custom.strip()
+        elif genre is not None and genre in GENRE_PROMPTS:
+            picked_genre = genre
 
         request = StoryRequest(
             level=level,
             size=size,
             target_words=target_words,
             recent_titles=recent_titles,
-            genre=genre,
+            genre=picked_genre,
+            genre_custom=custom_theme,
             setting=setting,
             tone=tone,
             language=language,
@@ -85,6 +100,8 @@ class StoryService:
             target_words=target_words,
             language=language,
             translation_language=support_language,
+            genre=picked_genre,
+            genre_custom=custom_theme or None,
         )
         return story_to_dict(story)  # type: ignore[no-any-return]
 

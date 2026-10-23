@@ -14,6 +14,8 @@ class StoryMapper:
             "level": story.level,
             "language": story.language,
             "translation_language": story.translation_language,
+            "genre": story.genre,
+            "genre_custom": story.genre_custom,
             "created_at": story.created_at.isoformat(),
         }
 
@@ -27,6 +29,8 @@ class StoryMapper:
             "level": story.level,
             "language": story.language,
             "translation_language": story.translation_language,
+            "genre": story.genre,
+            "genre_custom": story.genre_custom,
             "sentences": story.sentences or [],
             "target_words": story.target_words or [],
             "created_at": story.created_at.isoformat(),

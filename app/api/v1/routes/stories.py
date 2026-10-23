@@ -36,7 +36,13 @@ async def generate_story(
 ) -> dict[str, Any]:
     try:
         return story_service.generate(  # type: ignore[no-any-return]
-            body.deck_id, current_user.id, body.size, body.level, current_user.support_language
+            body.deck_id,
+            current_user.id,
+            body.size,
+            body.level,
+            current_user.support_language,
+            body.genre,
+            body.genre_custom,
         )
     except StoryDeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")

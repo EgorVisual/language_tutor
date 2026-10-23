@@ -21,6 +21,8 @@ class StoryRepository:
         target_words: list[str],
         language: str,
         translation_language: str,
+        genre: str | None = None,
+        genre_custom: str | None = None,
     ) -> Story:
         with Session(self._engine) as session:
             story = Story(
@@ -32,6 +34,8 @@ class StoryRepository:
                 target_words=target_words,
                 language=language,
                 translation_language=translation_language,
+                genre=genre,
+                genre_custom=genre_custom,
             )
             session.add(story)
             session.commit()
