@@ -59,6 +59,7 @@ jobs:
         run: |
           echo "DOCKER_USERNAME=${{ env.DOCKER_USERNAME }}" >> .env
           echo "DOCKER_REPO=${{ env.DOCKER_REPO }}" >> .env
+          echo "DOCKER_TAG=${{ env.DOCKER_TAG }}" >> .env
           echo >> .env
 
       - name: Copy .env via SSH
