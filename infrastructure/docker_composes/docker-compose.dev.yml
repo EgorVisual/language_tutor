@@ -1,0 +1,103 @@
+services:
+  nginx:
+    image: nginx:stable-alpine
+    command: [ nginx-debug, '-g', 'daemon off;' ]
+    ports:
+      - ${NGINX_EXTERNAL_PORT}:${NGINX_PORT}
+      - 8443:443
+    networks:
+      - dev
+    volumes:
+      - ../nginx/nginx.conf:/etc/nginx/templates/nginx.conf.template
+      - ../nginx/certs:/etc/nginx/certs
+    environment:
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
+      APP_HOST: ${NGINX_APP_HOST}
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+
+  app:
+    image: ${DOCKER_USERNAME}/${DOCKER_REPO_BACKEND}:${DOCKER_TAG_BACKEND}
+    entrypoint: [ "sh", "-c", "chmod +x /app/startup.sh && /app/startup.sh" ]
+    ports:
+      - ${BACKEND_EXTERNAL_PORT}:${BACKEND_PORT}
+    networks:
+      - dev
+    volumes:
+      - ../../app:/app/app
+    environment:
+      PROJECT_NAME: ${BACKEND_PROJECT_NAME}
+      VERSION: ${BACKEND_VERSION}
+      DEBUG: ${BACKEND_DEBUG}
+      PORT: ${BACKEND_PORT}
+      HOSTNAME: ${BACKEND_HOSTNAME}
+      DB_NAME: ${BACKEND_DB_NAME}
+      DB_SCHEMA: ${BACKEND_DB_SCHEMA}
+      DB_USER: ${BACKEND_DB_USER}
+      DB_PASSWORD: ${BACKEND_DB_PASSWORD}
+      DB_HOSTNAME: db
+      DB_PORT: ${BACKEND_DB_PORT}
+      OPENROUTER_API_KEY: ${BACKEND_OPENROUTER_API_KEY}
+      OPENROUTER_BASE_URL: ${BACKEND_OPENROUTER_BASE_URL}
+      OPENROUTER_DEFAULT_MODEL: ${BACKEND_OPENROUTER_DEFAULT_MODEL}
+      OPENROUTER_DEFAULT_MAX_TOKENS: ${BACKEND_OPENROUTER_DEFAULT_MAX_TOKENS}
+      OPENROUTER_DEFAULT_TEMPERATURE: ${BACKEND_OPENROUTER_DEFAULT_TEMPERATURE}
+      OPENROUTER_DEFAULT_TOP_P: ${BACKEND_OPENROUTER_DEFAULT_TOP_P}
+      OPENROUTER_DEFAULT_FREQUENCY_PENALTY: ${BACKEND_OPENROUTER_DEFAULT_FREQUENCY_PENALTY}
+      OPENROUTER_DEFAULT_PRESENCE_PENALTY: ${BACKEND_OPENROUTER_DEFAULT_PRESENCE_PENALTY}
+      GROQ_API_KEY: ${BACKEND_GROQ_API_KEY}
+      GROQ_BASE_URL: ${BACKEND_GROQ_BASE_URL}
+      GROQ_DEFAULT_MODEL: ${BACKEND_GROQ_DEFAULT_MODEL}
+      GROQ_LANGUAGE: ${BACKEND_GROQ_LANGUAGE}
+      SESSION_COOKIE_NAME: ${BACKEND_SESSION_COOKIE_NAME}
+      SESSION_TTL_DAYS: ${BACKEND_SESSION_TTL_DAYS}
+      CORS_ORIGINS: ${BACKEND_CORS_ORIGINS}
+      COOKIE_SECURE: ${BACKEND_COOKIE_SECURE}
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - "node.labels.TAG==main"
+      restart_policy:
+        condition: on-failure
+
+  db:
+    image: postgres:16-alpine
+    container_name: db
+    networks:
+      - dev
+    environment:
+      POSTGRES_DB: ${BACKEND_DB_NAME}
+      POSTGRES_USER: ${BACKEND_DB_USER}
+      POSTGRES_PASSWORD: ${BACKEND_DB_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${BACKEND_DB_USER} -d ${BACKEND_DB_NAME}"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+
+networks:
+  dev:
+    name: dev
+
+volumes:
+  postgres_data:
