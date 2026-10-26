@@ -28,8 +28,6 @@ services:
       - ${BACKEND_EXTERNAL_PORT}:${BACKEND_PORT}
     networks:
       - dev
-    volumes:
-      - ../../app:/app/app
     environment:
       PROJECT_NAME: ${BACKEND_PROJECT_NAME}
       VERSION: ${BACKEND_VERSION}
