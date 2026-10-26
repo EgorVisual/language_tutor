@@ -92,9 +92,9 @@ jobs:
           script: |
             cd ~/.deploy/dev
             cat .env.dev >> .env
-            cp .env infrastructure/compose/.env
+            cp .env infrastructure/environments/.env
             
-            docker compose --env-file .env -f infrastructure/docker_composes/docker-compose.yml up -d --build
+            docker compose --env-file infrastructure/environments/.env -f infrastructure/docker_composes/docker-compose.yml up -d --build
 
       - name: Post Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
