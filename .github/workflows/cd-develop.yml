@@ -11,8 +11,6 @@ env:
 
   DOCKER_REPO: ${{ secrets.DOCKER_REPO }}
 
-  ENV: prod
-
 jobs:
 
   set_short_sha:
