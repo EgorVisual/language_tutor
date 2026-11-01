@@ -40,6 +40,9 @@
             --radius: 12px;
             --radius-full: 9999px;
             --sidebar-width: 260px;
+            --bg-secondary: var(--bg);
+            --border: var(--assistant-border);
+            --text: var(--text-primary);
         }
 
         html, body {
@@ -158,6 +161,12 @@
 
         .conv-item:hover .conv-delete {
             opacity: 1;
+        }
+
+        @media (hover: none) {
+            .conv-delete {
+                opacity: 1;
+            }
         }
 
         .conv-delete:hover {
@@ -695,6 +704,7 @@
         .assistant-message .msg-text {
             font-size: 15px;
             line-height: 1.5;
+            white-space: pre-wrap;
         }
 
         .msg-meta {
@@ -1875,10 +1885,6 @@
             line-height: 1.4;
             min-width: 0;
             overflow-wrap: break-word;
-        }
-
-        .card-item .conv-delete {
-            opacity: 1;
         }
 
         .card-item .card-action-btn {
@@ -4290,6 +4296,8 @@
         let mediaRecorder;
         let audioChunks = [];
         let mediaStream = null;
+        let recordRequested = false;
+        let recordCancelled = false;
 
         const recordButton = document.getElementById('record-button');
         const sendButton = document.getElementById('send-button');
@@ -4702,6 +4710,10 @@
             }
         }
 
+        function scrollToBottomForce() {
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        }
+
         function setLoading(loading) {
             const controls = [userInput, sendButton, newChatBtn];
             controls.forEach(el => el.disabled = loading);
@@ -4853,6 +4865,11 @@
             blurBtn.className = 'blur-btn';
             blurBtn.textContent = '👁';
             blurBtn.title = t('chat.blur_this');
+            blurBtn.addEventListener('click', function() {
+                var blurred = el.classList.toggle('blurred');
+                blurBtn.classList.toggle('active', blurred);
+                blurBtn.title = blurred ? t('chat.reveal_this') : t('chat.blur_this');
+            });
             actions.appendChild(blurBtn);
             const btn = document.createElement('button');
             btn.className = 'speak-btn';
@@ -4863,6 +4880,8 @@
 
             if (blurEnabled) {
                 el.classList.add('blurred');
+                blurBtn.classList.add('active');
+                blurBtn.title = t('chat.reveal_this');
             }
 
             chatMessages.appendChild(el);
@@ -4948,6 +4967,16 @@
         }
 
         let currentSpeech = null;
+        let speechVoices = [];
+
+        function refreshSpeechVoices() {
+            speechVoices = window.speechSynthesis.getVoices();
+        }
+
+        if (window.speechSynthesis) {
+            refreshSpeechVoices();
+            window.speechSynthesis.onvoiceschanged = refreshSpeechVoices;
+        }
 
         function currentDeckLanguage() {
             var deck = decks.find(function(d) { return d.id === currentDeckId; });
@@ -4969,6 +4998,13 @@
             return lang && lang.tts_tag ? lang.tts_tag : code;
         }
 
+        function plainText(text) {
+            return String(text || '')
+                .replace(/\*\*(.+?)\*\*/g, '$1')
+                .replace(/`([^`]+)`/g, '$1')
+                .replace(/^#{1,6}\s+/gm, '');
+        }
+
         function toggleSpeech(text, btn, languageCode) {
             if (currentSpeech && !currentSpeech.ended) {
                 window.speechSynthesis.cancel();
@@ -4978,13 +5014,13 @@
             }
 
             var code = speechLanguageCode(languageCode);
-            var utterance = new SpeechSynthesisUtterance(text);
+            var utterance = new SpeechSynthesisUtterance(plainText(text));
             utterance.lang = speechTagFor(code);
             utterance.rate = 0.9;
             utterance.pitch = 1.0;
 
             var prefix = String(utterance.lang).slice(0, 2).toLowerCase();
-            var voices = window.speechSynthesis.getVoices();
+            var voices = speechVoices.length ? speechVoices : window.speechSynthesis.getVoices();
             var preferred = voices.find(function(v) {
                 return v.lang.toLowerCase().indexOf(prefix) === 0 && v.name.includes('Female');
             }) || voices.find(function(v) {
@@ -5116,7 +5152,7 @@
                         }
                     });
                     renderConversationList();
-                    scrollToBottom(false);
+                    scrollToBottomForce();
                 })
                 .catch(function(err) {
                     console.error('Failed to load conversation:', err);
@@ -5275,9 +5311,16 @@
 
         async function startRecording() {
             if (mediaRecorder && mediaRecorder.state === 'recording') return;
+            recordRequested = true;
+            recordCancelled = false;
             try {
                 audioChunks = [];
                 mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                if (recordCancelled) {
+                    mediaStream.getTracks().forEach(function(track) { track.stop(); });
+                    mediaStream = null;
+                    return;
+                }
                 mediaRecorder = new MediaRecorder(mediaStream);
 
                 mediaRecorder.ondataavailable = event => {
@@ -5335,6 +5378,8 @@
             if (mediaRecorder && mediaRecorder.state === 'recording') {
                 mediaRecorder.stop();
                 recordButton.classList.remove('recording');
+            } else if (recordRequested && !mediaRecorder) {
+                recordCancelled = true;
             }
         }
 
@@ -6490,6 +6535,30 @@
 
         initCardStatusFilter();
 
+        function importErrorMessage(error, fileTooLargeKey) {
+            if (error && error.name === 'TypeError') {
+                return t('import.network_error');
+            }
+            var status = error && error.status;
+            var detail = (error && error.detail) || '';
+            if (status === 404) {
+                return t('import.deck_not_found');
+            }
+            if (status === 500 || status === 502 || status === 503) {
+                return t('import.server_error');
+            }
+            if (status === 413) {
+                return t(fileTooLargeKey);
+            }
+            if (status === 400) {
+                if (/exceeds maximum|too large|too big/i.test(detail)) {
+                    return t(fileTooLargeKey);
+                }
+                return t('import.invalid_file');
+            }
+            return t('import.failed');
+        }
+
         async function importApkg(file) {
             if (!currentDeckId) {
                 return;
@@ -6517,8 +6586,12 @@
                 });
 
                 if (!response.ok) {
+                    var status = response.status;
                     var errorText = await response.text();
-                    throw new Error('Import failed: ' + (response.statusText || errorText));
+                    var err = new Error('Import failed: ' + (response.statusText || errorText));
+                    err.status = status;
+                    err.detail = errorText;
+                    throw err;
                 }
 
                 var result = await response.json();
@@ -6543,21 +6616,7 @@
                 progressText.textContent = t('import.failed');
                 progressFill.style.width = '0%';
 
-                var errorMessage = t('import.failed');
-
-                if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
-                    errorMessage = t('import.network_error');
-                } else if (error.message.includes('400') || error.message.includes('Bad Request')) {
-                    errorMessage = t('import.invalid_file') + ' ' + error.message;
-                } else if (error.message.includes('404')) {
-                    errorMessage = t('import.deck_not_found');
-                } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
-                    errorMessage = t('import.file_too_large_250');
-                } else if (error.message.includes('500')) {
-                    errorMessage = t('import.server_error');
-                } else {
-                    errorMessage = error.message;
-                }
+                var errorMessage = importErrorMessage(error, 'import.file_too_large_250');
 
                 showImportReport({ imported: 0, failed: 0, duplicate_skipped: 0, success_rate: 0,
                     processing_time_seconds: 0, cards_per_second: 0, total_attempted: 0,
@@ -6597,8 +6656,12 @@
                 });
 
                 if (!response.ok) {
+                    var status = response.status;
                     var errorText = await response.text();
-                    throw new Error('Import failed: ' + (response.statusText || errorText));
+                    var err = new Error('Import failed: ' + (response.statusText || errorText));
+                    err.status = status;
+                    err.detail = errorText;
+                    throw err;
                 }
 
                 var result = await response.json();
@@ -6621,19 +6684,7 @@
                 progressText.textContent = t('import.failed');
                 progressFill.style.width = '0%';
 
-                var errorMessage = t('import.failed');
-
-                if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
-                    errorMessage = t('import.network_error');
-                } else if (error.message.includes('404')) {
-                    errorMessage = t('import.deck_not_found');
-                } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
-                    errorMessage = t('import.file_too_large_50');
-                } else if (error.message.includes('500')) {
-                    errorMessage = t('import.server_error');
-                } else {
-                    errorMessage = error.message;
-                }
+                var errorMessage = importErrorMessage(error, 'import.file_too_large_50');
 
                 showImportReport({ imported: 0, failed: 0, duplicate_skipped: 0, success_rate: 0,
                     processing_time_seconds: 0, cards_per_second: 0, total_attempted: 0,
@@ -6672,8 +6723,12 @@
                 });
 
                 if (!response.ok) {
+                    var status = response.status;
                     var errorText = await response.text();
-                    throw new Error('Import failed: ' + (response.statusText || errorText));
+                    var err = new Error('Import failed: ' + (response.statusText || errorText));
+                    err.status = status;
+                    err.detail = errorText;
+                    throw err;
                 }
 
                 var result = await response.json();
@@ -6695,19 +6750,7 @@
                 progressText.textContent = t('import.failed');
                 progressFill.style.width = '0%';
 
-                var errorMessage = t('import.failed');
-
-                if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
-                    errorMessage = t('import.network_error');
-                } else if (error.message.includes('404')) {
-                    errorMessage = t('import.deck_not_found');
-                } else if (error.message.includes('413') || error.message.includes('Payload Too Large')) {
-                    errorMessage = t('import.file_too_large_50');
-                } else if (error.message.includes('500')) {
-                    errorMessage = t('import.server_error');
-                } else {
-                    errorMessage = error.message;
-                }
+                var errorMessage = importErrorMessage(error, 'import.file_too_large_50');
 
                 showImportReport({ imported: 0, failed: 0, duplicate_skipped: 0, success_rate: 0,
                     processing_time_seconds: 0, cards_per_second: 0, total_attempted: 0,
@@ -7213,16 +7256,25 @@
                     '</span><span class="import-report-value">' + row[1] + '</span></div>';
             }).join('');
             var errors = result.errors || [];
+            importReportErrors.innerHTML = '';
             if (errors.length) {
                 importReportErrors.hidden = false;
-                importReportErrors.innerHTML = '<div class="import-report-errors-title">' + t('import.errors_title') + errors.length + '):</div>' +
-                    errors.slice(0, 5).map(function(err) {
-                        return '<div>' + err + '</div>';
-                    }).join('') +
-                    (errors.length > 5 ? '<div>' + t('import.more') + (errors.length - 5) + '</div>' : '');
+                var errorsTitleEl = document.createElement('div');
+                errorsTitleEl.className = 'import-report-errors-title';
+                errorsTitleEl.textContent = t('import.errors_title') + errors.length + '):';
+                importReportErrors.appendChild(errorsTitleEl);
+                errors.slice(0, 5).forEach(function(err) {
+                    var errEl = document.createElement('div');
+                    errEl.textContent = err;
+                    importReportErrors.appendChild(errEl);
+                });
+                if (errors.length > 5) {
+                    var moreEl = document.createElement('div');
+                    moreEl.textContent = t('import.more') + (errors.length - 5);
+                    importReportErrors.appendChild(moreEl);
+                }
             } else {
                 importReportErrors.hidden = true;
-                importReportErrors.innerHTML = '';
             }
             openModal(importReportModal);
         }
@@ -8235,7 +8287,7 @@
                 ru.textContent = sentence.translation;
                 wrap.appendChild(ru);
 
-                wrap.addEventListener('click', function() {
+                ru.addEventListener('click', function() {
                     var sel = window.getSelection();
                     if (sel && sel.toString().trim()) return;
                     ru.classList.toggle('revealed');
