@@ -308,32 +308,6 @@
             min-width: 0;
         }
 
-        .header-lang {
-            position: relative;
-            display: flex;
-            align-items: center;
-            min-width: 0;
-        }
-
-        .header-lang-icon {
-            position: absolute;
-            left: 8px;
-            font-size: 11px;
-            line-height: 1;
-            pointer-events: none;
-            opacity: 0.7;
-        }
-
-        .header-lang::after {
-            content: '▾';
-            position: absolute;
-            right: 8px;
-            font-size: 9px;
-            line-height: 1;
-            color: var(--text-muted);
-            pointer-events: none;
-        }
-
         .auto-speak-toggle {
             background: none;
             border: none;
@@ -1346,51 +1320,6 @@
             text-decoration: none;
         }
 
-        .logout-btn {
-            width: 32px;
-            height: 32px;
-            padding: 0;
-            border: none;
-            border-radius: 9px;
-            background: var(--bg);
-            color: var(--text-secondary);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-
-        .logout-btn svg {
-            width: 15px;
-            height: 15px;
-        }
-
-        .logout-btn:hover {
-            color: var(--text-primary);
-        }
-
-        .lang-select {
-            height: 32px;
-            width: 108px;
-            border: none;
-            background: var(--bg);
-            color: var(--text-primary);
-            border-radius: 9px;
-            padding: 0 18px 0 22px;
-            font-size: 12px;
-            font-family: inherit;
-            cursor: pointer;
-            appearance: none;
-            -webkit-appearance: none;
-            text-overflow: ellipsis;
-        }
-
-        .lang-select:focus {
-            outline: none;
-            box-shadow: 0 0 0 2px var(--primary-light);
-        }
-
         .lang-badge {
             display: inline-flex;
             align-items: center;
@@ -1427,10 +1356,6 @@
                 padding: 5px 7px;
                 font-size: 12px;
             }
-
-            .lang-select {
-                width: 100px;
-            }
         }
 
         @media (max-width: 380px) {
@@ -1456,10 +1381,6 @@
 
             .tab-label {
                 display: none;
-            }
-
-            .lang-select {
-                width: 88px;
             }
         }
 
@@ -3560,6 +3481,212 @@
             background: var(--text-muted);
             border-radius: 2px;
         }
+
+        /* User menu button in header */
+        .user-menu-btn {
+            width: auto;
+            height: 32px;
+            padding: 0 10px;
+            border: none;
+            border-radius: 9px;
+            background: var(--bg);
+            color: var(--text-primary);
+            font-size: 12px;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            min-width: 0;
+            overflow: hidden;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .user-menu-btn:hover {
+            background: var(--sidebar-hover);
+            color: var(--text-primary);
+        }
+
+        .user-email {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 120px;
+        }
+
+        @media (max-width: 480px) {
+            .user-email {
+                max-width: 80px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .user-menu-btn {
+                min-width: 32px;
+                padding: 0;
+                justify-content: center;
+            }
+            .user-email {
+                display: none;
+            }
+        }
+
+        /* Settings Modal */
+        .settings-overlay .modal {
+            max-width: 500px;
+            max-height: 85vh;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .settings-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--assistant-border);
+        }
+
+        .settings-header h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .settings-close {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .settings-close:hover {
+            background: var(--sidebar-hover);
+            color: var(--text-primary);
+        }
+
+        .settings-content {
+            padding: 20px;
+            overflow-y: auto;
+            max-height: calc(85vh - 70px);
+        }
+
+        .settings-section {
+            margin-bottom: 24px;
+        }
+
+        .settings-section h4 {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin: 0 0 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .setting-row {
+            margin-bottom: 14px;
+        }
+
+        .setting-row label {
+            display: block;
+            font-size: 14px;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .setting-control {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .settings-select {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--assistant-border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: var(--surface);
+        }
+
+        .settings-save-btn {
+            padding: 8px 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .settings-save-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: var(--text-muted);
+        }
+
+        .setting-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .setting-checkbox input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+        }
+
+        .account-info {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            padding: 10px;
+            background: var(--bg);
+            border-radius: 8px;
+        }
+
+        .settings-logout {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+        }
+
+        /* Mobile bottom sheet */
+        @media (max-width: 768px) {
+            .settings-overlay {
+                align-items: flex-end;
+                padding: 0;
+            }
+            
+            .settings-overlay .modal {
+                width: 100%;
+                max-width: none;
+                border-radius: 18px 18px 0 0;
+                max-height: 90vh;
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+            
+            .settings-header {
+                padding: 12px 16px;
+            }
+            
+            .settings-content {
+                padding: 16px;
+                max-height: calc(90vh - 60px);
+            }
+        }
     </style>
 </head>
 <body>
@@ -3612,12 +3739,8 @@
                     </button>
                 </nav>
                 <div class="header-actions">
-                    <label class="header-lang">
-                        <span class="header-lang-icon" aria-hidden="true">🌐</span>
-                        <select class="lang-select" id="ui-lang-select" data-i18n-title="lang.interface" data-i18n-aria-label="lang.interface" title="Interface language" aria-label="Interface language"></select>
-                    </label>
-                    <button class="logout-btn" id="logout-btn" data-i18n-title="nav.signout" data-i18n-aria-label="nav.signout" title="Sign out" aria-label="Sign out">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+                    <button class="user-menu-btn" id="user-menu-btn" data-i18n-title="settings.menu" data-i18n-aria-label="settings.menu" title="User menu" aria-label="User menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-modal">
+                        👤 <span class="user-email" id="user-email-short"></span>
                     </button>
                 </div>
             </header>
@@ -3871,12 +3994,6 @@
                     <button type="button" class="difficulty-focus-segment" data-focus="low" data-i18n="focus.low">Low</button>
                 </div>
             </div>
-            <div class="session-setting session-setting-checkbox">
-                <label class="session-setting-label session-setting-checkbox-label">
-                    <input type="checkbox" id="session-preview-toggle">
-                    <span data-i18n="practice.show_preview">Show preview of session cards before starting</span>
-                </label>
-            </div>
             <button class="reveal-btn session-start-btn" id="session-start-btn" data-i18n="practice.start">Start practice</button>
             <button class="modal-cancel" id="session-cancel-btn" data-i18n="deck.cancel">Cancel</button>
         </div>
@@ -4126,6 +4243,49 @@
         </div>
     </div>
 
+    <div class="modal-overlay settings-overlay" id="settings-modal">
+        <div class="modal settings-modal">
+            <div class="settings-header">
+                <h3 data-i18n="settings.title">Настройки</h3>
+                <button class="settings-close" id="settings-close" data-i18n-aria-label="settings.close" aria-label="Close">✕</button>
+            </div>
+            <div class="settings-content">
+                <div class="settings-section">
+                    <h4 data-i18n="settings.interface">Интерфейс</h4>
+                    
+                    <div class="setting-row">
+                        <label data-i18n="settings.interface_language">Язык интерфейса</label>
+                        <div class="setting-control">
+                            <select id="settings-ui-lang" class="settings-select" data-i18n-aria-label="settings.interface_language">
+                            </select>
+                            <button class="settings-save-btn" id="save-lang-btn" disabled data-i18n="settings.save">
+                                Сохранить
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-row">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="settings-show-preview">
+                            <span data-i18n="settings.show_preview">Показывать превью карточек перед практикой</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h4 data-i18n="settings.account">Аккаунт</h4>
+                    <div class="account-info">
+                        <span data-i18n="settings.logged_as">Вход как:</span>
+                        <strong id="user-email-full"></strong>
+                    </div>
+                    <button class="btn-danger settings-logout" id="settings-logout-btn" data-i18n="nav.signout">
+                        Выйти
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         let mediaRecorder;
         let audioChunks = [];
@@ -4157,7 +4317,17 @@
         const authSubtitle = document.getElementById('auth-subtitle');
         const authSwitchText = document.getElementById('auth-switch-text');
         const authSwitchLink = document.getElementById('auth-switch-link');
-        const logoutBtn = document.getElementById('logout-btn');
+
+        // Settings Modal elements
+        const settingsModal = document.getElementById('settings-modal');
+        const settingsClose = document.getElementById('settings-close');
+        const settingsUiLang = document.getElementById('settings-ui-lang');
+        const saveLangBtn = document.getElementById('save-lang-btn');
+        const settingsShowPreview = document.getElementById('settings-show-preview');
+        const settingsLogoutBtn = document.getElementById('settings-logout-btn');
+        const userEmailShort = document.getElementById('user-email-short');
+        const userEmailFull = document.getElementById('user-email-full');
+        const userMenuBtn = document.getElementById('user-menu-btn');
 
         var authMode = 'login';
         var currentUser = null;
@@ -4172,7 +4342,6 @@
         var allConversations = [];
         var profiles = [];
 
-        var uiLangSelect = document.getElementById('ui-lang-select');
         var conversationLanguageSelect = document.getElementById('conversation-language');
         var newDeckLanguageSelect = document.getElementById('new-deck-language');
         var chatLanguageBadge = document.getElementById('chat-language-badge');
@@ -4269,7 +4438,6 @@
                 UI_LANGUAGE_MAP = {};
                 UI_LANGUAGES.forEach(function(lang) { UI_LANGUAGE_MAP[lang.code] = lang; });
                 UI_DEFAULT_LEARNING = data.default_learning_language || 'en';
-                fillLanguageSelect(uiLangSelect, UI.lang);
                 fillLanguageSelect(conversationLanguageSelect, UI_DEFAULT_LEARNING);
                 fillLanguageSelect(newDeckLanguageSelect, UI_DEFAULT_LEARNING);
             }).catch(function(err) {
@@ -4413,36 +4581,6 @@
             setAuthMode(authMode === 'login' ? 'register' : 'login');
         });
 
-        logoutBtn.addEventListener('click', function() {
-            nativeFetch('/api/v1/auth/logout', { method: 'POST' })
-                .catch(function(err) { console.error('Logout failed:', err); })
-                .finally(function() {
-                    currentUser = null;
-                    resetClientState();
-                    showAuthOverlay('login');
-                });
-        });
-
-        uiLangSelect.addEventListener('change', function() {
-            var code = this.value;
-            if (!UI_LANGUAGE_MAP[code]) return;
-            localStorage.setItem('uiLang', code);
-            loadUiDictionary(code);
-            if (currentUser) {
-                fetch('/api/v1/settings/', {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ support_language: code })
-                }).then(function(r) {
-                    if (!r.ok) throw new Error('Failed to update settings');
-                    loadProfiles();
-                    if (currentDeckId) loadDeckCards();
-                }).catch(function(err) {
-                    console.error('Failed to update settings:', err);
-                });
-            }
-        });
-
         function initData() {
             loadProfiles();
             loadConversations();
@@ -4453,7 +4591,27 @@
             currentUser = user;
             hideAuthOverlay();
             resetClientState();
+            updateUserEmail(user.email);
             syncUiWithSettings().finally(initData);
+        }
+
+        function updateUserEmail(email) {
+            if (!email) return;
+            
+            // Full email in settings modal
+            if (userEmailFull) userEmailFull.textContent = email;
+            
+            // Shortened email in header
+            var shortEmail = email;
+            if (email.length > 15) {
+                var atIndex = email.indexOf('@');
+                if (atIndex > 0) {
+                    shortEmail = email.substring(0, 3) + '…' + email.substring(atIndex);
+                } else {
+                    shortEmail = email.substring(0, 10) + '…';
+                }
+            }
+            if (userEmailShort) userEmailShort.textContent = shortEmail;
         }
 
         function syncUiWithSettings() {
@@ -4461,7 +4619,6 @@
                 var code = settings && settings.support_language;
                 if (!code || !UI_LANGUAGE_MAP[code]) return null;
                 localStorage.setItem('uiLang', code);
-                fillLanguageSelect(uiLangSelect, code);
                 if (code === UI.lang) {
                     applyI18n(document);
                     refreshDynamicUi();
@@ -5493,7 +5650,6 @@
         function openSessionSettings() {
             document.getElementById('session-limit-slider').value = sessionSettings.limit;
             document.getElementById('session-limit-value').textContent = sessionSettings.limit;
-            document.getElementById('session-preview-toggle').checked = sessionSettings.previewEnabled;
             renderComposition();
             renderDifficultyFocus();
             sessionSettingsModal.classList.add('open');
@@ -5503,13 +5659,93 @@
             sessionSettingsModal.classList.remove('open');
         }
 
+        // Settings Modal functions
+        function openSettings() {
+            // Fill language select with current languages
+            fillLanguageSelect(settingsUiLang, UI.lang);
+            // Store initial value to track changes
+            window._initialLang = settingsUiLang.value;
+            saveLangBtn.disabled = true;
+            
+            // Load preview setting
+            settingsShowPreview.checked = sessionSettings.previewEnabled;
+            
+            settingsModal.classList.add('open');
+        }
+
+        function closeSettings() {
+            settingsModal.classList.remove('open');
+        }
+
+        // Handle language save button
+        settingsUiLang.addEventListener('change', function() {
+            saveLangBtn.disabled = this.value === window._initialLang;
+        });
+
+        saveLangBtn.addEventListener('click', function() {
+            var newLang = settingsUiLang.value;
+            if (!UI_LANGUAGE_MAP[newLang]) return;
+            
+            saveLangBtn.disabled = true;
+            window._initialLang = newLang;
+            
+            fetch('/api/v1/settings/', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ support_language: newLang })
+            }).then(function(r) {
+                if (!r.ok) throw new Error('Failed to update settings');
+                localStorage.setItem('uiLang', newLang);
+                return loadUiDictionary(newLang);
+            }).then(function() {
+                // Update other language selects
+                fillLanguageSelect(conversationLanguageSelect, UI_DEFAULT_LEARNING);
+                fillLanguageSelect(newDeckLanguageSelect, UI_DEFAULT_LEARNING);
+                loadProfiles();
+                if (currentDeckId) loadDeckCards();
+            }).catch(function(err) {
+                console.error('Failed to update language:', err);
+                window._initialLang = UI.lang;
+                settingsUiLang.value = UI.lang;
+                saveLangBtn.disabled = true;
+            });
+        });
+
+        // Handle preview checkbox
+        settingsShowPreview.addEventListener('change', function() {
+            sessionSettings.previewEnabled = this.checked;
+            saveSessionSettings();
+        });
+
+        // Handle logout in settings
+        settingsLogoutBtn.addEventListener('click', function() {
+            nativeFetch('/api/v1/auth/logout', { method: 'POST' })
+                .finally(function() {
+                    currentUser = null;
+                    resetClientState();
+                    showAuthOverlay('login');
+                    closeSettings();
+                });
+        });
+
+        // Open settings from user menu
+        userMenuBtn.addEventListener('click', function() {
+            openSettings();
+        });
+
+        // Close settings
+        settingsClose.addEventListener('click', function() {
+            closeSettings();
+        });
+
+        // Close settings on overlay click
+        settingsModal.addEventListener('click', function(e) {
+            if (e.target === settingsModal) closeSettings();
+        });
+
         document.getElementById('session-limit-slider').addEventListener('input', function() {
             sessionSettings.limit = clampInt(this.value, 1, 50, 20);
             document.getElementById('session-limit-value').textContent = sessionSettings.limit;
-        });
-
-        document.getElementById('session-preview-toggle').addEventListener('change', function() {
-            sessionSettings.previewEnabled = this.checked;
         });
 
         document.getElementById('session-start-btn').addEventListener('click', function() {
