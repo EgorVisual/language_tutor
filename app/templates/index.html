@@ -5919,16 +5919,19 @@
             if (key === 'front') return (card.front || '').toLowerCase();
             if (key === 'practice') {
                 var st = cardStatusKey(card);
-                return st === 'new' ? 1 : 0;
+                if (st === 'learning') return 0;
+                if (st === 'waiting') return 1;
+                return 2;
             }
             return null;
         }
 
-        function cardTiebreak(a, b) {
+        function cardTiebreak(a, b, desc) {
             var ad = a.due_at ? new Date(a.due_at).getTime() : 0;
             var bd = b.due_at ? new Date(b.due_at).getTime() : 0;
-            if (ad !== bd) return ad - bd;
-            return (a.id || 0) - (b.id || 0);
+            if (ad !== bd) return desc ? bd - ad : ad - bd;
+            var idCmp = (a.id || 0) - (b.id || 0);
+            return desc ? -idCmp : idCmp;
         }
 
         function sortCards(cards, key, dir) {
@@ -5940,12 +5943,12 @@
                 var aNull = av === null || av === undefined || av === '';
                 var bNull = bv === null || bv === undefined || bv === '';
                 if (aNull || bNull) {
-                    if (aNull && bNull) return cardTiebreak(a, b);
+                    if (aNull && bNull) return cardTiebreak(a, b, desc);
                     return aNull ? 1 : -1;
                 }
                 var cmp = av < bv ? -1 : (av > bv ? 1 : 0);
                 if (cmp !== 0) return desc ? -cmp : cmp;
-                return cardTiebreak(a, b);
+                return cardTiebreak(a, b, desc);
             });
             return sorted;
         }
