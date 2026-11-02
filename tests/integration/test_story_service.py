@@ -4,10 +4,8 @@ from unittest.mock import Mock
 import pytest
 from ai_language_tutor.services.stories.service import (
     StoryService,
-    StoryNotFoundError,
     StoryGenerationError,
     StoryDeckNotFoundError,
-    StoryTranslationUnavailableError,
 )
 from ai_language_tutor.services.stories.generation.variety import GENRE_PROMPTS
 from ai_language_tutor.services.stories.generation.generator import (
@@ -202,57 +200,3 @@ def test_delete_story_delegates() -> None:
     service = build_service(story_repo=story_repo)
 
     assert service.delete_story("s1", "u1") is True
-
-
-def test_save_card_translates_and_creates_card() -> None:
-    story_repo = Mock()
-    story_repo.get_by_id_for_user.return_value = make_story_mock()
-    translator = Mock()
-    translated = Mock()
-    translated.translation = "банк"
-    translator.translate_batch.return_value = [translated]
-    card_service = Mock()
-    card_service.create_card.return_value = {"id": 9}
-    service = build_service(
-        story_repo=story_repo,
-        translator=translator,
-        card_service=card_service,
-    )
-
-    result = service.save_card("s1", "u1", "bank", "I go to the bank.", "ru")
-
-    assert result == {"id": 9}
-    translator.translate_batch.assert_called_once_with(
-        [("bank", "I go to the bank.")],
-        source_language="en",
-        target_language="ru",
-    )
-    card_service.create_card.assert_called_once_with(
-        front="bank",
-        back="банк",
-        deck_id=5,
-        example="I go to the bank.",
-        translation="банк",
-        support_language="ru",
-        user_id="u1",
-    )
-
-
-def test_save_card_raises_when_story_missing() -> None:
-    story_repo = Mock()
-    story_repo.get_by_id_for_user.return_value = None
-    service = build_service(story_repo=story_repo)
-
-    with pytest.raises(StoryNotFoundError):
-        service.save_card("missing", "u1", "bank", None, "ru")
-
-
-def test_save_card_raises_when_translation_fails() -> None:
-    story_repo = Mock()
-    story_repo.get_by_id_for_user.return_value = make_story_mock()
-    translator = Mock()
-    translator.translate_batch.return_value = []
-    service = build_service(story_repo=story_repo, translator=translator)
-
-    with pytest.raises(StoryTranslationUnavailableError):
-        service.save_card("s1", "u1", "bank", None, "ru")

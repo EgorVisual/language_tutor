@@ -19,15 +19,7 @@ class StoryDeckNotFoundError(Exception):
     pass
 
 
-class StoryNotFoundError(Exception):
-    pass
-
-
 class StoryGenerationError(Exception):
-    pass
-
-
-class StoryTranslationUnavailableError(Exception):
     pass
 
 
@@ -121,29 +113,3 @@ class StoryService:
         if story is None:
             return False
         return self._story_repository.delete(story_id)  # type: ignore[no-any-return]
-
-    def save_card(
-        self, story_id: str, user_id: str, front: str, sentence: str | None, support_language: str
-    ) -> dict[str, Any]:
-        story = self._story_repository.get_by_id_for_user(story_id, user_id)
-        if story is None:
-            raise StoryNotFoundError(story_id)
-
-        translated = self._translator.translate_batch(
-            [(front, sentence or "")],
-            source_language=story.language,
-            target_language=support_language,
-        )
-        if not translated:
-            raise StoryTranslationUnavailableError(story_id)
-        translation = translated[0].translation
-
-        return self._card_service.create_card(  # type: ignore[no-any-return]
-            front=front,
-            back=translation,
-            deck_id=story.deck_id,
-            example=sentence,
-            translation=translation,
-            support_language=support_language,
-            user_id=user_id,
-        )

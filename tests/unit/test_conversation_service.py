@@ -22,14 +22,14 @@ def make_conversation(language: str = "en", deck_id: int | None = None) -> Mock:
     return conv
 
 
-def test_create_conversation_passes_language_and_deck() -> None:
+def test_create_conversation_uses_deck_language() -> None:
     repository = Mock()
     repository.create.return_value = make_conversation(language="ja", deck_id=7)
     deck_repository = Mock()
-    deck_repository.get_by_id.return_value = Mock(id=7)
+    deck_repository.get_by_id.return_value = Mock(id=7, language="ja")
     service = ConversationService(repository, deck_repository)
 
-    result = service.create_conversation("u1", language="ja", deck_id=7)
+    result = service.create_conversation("u1", language="en", deck_id=7)
 
     repository.create.assert_called_once_with(
         user_id="u1",
@@ -41,6 +41,26 @@ def test_create_conversation_passes_language_and_deck() -> None:
     )
     assert result["language"] == "ja"
     assert result["deck_id"] == 7
+
+
+def test_create_conversation_without_deck_keeps_language() -> None:
+    repository = Mock()
+    repository.create.return_value = make_conversation(language="en")
+    deck_repository = Mock()
+    service = ConversationService(repository, deck_repository)
+
+    result = service.create_conversation("u1", language="en")
+
+    repository.create.assert_called_once_with(
+        user_id="u1",
+        profile="general",
+        blur_enabled=False,
+        pronunciation_enabled=True,
+        language="en",
+        deck_id=None,
+    )
+    assert result["language"] == "en"
+    assert result["deck_id"] is None
 
 
 def test_create_conversation_with_unknown_deck_raises() -> None:

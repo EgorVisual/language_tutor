@@ -29,8 +29,12 @@ class ConversationService:
         deck_id: int | None = None,
     ) -> dict[str, Any]:
         if deck_id is not None:
-            if self._deck_repository is None or self._deck_repository.get_by_id(deck_id, user_id) is None:
+            if self._deck_repository is None:
                 raise ConversationDeckNotFoundError(deck_id)
+            deck = self._deck_repository.get_by_id(deck_id, user_id)
+            if deck is None:
+                raise ConversationDeckNotFoundError(deck_id)
+            language = deck.language or language
         conv = self._repository.create(
             user_id=user_id,
             profile=profile,

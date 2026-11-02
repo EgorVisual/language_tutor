@@ -13,6 +13,12 @@ class CreateCardRequest(BaseModel):
     part_of_speech: str | None = Field(default=None, max_length=50)
 
 
+class CreateCardFromSelectionRequest(BaseModel):
+    front: str = Field(min_length=1, max_length=200)
+    sentence: str | None = Field(default=None, max_length=1000)
+    deck_id: int
+
+
 class ReviewCardRequest(BaseModel):
     grade: Grade
 

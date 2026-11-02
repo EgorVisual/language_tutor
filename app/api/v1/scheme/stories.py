@@ -67,8 +67,3 @@ class TranslateRequest(OptionalLanguageCodeMixin):
 
 class TranslateResponse(BaseModel):
     translation: str
-
-
-class SaveCardRequest(BaseModel):
-    front: str = Field(min_length=1, max_length=200)
-    sentence: str | None = Field(default=None, max_length=1000)

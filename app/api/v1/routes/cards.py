@@ -14,7 +14,12 @@ from ai_language_tutor.services.cards.service import (
 )
 from ai_language_tutor.services.cards.utils.card_status import CardStatus
 
-from api.v1.scheme.cards import CreateCardRequest, ReviewCardRequest, TranslateCardResponse
+from api.v1.scheme.cards import (
+    CreateCardRequest,
+    ReviewCardRequest,
+    TranslateCardResponse,
+    CreateCardFromSelectionRequest,
+)
 
 
 router = APIRouter(prefix="/cards")
@@ -132,6 +137,28 @@ async def create_card(
         raise HTTPException(status_code=409, detail="Card already exists")
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
+
+
+@router.post("/from-selection", status_code=HTTPStatus.CREATED)
+async def create_card_from_selection(
+    body: CreateCardFromSelectionRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    card_service: CardService = Depends(get_card_service),  # noqa: B008
+) -> dict[str, Any]:
+    try:
+        return card_service.create_card_from_selection(  # type: ignore[no-any-return]
+            front=body.front,
+            deck_id=body.deck_id,
+            sentence=body.sentence,
+            user_id=current_user.id,
+            support_language=current_user.support_language,
+        )
+    except DeckNotFoundError:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    except CardAlreadyExistsError:
+        raise HTTPException(status_code=409, detail="Card already exists")
+    except TranslationUnavailableError:
+        raise HTTPException(status_code=502, detail="Translation failed")
 
 
 @router.post("/{card_id}/translate", status_code=HTTPStatus.OK)

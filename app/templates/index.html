@@ -2936,7 +2936,7 @@
             user-select: text;
         }
 
-        .story-frag-panel {
+        .frag-panel {
             position: fixed;
             z-index: 130;
             display: none;
@@ -2951,16 +2951,16 @@
             padding: 8px;
         }
 
-        .story-frag-panel.open {
+        .frag-panel.open {
             display: flex;
         }
 
-        .story-frag-actions {
+        .frag-actions {
             display: flex;
             gap: 6px;
         }
 
-        .story-frag-btn {
+        .frag-btn {
             flex: 1;
             border: none;
             border-radius: 8px;
@@ -2973,20 +2973,25 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        .story-frag-btn.primary {
+        .frag-btn.primary {
             background: var(--primary);
             color: #fff;
         }
 
-        .story-frag-result {
+        .frag-result {
             font-size: 13px;
             color: var(--text-primary);
             line-height: 1.4;
             overflow-wrap: break-word;
         }
 
-        .story-frag-result.error {
+        .frag-result.error {
             color: #d9534f;
+        }
+
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
         }
 
 
@@ -3931,7 +3936,7 @@
                             <div class="pos-badge" id="card-pos" hidden></div>
                             <div class="difficulty-badge" id="card-difficulty" hidden></div>
                             <div class="card-front" id="card-front"></div>
-                            <div class="card-transcription" id="card-transcription" hidden></div>
+                            <div class="card-transcription no-select" id="card-transcription" hidden></div>
                             <button class="speak-front-btn" id="card-speak-btn" data-i18n-title="card.read_aloud" title="Read aloud">♪</button>
                             <button class="reveal-btn" id="card-reveal" data-i18n="card.show_answer">Show answer</button>
                             <div class="card-back" id="card-back" hidden>
@@ -3942,7 +3947,7 @@
                                 <span id="card-example-text"></span>
                                 <button class="speak-front-btn" id="card-speak-example-btn" data-i18n-title="card.read_example_aloud" title="Read example aloud">♪</button>
                             </div>
-                            <div class="card-back card-translation" id="card-translation" hidden>
+                            <div class="card-back card-translation no-select" id="card-translation" hidden>
                                 <span id="card-translation-text" hidden></span>
                                 <span class="card-translation-btn" id="card-translation-btn" hidden data-i18n="card.translate">Translate</span>
                                 <span class="card-translation-status" id="card-translation-status" hidden></span>
@@ -3977,9 +3982,9 @@
             <h3 data-i18n="practice.choose_mode">Choose tutor mode</h3>
             <div class="session-setting">
                 <div class="session-setting-label">
-                    <span data-i18n="lang.dialog">Conversation language</span>
+                    <span data-i18n="lang.deck">Deck</span>
                 </div>
-                <select class="modal-input" id="conversation-language"></select>
+                <select class="modal-input" id="conversation-deck"></select>
             </div>
             <div class="profile-list" id="profile-list"></div>
             <button class="modal-cancel" id="profile-cancel" data-i18n="deck.cancel">Cancel</button>
@@ -4116,12 +4121,12 @@
         <div class="story-reader-body" id="story-reader-body"></div>
     </div>
 
-    <div class="story-frag-panel" id="story-frag-panel">
-        <div class="story-frag-actions">
-            <button class="story-frag-btn" id="story-frag-translate-btn" data-i18n="story.translate">Translate</button>
-            <button class="story-frag-btn primary" id="story-frag-save-btn" data-i18n="story.to_deck">To deck</button>
+    <div class="frag-panel" id="frag-panel">
+        <div class="frag-actions">
+            <button class="frag-btn" id="frag-translate-btn" data-i18n="selection.translate">Translate</button>
+            <button class="frag-btn primary" id="frag-save-btn" data-i18n="selection.to_deck">To deck</button>
         </div>
-        <div class="story-frag-result" id="story-frag-result" hidden></div>
+        <div class="frag-result" id="frag-result" hidden></div>
     </div>
 
     <div class="modal-overlay" id="new-deck-modal">
@@ -4372,7 +4377,7 @@
         var allConversations = [];
         var profiles = [];
 
-        var conversationLanguageSelect = document.getElementById('conversation-language');
+        var conversationDeckSelect = document.getElementById('conversation-deck');
         var newDeckLanguageSelect = document.getElementById('new-deck-language');
         var chatLanguageBadge = document.getElementById('chat-language-badge');
         var storyReaderLanguage = document.getElementById('story-reader-language');
@@ -4382,6 +4387,7 @@
         var UI_DEFAULT_LEARNING = 'en';
         var UI = { lang: 'en', strings: {}, plurals: {}, fallbackStrings: {}, fallbackPlurals: {} };
         var currentConversationLanguage = null;
+        var currentConversationDeckId = null;
 
         function formatTemplate(template, params) {
             if (!params) return template;
@@ -4468,7 +4474,6 @@
                 UI_LANGUAGE_MAP = {};
                 UI_LANGUAGES.forEach(function(lang) { UI_LANGUAGE_MAP[lang.code] = lang; });
                 UI_DEFAULT_LEARNING = data.default_learning_language || 'en';
-                fillLanguageSelect(conversationLanguageSelect, UI_DEFAULT_LEARNING);
                 fillLanguageSelect(newDeckLanguageSelect, UI_DEFAULT_LEARNING);
             }).catch(function(err) {
                 console.error('Failed to load languages:', err);
@@ -4682,8 +4687,8 @@
             currentCards = [];
             currentStory = null;
             storyDeckId = null;
-            storySelectionText = '';
-            storySelectionSentence = '';
+            selectionText = '';
+            selectionSentence = '';
             conversationList.innerHTML = '';
             chatMessages.innerHTML = '';
             if (deckChips) deckChips.innerHTML = '';
@@ -4692,7 +4697,7 @@
             if (decksEmpty) decksEmpty.hidden = true;
             if (storyListEl) storyListEl.innerHTML = '';
             if (storyReader) storyReader.hidden = true;
-            if (storyFragPanel) storyFragPanel.hidden = true;
+            if (fragPanel) fragPanel.hidden = true;
         }
 
         function updateConversationSettings() {
@@ -5165,6 +5170,7 @@
                     autoSpeakEnabled = data.pronunciation_enabled;
                     autoSpeakToggle.classList.toggle('on', autoSpeakEnabled);
                     currentConversationLanguage = data.language || null;
+                    currentConversationDeckId = data.deck_id || null;
                     updateChatLanguageBadge();
                     data.messages.forEach(function(msg) {
                         if (msg.role === 'user') {
@@ -5189,8 +5195,31 @@
             return key;
         }
 
+        function fillDeckSelect(select) {
+            if (!select) return;
+            select.innerHTML = '';
+            decks.forEach(function(deck) {
+                var option = document.createElement('option');
+                option.value = String(deck.id);
+                option.textContent = deck.name;
+                select.appendChild(option);
+            });
+        }
+
+        function loadDecksForProfile() {
+            fetch("/api/v1/decks/")
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    decks = data;
+                    fillDeckSelect(conversationDeckSelect);
+                })
+                .catch(function(err) {
+                    console.error('Failed to load decks:', err);
+                });
+        }
+
         function openProfileModal() {
-            fillLanguageSelect(conversationLanguageSelect, UI_DEFAULT_LEARNING);
+            loadDecksForProfile();
             if (profiles.length === 0) {
                 loadProfiles(function() {
                     renderProfileList();
@@ -5256,15 +5285,15 @@
 
         function createConversation(profileKey) {
             profileModal.classList.remove('open');
-            var language = conversationLanguageSelect && conversationLanguageSelect.value
-                ? conversationLanguageSelect.value
-                : UI_DEFAULT_LEARNING;
+            var deckId = conversationDeckSelect && conversationDeckSelect.value
+                ? parseInt(conversationDeckSelect.value, 10)
+                : null;
             fetch("/api/v1/conversations/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     profile: profileKey,
-                    language: language,
+                    deck_id: deckId,
                     blur_enabled: blurEnabled,
                     pronunciation_enabled: autoSpeakEnabled
                 })
@@ -5276,7 +5305,8 @@
                     blurToggle.classList.toggle('on', blurEnabled);
                     autoSpeakEnabled = data.pronunciation_enabled;
                     autoSpeakToggle.classList.toggle('on', autoSpeakEnabled);
-                    currentConversationLanguage = data.language || language;
+                    currentConversationLanguage = data.language || null;
+                    currentConversationDeckId = data.deck_id || null;
                     updateChatLanguageBadge();
                     while (chatMessages.firstChild) {
                         chatMessages.removeChild(chatMessages.lastChild);
@@ -5766,7 +5796,6 @@
                 return loadUiDictionary(newLang);
             }).then(function() {
                 // Update other language selects
-                fillLanguageSelect(conversationLanguageSelect, UI_DEFAULT_LEARNING);
                 fillLanguageSelect(newDeckLanguageSelect, UI_DEFAULT_LEARNING);
                 loadProfiles();
                 if (currentDeckId) loadDeckCards();
@@ -7074,7 +7103,7 @@
 
             if (card.transcription && card.transcription.trim()) {
                 var transcriptionEl = document.createElement('span');
-                transcriptionEl.className = 'card-item-transcription';
+                transcriptionEl.className = 'card-item-transcription no-select';
                 transcriptionEl.textContent = card.transcription;
                 titleRow.appendChild(transcriptionEl);
             }
@@ -7091,7 +7120,7 @@
                 var metaRow = document.createElement('div');
                 metaRow.className = 'card-item-meta-row';
                 var translationEl = document.createElement('span');
-                translationEl.className = 'card-item-translation';
+                translationEl.className = 'card-item-translation no-select';
                 translationEl.textContent = card.translation;
                 metaRow.appendChild(translationEl);
                 main.appendChild(metaRow);
@@ -7120,7 +7149,7 @@
             details.id = 'card-details-' + card.id;
             details.hidden = !isExpanded;
 
-            function appendDetailRow(label, value) {
+            function appendDetailRow(label, value, noSelect) {
                 if (!value) return;
                 var row = document.createElement('div');
                 row.className = 'card-item-detail-row';
@@ -7129,13 +7158,14 @@
                 labelEl.textContent = label;
                 var valueEl = document.createElement('span');
                 valueEl.textContent = value;
+                if (noSelect) valueEl.classList.add('no-select');
                 row.appendChild(labelEl);
                 row.appendChild(valueEl);
                 details.appendChild(row);
             }
 
             appendDetailRow(t('card.back'), card.back);
-            if (card.translation) appendDetailRow(t('card.translation'), card.translation);
+            if (card.translation) appendDetailRow(t('card.translation'), card.translation, true);
             if (card.example) appendDetailRow(t('card.example'), card.example);
             if (card.part_of_speech) appendDetailRow(t('card.part_of_speech'), card.part_of_speech);
             if (card.difficulty) appendDetailRow(t('card.difficulty'), String(card.difficulty) + '/10');
@@ -8024,6 +8054,192 @@
             loadDecks();
         });
 
+        // --- Text selection (shared across surfaces) ---
+        var fragPanel = document.getElementById('frag-panel');
+        var fragTranslateBtn = document.getElementById('frag-translate-btn');
+        var fragSaveBtn = document.getElementById('frag-save-btn');
+        var fragResult = document.getElementById('frag-result');
+
+        var selectionSurfaces = [];
+        var selectionText = '';
+        var selectionSentence = '';
+        var selectionSurface = null;
+
+        function registerSelectionSurface(surface) {
+            selectionSurfaces.push(surface);
+        }
+
+        function isInsideNoSelect(node) {
+            var el = node && node.nodeType === 3 ? node.parentNode : node;
+            return !!(el && el.closest && el.closest('.no-select'));
+        }
+
+        function getSelectionInfo() {
+            var sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0) return null;
+            var text = sel.toString().trim();
+            if (!text) return null;
+            var range = sel.getRangeAt(0);
+            var surface = null;
+            for (var i = 0; i < selectionSurfaces.length; i++) {
+                var candidate = selectionSurfaces[i];
+                if (candidate.container.contains(range.startContainer) && candidate.container.contains(range.endContainer)) {
+                    surface = candidate;
+                    break;
+                }
+            }
+            if (!surface) return null;
+            if (isInsideNoSelect(range.startContainer) || isInsideNoSelect(range.endContainer)) return null;
+            var node = range.startContainer;
+            if (node.nodeType === 3) node = node.parentNode;
+            var sentence = null;
+            if (surface.sentenceSelector && node && node.closest) {
+                sentence = node.closest(surface.sentenceSelector);
+            }
+            return { surface: surface, range: range, sentence: sentence, text: text };
+        }
+
+        function showFragPanel(surface, text, sentence, rect) {
+            fragPanel.hidden = false;
+            selectionText = text;
+            selectionSurface = surface;
+            var sentenceEl = sentence && surface.sentenceTextSelector ? sentence.querySelector(surface.sentenceTextSelector) : null;
+            selectionSentence = sentenceEl ? sentenceEl.textContent : '';
+            fragResult.hidden = true;
+            fragResult.textContent = '';
+            fragResult.classList.remove('error');
+            fragPanel.classList.add('open');
+            var panelWidth = fragPanel.offsetWidth || 200;
+            var left = rect.left + rect.width / 2 - panelWidth / 2;
+            left = Math.max(8, Math.min(left, window.innerWidth - panelWidth - 8));
+            var top = rect.bottom + 8;
+            if (top + 90 > window.innerHeight) {
+                top = Math.max(8, rect.top - 90);
+            }
+            fragPanel.style.left = left + 'px';
+            fragPanel.style.top = top + 'px';
+        }
+
+        function hideFragPanel() {
+            fragPanel.classList.remove('open');
+            selectionText = '';
+            selectionSentence = '';
+            selectionSurface = null;
+        }
+
+        function handleSelection() {
+            var info = getSelectionInfo();
+            if (!info) {
+                hideFragPanel();
+                return;
+            }
+            showFragPanel(info.surface, info.text, info.sentence, info.range.getBoundingClientRect());
+        }
+
+        document.addEventListener('mouseup', function() {
+            setTimeout(handleSelection, 0);
+        });
+        document.addEventListener('touchend', function() {
+            setTimeout(handleSelection, 0);
+        });
+        document.addEventListener('mousedown', function(e) {
+            if (!fragPanel.classList.contains('open')) return;
+            if (fragPanel.contains(e.target)) return;
+            var surface = selectionSurface;
+            if (surface && surface.container && surface.container.contains(e.target)) return;
+            hideFragPanel();
+        });
+
+        fragTranslateBtn.addEventListener('click', function() {
+            var text = selectionText;
+            var surface = selectionSurface;
+            if (!text || !surface) return;
+            fragResult.hidden = false;
+            fragResult.classList.remove('error');
+            fragResult.textContent = t('selection.translate_loading');
+            fetch("/api/v1/translate/", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text, language: surface.language() })
+            })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('Translation failed');
+                    return r.json();
+                })
+                .then(function(data) {
+                    fragResult.textContent = data.translation;
+                })
+                .catch(function(err) {
+                    console.error('Translation failed:', err);
+                    fragResult.classList.add('error');
+                    fragResult.textContent = t('selection.translation_failed');
+                });
+        });
+
+        fragSaveBtn.addEventListener('click', function() {
+            var text = selectionText;
+            var surface = selectionSurface;
+            var deckId = surface ? surface.deckId() : null;
+            if (!text || !surface || deckId == null) return;
+            var sentence = selectionSentence;
+            if (!window.confirm(t('selection.add_confirm', { word: text }))) return;
+            fragResult.hidden = false;
+            fragResult.classList.remove('error');
+            fragResult.textContent = t('selection.translate_loading');
+            fetch("/api/v1/cards/from-selection", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ front: text, sentence: sentence || null, deck_id: deckId })
+            })
+                .then(function(r) {
+                    if (r.status === 409) {
+                        fragResult.classList.add('error');
+                        fragResult.textContent = t('selection.already_exists');
+                        return null;
+                    }
+                    if (r.status === 404) {
+                        fragResult.classList.add('error');
+                        fragResult.textContent = t('selection.add_failed');
+                        return null;
+                    }
+                    if (!r.ok) throw new Error('Save failed');
+                    return r.json();
+                })
+                .then(function(data) {
+                    if (!data) return;
+                    fragResult.classList.remove('error');
+                    fragResult.textContent = t('selection.added');
+                    if (currentDeckId === deckId) loadDeckCards();
+                })
+                .catch(function(err) {
+                    console.error('Failed to save card:', err);
+                    fragResult.classList.add('error');
+                    fragResult.textContent = t('selection.add_failed');
+                });
+        });
+
+        registerSelectionSurface({
+            container: chatMessages,
+            sentenceSelector: null,
+            sentenceTextSelector: null,
+            deckId: function() { return currentConversationDeckId; },
+            language: function() { return currentConversationLanguage; },
+        });
+        registerSelectionSurface({
+            container: cardsList,
+            sentenceSelector: null,
+            sentenceTextSelector: null,
+            deckId: function() { return currentDeckId; },
+            language: function() { return currentDeckLanguage(); },
+        });
+        registerSelectionSurface({
+            container: reviewCardEl,
+            sentenceSelector: null,
+            sentenceTextSelector: null,
+            deckId: function() { return currentDeckId; },
+            language: function() { return currentDeckLanguage(); },
+        });
+
         // --- Story reading ---
         var deckStoryBtn = document.getElementById('deck-story-btn');
         var storyModal = document.getElementById('story-modal');
@@ -8042,10 +8258,6 @@
         var storyReaderMeta = document.getElementById('story-reader-meta');
         var storyReaderBody = document.getElementById('story-reader-body');
         var storyReaderClose = document.getElementById('story-reader-close');
-        var storyFragPanel = document.getElementById('story-frag-panel');
-        var storyFragTranslateBtn = document.getElementById('story-frag-translate-btn');
-        var storyFragSaveBtn = document.getElementById('story-frag-save-btn');
-        var storyFragResult = document.getElementById('story-frag-result');
 
         function storySizeLabel(size) {
             var label = t('story.' + size);
@@ -8056,8 +8268,6 @@
         var storyGenre = 'random';
         var storyDeckId = null;
         var currentStory = null;
-        var storySelectionText = '';
-        var storySelectionSentence = '';
         var storyGenerating = false;
 
         function openStoryModal() {
@@ -8066,7 +8276,7 @@
                 return;
             }
             storyDeckId = currentDeckId;
-            hideStoryFragPanel();
+            hideFragPanel();
             setStoryStatus('', false);
             storyModal.classList.add('open');
             loadStoryList();
@@ -8294,7 +8504,7 @@
             storyReaderMeta.textContent = formatStoryMeta(story);
             updateStoryLanguageBadge();
             renderStorySentences(story.sentences || []);
-            hideStoryFragPanel();
+            hideFragPanel();
             storyReader.classList.add('open');
             storyReaderBody.scrollTop = 0;
         }
@@ -8327,136 +8537,20 @@
 
         function closeStoryReader() {
             storyReader.classList.remove('open');
-            hideStoryFragPanel();
+            hideFragPanel();
             currentStory = null;
         }
 
         storyReaderClose.addEventListener('click', closeStoryReader);
 
-        function getSelectionInfo() {
-            var sel = window.getSelection();
-            if (!sel || sel.rangeCount === 0) return null;
-            var text = sel.toString().trim();
-            if (!text) return null;
-            var range = sel.getRangeAt(0);
-            if (!storyReaderBody.contains(range.startContainer) || !storyReaderBody.contains(range.endContainer)) {
-                return null;
-            }
-            var node = range.startContainer;
-            if (node.nodeType === 3) node = node.parentNode;
-            var sentence = node.closest ? node.closest('.story-sentence') : null;
-            return { range: range, sentence: sentence, text: text };
-        }
+        storyReaderBody.addEventListener('scroll', hideFragPanel);
 
-        function showStoryFragPanel(text, sentence, rect) {
-            storyFragPanel.hidden = false;
-            storySelectionText = text;
-            var enEl = sentence ? sentence.querySelector('.story-sentence-en') : null;
-            storySelectionSentence = enEl ? enEl.textContent : text;
-            storyFragResult.hidden = true;
-            storyFragResult.textContent = '';
-            storyFragResult.classList.remove('error');
-            storyFragPanel.classList.add('open');
-            var panelWidth = storyFragPanel.offsetWidth || 200;
-            var left = rect.left + rect.width / 2 - panelWidth / 2;
-            left = Math.max(8, Math.min(left, window.innerWidth - panelWidth - 8));
-            var top = rect.bottom + 8;
-            if (top + 90 > window.innerHeight) {
-                top = Math.max(8, rect.top - 90);
-            }
-            storyFragPanel.style.left = left + 'px';
-            storyFragPanel.style.top = top + 'px';
-        }
-
-        function hideStoryFragPanel() {
-            storyFragPanel.classList.remove('open');
-            storySelectionText = '';
-            storySelectionSentence = '';
-        }
-
-        function handleStorySelection() {
-            if (!storyReader.classList.contains('open')) return;
-            var info = getSelectionInfo();
-            if (!info) {
-                hideStoryFragPanel();
-                return;
-            }
-            showStoryFragPanel(info.text, info.sentence, info.range.getBoundingClientRect());
-        }
-
-        storyReaderBody.addEventListener('mouseup', function() {
-            setTimeout(handleStorySelection, 0);
-        });
-        storyReaderBody.addEventListener('touchend', function() {
-            setTimeout(handleStorySelection, 0);
-        });
-        storyReaderBody.addEventListener('scroll', hideStoryFragPanel);
-
-        document.addEventListener('mousedown', function(e) {
-            if (!storyFragPanel.classList.contains('open')) return;
-            if (storyFragPanel.contains(e.target)) return;
-            if (storyReaderBody.contains(e.target)) return;
-            hideStoryFragPanel();
-        });
-
-        storyFragTranslateBtn.addEventListener('click', function() {
-            var text = storySelectionText;
-            if (!text) return;
-            storyFragResult.hidden = false;
-            storyFragResult.classList.remove('error');
-            storyFragResult.textContent = t('card.translate_loading');
-            fetch("/api/v1/translate/", {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: text, language: currentStory ? currentStory.language : null })
-            })
-                .then(function(r) {
-                    if (!r.ok) throw new Error('Translation failed');
-                    return r.json();
-                })
-                .then(function(data) {
-                    storyFragResult.textContent = data.translation;
-                })
-                .catch(function(err) {
-                    console.error('Translation failed:', err);
-                    storyFragResult.classList.add('error');
-                    storyFragResult.textContent = t('story.translation_failed');
-                });
-        });
-
-        storyFragSaveBtn.addEventListener('click', function() {
-            if (!currentStory || !storySelectionText) return;
-            var text = storySelectionText;
-            var sentence = storySelectionSentence;
-            if (!window.confirm(t('story.add_confirm', { word: text }))) return;
-            storyFragResult.hidden = false;
-            storyFragResult.classList.remove('error');
-            storyFragResult.textContent = t('story.save_loading');
-            fetch("/api/v1/stories/" + currentStory.id + "/save-card", {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ front: text, sentence: sentence || null })
-            })
-                .then(function(r) {
-                    if (r.status === 409) {
-                        storyFragResult.classList.add('error');
-                        storyFragResult.textContent = t('story.already_exists');
-                        return null;
-                    }
-                    if (!r.ok) throw new Error('Save failed');
-                    return r.json();
-                })
-                .then(function(data) {
-                    if (!data) return;
-                    storyFragResult.classList.remove('error');
-                    storyFragResult.textContent = t('story.added');
-                    loadDeckCards();
-                })
-                .catch(function(err) {
-                    console.error('Failed to save card:', err);
-                    storyFragResult.classList.add('error');
-                    storyFragResult.textContent = t('story.add_failed');
-                });
+        registerSelectionSurface({
+            container: storyReaderBody,
+            sentenceSelector: '.story-sentence',
+            sentenceTextSelector: '.story-sentence-en',
+            deckId: function() { return currentStory ? currentStory.deck_id : null; },
+            language: function() { return currentStory ? currentStory.language : null; },
         });
 
         bindCompositionSlider();

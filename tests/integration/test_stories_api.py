@@ -6,12 +6,9 @@ from collections.abc import Coroutine
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from ai_language_tutor.services.cards.service import CardAlreadyExistsError
 from ai_language_tutor.services.stories.service import (
-    StoryNotFoundError,
     StoryGenerationError,
     StoryDeckNotFoundError,
-    StoryTranslationUnavailableError,
 )
 from ai_language_tutor.services.decks.translation.translator import TranslatedWord
 
@@ -21,9 +18,8 @@ from api.v1.routes.stories import (
     list_stories,
     generate_story,
     translate_text,
-    save_card_from_story,
 )
-from api.v1.scheme.stories import SaveCardRequest, TranslateRequest, GenerateStoryRequest
+from api.v1.scheme.stories import TranslateRequest, GenerateStoryRequest
 
 
 def _run(coro: Coroutine[Any, Any, Any]) -> Any:
@@ -157,44 +153,6 @@ def test_delete_story_returns_ok() -> None:
     service.delete_story.return_value = True
 
     assert _run(delete_story("s1", make_user(), service)) == {"ok": True}
-
-
-def test_save_card_missing_story_returns_404() -> None:
-    service = Mock()
-    service.save_card.side_effect = StoryNotFoundError("s1")
-
-    with pytest.raises(HTTPException) as exc:
-        _run(save_card_from_story("s1", SaveCardRequest(front="word"), make_user(), service))
-    assert exc.value.status_code == 404
-
-
-def test_save_card_duplicate_returns_409() -> None:
-    service = Mock()
-    service.save_card.side_effect = CardAlreadyExistsError("word")
-
-    with pytest.raises(HTTPException) as exc:
-        _run(save_card_from_story("s1", SaveCardRequest(front="word"), make_user(), service))
-    assert exc.value.status_code == 409
-
-
-def test_save_card_translation_failure_returns_502() -> None:
-    service = Mock()
-    service.save_card.side_effect = StoryTranslationUnavailableError("s1")
-
-    with pytest.raises(HTTPException) as exc:
-        _run(save_card_from_story("s1", SaveCardRequest(front="word"), make_user(), service))
-    assert exc.value.status_code == 502
-
-
-def test_save_card_success() -> None:
-    service = Mock()
-    service.save_card.return_value = {"id": 42}
-
-    request = SaveCardRequest(front="word", sentence="A sentence.")
-    result = _run(save_card_from_story("s1", request, make_user(), service))
-
-    assert result == {"id": 42}
-    service.save_card.assert_called_once_with("s1", "u1", "word", "A sentence.", "ru")
 
 
 def test_translate_text_returns_translation() -> None:

@@ -7,18 +7,14 @@ from core.dependecies.stories import get_story_service
 from core.dependecies.translation import get_word_translator
 from ai_language_tutor.domain.models.user import User
 from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
-from ai_language_tutor.services.cards.service import CardAlreadyExistsError
 from ai_language_tutor.services.stories.service import (
     StoryService,
-    StoryNotFoundError,
     StoryGenerationError,
     StoryDeckNotFoundError,
-    StoryTranslationUnavailableError,
 )
 from ai_language_tutor.services.decks.translation.translator import WordTranslator
 
 from api.v1.scheme.stories import (
-    SaveCardRequest,
     TranslateRequest,
     TranslateResponse,
     GenerateStoryRequest,
@@ -83,25 +79,6 @@ async def delete_story(
     if not story_service.delete_story(story_id, current_user.id):
         raise HTTPException(status_code=404, detail="Story not found")
     return {"ok": True}
-
-
-@router.post("/stories/{story_id}/save-card", status_code=HTTPStatus.CREATED)
-async def save_card_from_story(
-    story_id: str,
-    body: SaveCardRequest,
-    current_user: User = Depends(get_current_user),  # noqa: B008
-    story_service: StoryService = Depends(get_story_service),  # noqa: B008
-) -> dict[str, Any]:
-    try:
-        return story_service.save_card(  # type: ignore[no-any-return]
-            story_id, current_user.id, body.front, body.sentence, current_user.support_language
-        )
-    except StoryNotFoundError:
-        raise HTTPException(status_code=404, detail="Story not found")
-    except CardAlreadyExistsError:
-        raise HTTPException(status_code=409, detail="Card already exists")
-    except StoryTranslationUnavailableError:
-        raise HTTPException(status_code=502, detail="Translation failed")
 
 
 @router.post("/translate/", status_code=HTTPStatus.OK)

@@ -218,6 +218,35 @@ class CardService:
         self._repository.save(card)
         return card_to_dict(card, support_language)  # type: ignore[no-any-return]
 
+    def create_card_from_selection(
+        self,
+        front: str,
+        deck_id: int,
+        sentence: str | None = None,
+        user_id: str | None = None,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> dict[str, Any]:
+        deck = self._deck_repository.get_by_id(deck_id, user_id)
+        if deck is None:
+            raise DeckNotFoundError(deck_id)
+        translated = self._translator.translate_batch(
+            [(front, sentence or "")],
+            source_language=deck.language,
+            target_language=support_language,
+        )
+        if not translated:
+            raise TranslationUnavailableError(front)
+        translation = translated[0].translation
+        return self.create_card(
+            front=front,
+            back=translation,
+            deck_id=deck_id,
+            example=sentence,
+            translation=translation,
+            support_language=support_language,
+            user_id=user_id,
+        )
+
     def translate_card(
         self,
         card_id: int,
