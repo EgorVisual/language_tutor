@@ -1615,6 +1615,23 @@
             color: var(--primary);
         }
 
+        @media (max-width: 768px) {
+            .grade-buttons {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 6px;
+                width: 100%;
+            }
+
+            .grade-btn {
+                padding: 9px 4px;
+                font-size: 13px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+        }
+
         .review-empty {
             color: var(--text-muted);
             padding: 32px 0;
@@ -3321,12 +3338,17 @@
             overflow-wrap: break-word;
         }
 
+        .card-item-status-row {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+        }
+
         .card-item-status-badge {
             display: inline-flex;
             align-items: center;
             gap: 4px;
             flex: none;
-            margin-left: auto;
             padding: 2px 7px;
             border-radius: var(--radius-full);
             font-size: 11px;
@@ -7065,13 +7087,14 @@
                 main.appendChild(backEl);
             }
 
-            var metaRow = document.createElement('div');
-            metaRow.className = 'card-item-meta-row';
             if (card.translation && card.translation.trim()) {
+                var metaRow = document.createElement('div');
+                metaRow.className = 'card-item-meta-row';
                 var translationEl = document.createElement('span');
                 translationEl.className = 'card-item-translation';
                 translationEl.textContent = card.translation;
                 metaRow.appendChild(translationEl);
+                main.appendChild(metaRow);
             }
 
             var statusText = status.key === 'waiting'
@@ -7081,8 +7104,10 @@
             statusBadge.className = 'card-item-status-badge ' + status.cls;
             statusBadge.textContent = statusText;
             statusBadge.title = statusText;
-            metaRow.appendChild(statusBadge);
-            main.appendChild(metaRow);
+            var statusRow = document.createElement('div');
+            statusRow.className = 'card-item-status-row';
+            statusRow.appendChild(statusBadge);
+            main.appendChild(statusRow);
             summary.appendChild(main);
 
             summary.addEventListener('click', function() {
