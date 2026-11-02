@@ -3,7 +3,7 @@ import io
 from pydub import AudioSegment
 from core.groq import groq_client
 from core.config import SETTINGS
-from ai_language_tutor.transcriber import Transcriber
+from ai_language_tutor.transcriber.transcriber import Transcriber
 
 
 class GroqTranscriber(Transcriber):
@@ -21,4 +21,4 @@ class GroqTranscriber(Transcriber):
             file=wav_buffer,
             language=language or SETTINGS.GROQ.LANGUAGE,
         )
-        return transcript.text
+        return transcript.text  # type: ignore[no-any-return]

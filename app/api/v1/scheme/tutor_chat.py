@@ -1,4 +1,3 @@
-
 from pydantic import Field, BaseModel
 from core.config import SETTINGS
 from ai_language_tutor.languages.validation import OptionalLanguageCodeMixin

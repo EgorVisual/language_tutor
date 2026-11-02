@@ -17,10 +17,7 @@ class DBSettings(BaseSettings):
 
     @property
     def database_url(self) -> str:
-        return (
-            f"postgresql://{self.USER}:{self.PASSWORD}"
-            f"@{self.HOSTNAME}:{self.PORT}/{self.NAME}"
-        )
+        return f"postgresql://{self.USER}:{self.PASSWORD}@{self.HOSTNAME}:{self.PORT}/{self.NAME}"
 
 
 class OpenRouterSettings(BaseSettings):
@@ -48,9 +45,9 @@ class Settings(BaseSettings):
     PORT: int
     HOSTNAME: str
 
-    DB: DBSettings = Field(default_factory=DBSettings)
-    OPENROUTER: OpenRouterSettings = Field(default_factory=OpenRouterSettings)
-    GROQ: GroqSettings = Field(default_factory=GroqSettings)
+    DB: DBSettings = Field(default_factory=DBSettings)  # type: ignore[arg-type]
+    OPENROUTER: OpenRouterSettings = Field(default_factory=OpenRouterSettings)  # type: ignore[arg-type]
+    GROQ: GroqSettings = Field(default_factory=GroqSettings)  # type: ignore[arg-type]
 
     CORS_ORIGINS: str = Field("", env="CORS_ORIGINS")
     SESSION_COOKIE_NAME: str = Field("session_id", env="SESSION_COOKIE_NAME")

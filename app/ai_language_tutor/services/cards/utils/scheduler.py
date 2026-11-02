@@ -32,9 +32,7 @@ class SM2Scheduler:
         now: datetime | None = None,
     ) -> ReviewOutcome:
         base = now or datetime.now(timezone.utc)
-        new_repetitions, new_ease, new_interval = self._apply_grade(
-            repetitions, ease_factor, interval_minutes, grade
-        )
+        new_repetitions, new_ease, new_interval = self._apply_grade(repetitions, ease_factor, interval_minutes, grade)
         due_at = base + timedelta(minutes=new_interval)
         return ReviewOutcome(
             repetitions=new_repetitions,

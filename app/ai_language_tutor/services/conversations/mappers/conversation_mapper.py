@@ -16,7 +16,7 @@ class ConversationMapper:
             "pronunciation_enabled": conversation.pronunciation_enabled,
             "created_at": conversation.created_at.isoformat(),
             "updated_at": conversation.updated_at.isoformat(),
-    }
+        }
 
 
 conversation_to_dict = ConversationMapper.to_dict

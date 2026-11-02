@@ -73,9 +73,7 @@ class DeckProcessingService:
         )
 
         scored, score_failed = self._score_cards(score_cards, source_language, support_language)
-        translated, translate_failed = self._translate_cards(
-            translate_cards, source_language, support_language
-        )
+        translated, translate_failed = self._translate_cards(translate_cards, source_language, support_language)
 
         total = len({card.id for card in score_cards} | {card.id for card in translate_cards})
         return {

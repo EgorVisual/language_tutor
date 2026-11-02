@@ -43,34 +43,21 @@ class ConversationRepository:
     def get_by_id(self, conv_id: str, user_id: str) -> Conversation | None:
         with Session(engine) as session:
             return (
-                session.query(Conversation)
-                .filter(Conversation.id == conv_id, Conversation.user_id == user_id)
-                .first()
+                session.query(Conversation).filter(Conversation.id == conv_id, Conversation.user_id == user_id).first()
             )
 
     def get_messages(self, conv_id: str, user_id: str) -> list[Message]:
         with Session(engine) as session:
             conv = (
-                session.query(Conversation)
-                .filter(Conversation.id == conv_id, Conversation.user_id == user_id)
-                .first()
+                session.query(Conversation).filter(Conversation.id == conv_id, Conversation.user_id == user_id).first()
             )
             if conv is None:
                 return []
-            return (
-                session.query(Message)
-                .filter(Message.conversation_id == conv_id)
-                .order_by(Message.id)
-                .all()
-            )
+            return session.query(Message).filter(Message.conversation_id == conv_id).order_by(Message.id).all()
 
     def add_message(self, conv_id: str, role: str, content: str, user_id: str | None = None) -> Message | None:
         with Session(engine) as session:
-            conv = (
-                session.query(Conversation)
-                .filter(Conversation.id == conv_id)
-                .first()
-            )
+            conv = session.query(Conversation).filter(Conversation.id == conv_id).first()
             if conv is None:
                 return None
             if user_id is not None and conv.user_id != user_id:
@@ -85,9 +72,7 @@ class ConversationRepository:
     def update_title(self, conv_id: str, title: str, user_id: str) -> bool:
         with Session(engine) as session:
             conv = (
-                session.query(Conversation)
-                .filter(Conversation.id == conv_id, Conversation.user_id == user_id)
-                .first()
+                session.query(Conversation).filter(Conversation.id == conv_id, Conversation.user_id == user_id).first()
             )
             if conv is None:
                 return False
@@ -105,26 +90,22 @@ class ConversationRepository:
     ) -> bool:
         with Session(engine) as session:
             conv = (
-                session.query(Conversation)
-                .filter(Conversation.id == conv_id, Conversation.user_id == user_id)
-                .first()
+                session.query(Conversation).filter(Conversation.id == conv_id, Conversation.user_id == user_id).first()
             )
             if conv is None:
                 return False
             if blur_enabled is not None:
-                conv.blur_enabled = blur_enabled
+                conv.blur_enabled = blur_enabled  # type: ignore[assignment]
             if pronunciation_enabled is not None:
-                conv.pronunciation_enabled = pronunciation_enabled
-            conv.updated_at = datetime.now(timezone.utc)
+                conv.pronunciation_enabled = pronunciation_enabled  # type: ignore[assignment]
+            conv.updated_at = datetime.now(timezone.utc)  # type: ignore[assignment]
             session.commit()
             return True
 
     def delete(self, conv_id: str, user_id: str) -> bool:
         with Session(engine) as session:
             conv = (
-                session.query(Conversation)
-                .filter(Conversation.id == conv_id, Conversation.user_id == user_id)
-                .first()
+                session.query(Conversation).filter(Conversation.id == conv_id, Conversation.user_id == user_id).first()
             )
             if conv is None:
                 return False

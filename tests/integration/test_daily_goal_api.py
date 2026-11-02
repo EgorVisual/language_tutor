@@ -37,7 +37,7 @@ def build_client(db_engine: Engine, factory: Callable[[FastAPI], TestClient]) ->
 
 
 def _create_deck(db_engine: Engine, user_id: str = "user-1", name: str = "Deck") -> int:
-    return DeckRepository(db_engine).create(user_id, name).id
+    return DeckRepository(db_engine).create(user_id, name).id  # type: ignore[no-any-return]
 
 
 def test_get_daily_goal_defaults_to_null(
@@ -56,9 +56,7 @@ def test_get_daily_goal_defaults_to_null(
     assert body["reached"] is False
 
 
-def test_put_daily_goal_persists_value(
-    db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]
-) -> None:
+def test_put_daily_goal_persists_value(db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]) -> None:
     deck_id = _create_deck(db_engine)
     client = build_client(db_engine, auth_client_factory)
 
@@ -121,9 +119,7 @@ def test_daily_goal_is_isolated_between_users(
     client = build_client(db_engine, auth_client_factory)
 
     assert client.get(f"/api/v1/decks/{foreign_deck_id}/daily-goal").status_code == 404
-    assert client.put(
-        f"/api/v1/decks/{foreign_deck_id}/daily-goal", json={"daily_goal": 10}
-    ).status_code == 404
+    assert client.put(f"/api/v1/decks/{foreign_deck_id}/daily-goal", json={"daily_goal": 10}).status_code == 404
 
 
 def test_review_updates_daily_goal_progress(

@@ -38,6 +38,7 @@
 - `--noqa: B008` для `Depends()` в дефолтах FastAPI, `type: ignore` где нужно
 - Комментарии в коде не добавлять
 - ENV-переменные с префиксом `BACKEND_` для Docker, без префикса для локального `.env`
+- После написания кода и после `/opsx-apply` всегда запускай линтеры и тесты: `ruff check --fix . && ruff format .`, `mypy .`, `pytest -x -q`.
 
 ## Экономия токенов
 
@@ -50,7 +51,7 @@
 - Изменение начинается с `/opsx-propose` (агент plan, рассуждения high).
 - Реализация — `/opsx-apply` (агент build) в НОВОЙ сессии после approve спеки.
 - Перед apply прочитай proposal/design/tasks из openspec/changes/.
-- После apply — `/opsx-archive` и @review.
+- После apply — запусти линтеры и тесты, затем `/opsx-archive` и @review.
 - Explore-фаза — через @explore, не через основную модель.
 
 ## Запуск

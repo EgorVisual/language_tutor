@@ -179,7 +179,7 @@ class CardService:
             part_of_speech=part_of_speech,
             translations=translations,
         )
-        return card_to_dict(card, support_language)
+        return card_to_dict(card, support_language)  # type: ignore[no-any-return]
 
     def update_card(
         self,
@@ -216,7 +216,7 @@ class CardService:
         card.difficulty = difficulty
         card.part_of_speech = part_of_speech
         self._repository.save(card)
-        return card_to_dict(card, support_language)
+        return card_to_dict(card, support_language)  # type: ignore[no-any-return]
 
     def translate_card(
         self,
@@ -230,7 +230,7 @@ class CardService:
 
         translations = dict(card.translations or {})
         if translations.get(support_language):
-            return card_to_dict(card, support_language)
+            return card_to_dict(card, support_language)  # type: ignore[no-any-return]  # type: ignore[no-any-return]
 
         deck = self._deck_repository.get_by_id(card.deck_id, user_id) if card.deck_id else None
         source_language = deck.language if deck is not None else DEFAULT_LEARNING_LANGUAGE
@@ -246,7 +246,7 @@ class CardService:
         translations[support_language] = translated[0].translation
         card.translations = translations
         self._repository.save(card)
-        return card_to_dict(card, support_language)
+        return card_to_dict(card, support_language)  # type: ignore[no-any-return]
 
     def review_card(self, card_id: int, user_id: str, grade: Grade) -> dict[str, Any] | None:
         card = self._repository.get_by_id_for_user(card_id, user_id)

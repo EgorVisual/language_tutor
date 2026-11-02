@@ -1,4 +1,3 @@
-
 from fastapi import Depends, Request, HTTPException, status
 from core.config import SETTINGS
 from ai_language_tutor.domain.models.user import User

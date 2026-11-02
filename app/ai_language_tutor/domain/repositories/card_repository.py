@@ -135,10 +135,7 @@ class CardRepository:
             if exclude_ids:
                 filters.append(Card.id.notin_(exclude_ids))
             query = (
-                session.query(Card)
-                .filter(*filters)
-                .order_by(*_focus_order(difficulty_focus), Card.due_at)
-                .limit(limit)
+                session.query(Card).filter(*filters).order_by(*_focus_order(difficulty_focus), Card.due_at).limit(limit)
             )
             return query.all()
 
@@ -158,10 +155,7 @@ class CardRepository:
             if exclude_ids:
                 filters.append(Card.id.notin_(exclude_ids))
             query = (
-                session.query(Card)
-                .filter(*filters)
-                .order_by(*_focus_order(difficulty_focus), Card.due_at)
-                .limit(limit)
+                session.query(Card).filter(*filters).order_by(*_focus_order(difficulty_focus), Card.due_at).limit(limit)
             )
             return query.all()
 
@@ -201,17 +195,11 @@ class CardRepository:
 
     def count_daily_goal_counted(self, deck_id: int, user_id: str, msk_date: date) -> int:
         with Session(self._engine) as session:
-            deck_exists = (
-                session.query(Deck.id)
-                .filter(Deck.id == deck_id, Deck.user_id == user_id)
-                .first()
-            )
+            deck_exists = session.query(Deck.id).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
             if deck_exists is None:
                 return 0
             return (
-                session.query(Card.id)
-                .filter(Card.deck_id == deck_id, Card.daily_goal_counted_on == msk_date)
-                .count()
+                session.query(Card.id).filter(Card.deck_id == deck_id, Card.daily_goal_counted_on == msk_date).count()
             )
 
     def mark_daily_goal_counted(self, card_id: int, user_id: str, msk_date: date) -> bool:

@@ -1,7 +1,9 @@
+from typing import Any
 from datetime import datetime, timezone
 from unittest.mock import Mock
+from collections.abc import Callable
 
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
 from fastapi.testclient import TestClient
@@ -51,7 +53,7 @@ def test_card_get_by_id_for_user_hides_foreign_card(db_engine: Engine) -> None:
     assert repo.get_by_id_for_user(card_b_id, "user-b") is not None
 
 
-def build_client(router, dependency, service: Mock) -> TestClient:
+def build_client(router: APIRouter, dependency: Callable[..., Any], service: Mock) -> TestClient:
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[dependency] = lambda: service

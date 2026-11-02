@@ -31,10 +31,12 @@ pre-commit = "4.0.1"
 toml = "0.10.2"
 ruff = "0.12.11"
 pytest = "^9.1.1"
+pytest-asyncio = "^1.3.0"
 
 [tool.pytest.ini_options]
 pythonpath = ["app"]
 testpaths = ["tests"]
+asyncio_mode = "auto"
 
 [tool.mypy]
 python_version = "3.12"
@@ -101,8 +103,6 @@ select = [
     "RUF",   # ruff extra rules
 ]
 ignore = [
-    "ANN101",
-    "ANN102",
     "ANN401",
     "W191",
     "N804",
@@ -149,6 +149,9 @@ section-order = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
+"tests/unit/test_apkg_parser.py" = ["SLF001"]
+"app/ai_language_tutor/languages/*/*.py" = ["E501"]
+"app/ai_language_tutor/prompts/language_tutor/*.py" = ["E501"]
 
 [tool.ruff.format]
 docstring-code-format = true

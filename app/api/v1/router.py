@@ -23,4 +23,3 @@ router.include_router(conversations.router)
 router.include_router(cards.router)
 router.include_router(decks.router)
 router.include_router(stories.router)
-

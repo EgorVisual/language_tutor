@@ -13,7 +13,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def build() -> tuple[object, CardRepository, CardService, int]:
+def build() -> tuple[Engine, CardRepository, CardService, int]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     repo = CardRepository(db_engine=engine)
@@ -26,8 +26,13 @@ def build() -> tuple[object, CardRepository, CardService, int]:
 
 
 def add_card(
-    engine, deck_id: int, front: str, due_at: datetime,
-    repetitions: int = 0, interval_minutes: int = 0, difficulty: int | None = None,
+    engine: Engine,
+    deck_id: int,
+    front: str,
+    due_at: datetime,
+    repetitions: int = 0,
+    interval_minutes: int = 0,
+    difficulty: int | None = None,
 ) -> None:
     with engine.begin() as conn:
         conn.execute(
@@ -77,13 +82,34 @@ def test_build_session_does_not_include_not_due_cards() -> None:
     assert [c["front"] for c in result] == ["due_old"]
 
 
-def add_difficulty_set(engine, deck_id: int, now: datetime, repetitions: int, interval_minutes: int) -> None:
-    add_card(engine, deck_id, "easy", now - timedelta(days=1), repetitions=repetitions,
-             interval_minutes=interval_minutes, difficulty=2)
-    add_card(engine, deck_id, "hard", now - timedelta(days=1), repetitions=repetitions,
-             interval_minutes=interval_minutes, difficulty=9)
-    add_card(engine, deck_id, "medium", now - timedelta(days=1), repetitions=repetitions,
-             interval_minutes=interval_minutes, difficulty=5)
+def add_difficulty_set(engine: Engine, deck_id: int, now: datetime, repetitions: int, interval_minutes: int) -> None:
+    add_card(
+        engine,
+        deck_id,
+        "easy",
+        now - timedelta(days=1),
+        repetitions=repetitions,
+        interval_minutes=interval_minutes,
+        difficulty=2,
+    )
+    add_card(
+        engine,
+        deck_id,
+        "hard",
+        now - timedelta(days=1),
+        repetitions=repetitions,
+        interval_minutes=interval_minutes,
+        difficulty=9,
+    )
+    add_card(
+        engine,
+        deck_id,
+        "medium",
+        now - timedelta(days=1),
+        repetitions=repetitions,
+        interval_minutes=interval_minutes,
+        difficulty=5,
+    )
 
 
 def test_get_due_new_default_focus_keeps_due_order() -> None:
@@ -166,9 +192,7 @@ def test_build_session_difficulty_focus_reorders_and_keeps_unscored_last() -> No
     add_card(engine, deck_id, "hard", now - timedelta(days=1), repetitions=2, difficulty=9)
     add_card(engine, deck_id, "unscored", now - timedelta(days=1), repetitions=2)
 
-    result = service.build_session(
-        deck_id=deck_id, user_id="u1", limit=3, new_pct=0, difficulty_focus="hard"
-    )
+    result = service.build_session(deck_id=deck_id, user_id="u1", limit=3, new_pct=0, difficulty_focus="hard")
 
     assert [c["front"] for c in result] == ["hard", "easy", "unscored"]
 
@@ -176,19 +200,13 @@ def test_build_session_difficulty_focus_reorders_and_keeps_unscored_last() -> No
 def test_build_session_all_difficulty_focuses_smoke() -> None:
     engine, _repo, service, deck_id = build()
     now = _now()
-    add_card(engine, deck_id, "hard", now - timedelta(days=4), repetitions=2,
-             interval_minutes=100, difficulty=9)
-    add_card(engine, deck_id, "medium", now - timedelta(days=3), repetitions=2,
-             interval_minutes=100, difficulty=5)
-    add_card(engine, deck_id, "low", now - timedelta(days=2), repetitions=2,
-             interval_minutes=100, difficulty=2)
-    add_card(engine, deck_id, "unscored", now - timedelta(days=1), repetitions=2,
-             interval_minutes=100)
+    add_card(engine, deck_id, "hard", now - timedelta(days=4), repetitions=2, interval_minutes=100, difficulty=9)
+    add_card(engine, deck_id, "medium", now - timedelta(days=3), repetitions=2, interval_minutes=100, difficulty=5)
+    add_card(engine, deck_id, "low", now - timedelta(days=2), repetitions=2, interval_minutes=100, difficulty=2)
+    add_card(engine, deck_id, "unscored", now - timedelta(days=1), repetitions=2, interval_minutes=100)
 
     def session(focus: str) -> list[str]:
-        result = service.build_session(
-            deck_id=deck_id, user_id="u1", limit=4, new_pct=0, difficulty_focus=focus
-        )
+        result = service.build_session(deck_id=deck_id, user_id="u1", limit=4, new_pct=0, difficulty_focus=focus)
         return [c["front"] for c in result]
 
     assert session("any") == ["hard", "medium", "low", "unscored"]
@@ -197,20 +215,18 @@ def test_build_session_all_difficulty_focuses_smoke() -> None:
     assert session("low") == ["low", "unscored", "medium", "hard"]
 
 
-def _build_user_deck(user_id: str = "u1") -> tuple[object, CardRepository, int]:
+def _build_user_deck(user_id: str = "u1") -> tuple[Engine, CardRepository, int]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     repo = CardRepository(db_engine=engine)
     with engine.begin() as conn:
-        deck_id = conn.execute(
-            Deck.__table__.insert().values(name="D", user_id=user_id)
-        ).inserted_primary_key[0]
+        deck_id = conn.execute(Deck.__table__.insert().values(name="D", user_id=user_id)).inserted_primary_key[0]
     return engine, repo, deck_id
 
 
 def _add_card_returning_id(engine: Engine, deck_id: int, front: str) -> int:
     with engine.begin() as conn:
-        return conn.execute(
+        return conn.execute(  # type: ignore[no-any-return]
             Card.__table__.insert().values(front=front, back="back", deck_id=deck_id, due_at=_now())
         ).inserted_primary_key[0]
 

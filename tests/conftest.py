@@ -6,7 +6,7 @@ import sqlite3
 import zipfile
 import tempfile
 from unittest.mock import Mock
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Generator
 
 import pytest
 from fastapi import FastAPI
@@ -21,7 +21,7 @@ from ai_language_tutor.services.decks.service import DeckService
 
 
 @pytest.fixture
-def db_engine() -> Engine:
+def db_engine() -> Generator[Engine, None, None]:
     """In-memory SQLite engine with the full ORM schema created.
 
     Uses a single shared connection so the schema survives across the worker
@@ -57,7 +57,7 @@ def auth_client_factory(fake_user: SimpleNamespace) -> Callable[[FastAPI], objec
 
 
 @pytest.fixture
-def sample_apkg_content():
+def sample_apkg_content() -> Iterator[bytes]:
     """Create sample APKG file content for testing"""
     # Create a temporary directory
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -65,7 +65,7 @@ def sample_apkg_content():
         db_path = os.path.join(tmpdir, "collection.anki2")
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
-        
+
         # Create tables
         cursor.execute("""
             CREATE TABLE notes (
@@ -73,21 +73,21 @@ def sample_apkg_content():
                 flds TEXT
             )
         """)
-        
+
         cursor.execute("""
             CREATE TABLE cards (
                 id INTEGER PRIMARY KEY,
                 nid INTEGER
             )
         """)
-        
+
         cursor.execute("""
             CREATE TABLE col (
                 id INTEGER PRIMARY KEY,
                 crt INTEGER
             )
         """)
-        
+
         # Insert test data
         # TOEFL format: 15 fields
         fields = [
@@ -97,32 +97,40 @@ def sample_apkg_content():
             "definition",  # 3: back/definition
             "example sentence",  # 4: example
             "translation",  # 5: translation
-            "", "", "", "", "", "", "", "", ""  # remaining empty fields
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",  # remaining empty fields
         ]
         flds = "\x1f".join(fields)
-        
+
         cursor.execute("INSERT INTO notes (flds) VALUES (?)", (flds,))
         cursor.execute("INSERT INTO cards (nid) VALUES (1)")
         cursor.execute("INSERT INTO col (crt) VALUES (1234567890)")
-        
+
         conn.commit()
         conn.close()
-        
+
         # Create ZIP file
         apkg_path = os.path.join(tmpdir, "test.apkg")
         with zipfile.ZipFile(apkg_path, "w") as z:
             z.write(db_path, "collection.anki2")
             z.writestr("media", "{}")
-        
+
         # Read content
         with open(apkg_path, "rb") as f:
             content = f.read()
-        
+
         yield content
 
 
 @pytest.fixture
-def mock_deck_service():
+def mock_deck_service() -> Mock:
     """Mock DeckService for testing"""
     service = Mock(spec=DeckService)
     service.list_decks.return_value = []
@@ -133,7 +141,7 @@ def mock_deck_service():
 
 
 @pytest.fixture
-def mock_card_service():
+def mock_card_service() -> Mock:
     """Mock CardService for testing"""
     service = Mock(spec=CardService)
     service.create_card.return_value = {"id": 1}
@@ -145,15 +153,9 @@ def mock_card_service():
 
 
 @pytest.fixture
-def mock_apkg_parser():
+def mock_apkg_parser() -> Mock:
     """Mock APKGParser for testing"""
     parser = Mock()
-    parser.parse.return_value = [
-        Mock(front="word", back="definition", example="example sentence", raw_fields=[])
-    ]
-    parser.get_apkg_info.return_value = {
-        "is_valid": True,
-        "has_media": False,
-        "file_count": 2
-    }
+    parser.parse.return_value = [Mock(front="word", back="definition", example="example sentence", raw_fields=[])]
+    parser.get_apkg_info.return_value = {"is_valid": True, "has_media": False, "file_count": 2}
     return parser

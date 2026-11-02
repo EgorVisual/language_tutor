@@ -1,4 +1,3 @@
-
 from pydantic import Field, BaseModel
 from ai_language_tutor.services.cards.utils.scheduler import Grade
 from ai_language_tutor.services.cards.utils.card_status import CardStatus

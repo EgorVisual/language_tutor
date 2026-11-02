@@ -32,9 +32,7 @@ def build_service(db_engine: Engine, deck_id: int) -> StoryService:
 
 def create_deck(db_engine: Engine) -> int:
     with db_engine.begin() as conn:
-        result = conn.execute(
-            Deck.__table__.insert().values(name="Stories", language="en", user_id="u1")
-        )
+        result = conn.execute(Deck.__table__.insert().values(name="Stories", language="en", user_id="u1"))
         return int(result.inserted_primary_key[0])
 
 
@@ -57,9 +55,7 @@ def test_custom_genre_is_saved_with_its_text(db_engine: Engine) -> None:
     deck_id = create_deck(db_engine)
     service = build_service(db_engine, deck_id)
 
-    generated = service.generate(
-        deck_id, "u1", "medium", 3, "ru", genre="custom", genre_custom="pirates"
-    )
+    generated = service.generate(deck_id, "u1", "medium", 3, "ru", genre="custom", genre_custom="pirates")
 
     assert generated["genre"] == "custom"
     assert generated["genre_custom"] == "pirates"

@@ -29,9 +29,7 @@ def test_collect_from_exchange_creates_card_for_new_word() -> None:
     service = build_service(repo, deck_repo)
 
     raw = (
-        "Hello! Nice to meet you.\n---\n"
-        "**Upgrade:** Try **accommodate** — to provide with a room.\n"
-        "**Why:** because.\n"
+        "Hello! Nice to meet you.\n---\n**Upgrade:** Try **accommodate** — to provide with a room.\n**Why:** because.\n"
     )
 
     added = service.collect_from_exchange(raw, "u1")
@@ -60,9 +58,7 @@ def test_collect_from_exchange_skips_duplicates_and_headers() -> None:
 
     assert added == 1
     assert repo.create.call_count == 1
-    repo.create.assert_called_once_with(
-        front="world", back="the earth.", deck_id=5, translations={"ru": "the earth."}
-    )
+    repo.create.assert_called_once_with(front="world", back="the earth.", deck_id=5, translations={"ru": "the earth."})
 
 
 def test_collect_from_exchange_returns_zero_for_empty_text() -> None:

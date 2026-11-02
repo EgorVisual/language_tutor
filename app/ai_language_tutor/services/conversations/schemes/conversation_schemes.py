@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel
 from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
 

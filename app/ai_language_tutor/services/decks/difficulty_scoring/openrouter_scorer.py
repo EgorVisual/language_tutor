@@ -38,7 +38,7 @@ class OpenRouterDifficultyScorer(DifficultyScorer):
                     {"role": "user", "content": prompt},
                 ],
             )
-        except Exception:
+        except Exception:  # noqa: BLE001
             logger.exception("Difficulty scoring failed for batch of %d words", len(words))
             return []
 

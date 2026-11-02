@@ -1,4 +1,3 @@
-
 from core.database import engine
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
@@ -57,12 +56,7 @@ class StoryRepository:
 
     def fetch_by_deck(self, deck_id: int) -> list[Story]:
         with Session(self._engine) as session:
-            return (
-                session.query(Story)
-                .filter(Story.deck_id == deck_id)
-                .order_by(Story.created_at.desc())
-                .all()
-            )
+            return session.query(Story).filter(Story.deck_id == deck_id).order_by(Story.created_at.desc()).all()
 
     def fetch_recent_titles(self, deck_id: int, limit: int = 5) -> list[str]:
         with Session(self._engine) as session:

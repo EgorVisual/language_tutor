@@ -1,4 +1,3 @@
-
 from core.config import SETTINGS
 from core.log_config import logger
 from core.openrouter import openrouter_client
@@ -21,7 +20,7 @@ class OpenRouterChatGenerator(ChatGenerator):
                 stream=chat_payload.streaming,
             )
 
-            return completion
+            return completion  # type: ignore[no-any-return]
         except Exception as _:
             answer = "Сервис OpenRouter сейчас недоступен, обратитесь с запросом позднее"
             self.__logger.exception(answer)

@@ -10,7 +10,7 @@ def make_request(**overrides: object) -> StoryRequest:
         "translation_language": "ru",
     }
     values.update(overrides)
-    return StoryRequest(**values)  # type: ignore[arg-type]
+    return StoryRequest(**values)
 
 
 def test_level_five_uses_c1_grammar_and_long_sentences() -> None:

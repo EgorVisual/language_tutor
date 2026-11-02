@@ -141,9 +141,7 @@ async def translate_card(
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> TranslateCardResponse:
     try:
-        result = card_service.translate_card(
-            card_id, current_user.id, support_language=current_user.support_language
-        )
+        result = card_service.translate_card(card_id, current_user.id, support_language=current_user.support_language)
     except TranslationUnavailableError:
         raise HTTPException(status_code=502, detail="Translation failed")
     if result is None:

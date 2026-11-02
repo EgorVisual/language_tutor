@@ -11,8 +11,8 @@ class MessageMapper:
             "conversation_id": message.conversation_id,
             "role": message.role,
             "content": message.content,
-        "timestamp": message.timestamp.isoformat(),
-    }
+            "timestamp": message.timestamp.isoformat(),
+        }
 
 
 message_to_dict = MessageMapper.to_dict

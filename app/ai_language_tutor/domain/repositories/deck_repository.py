@@ -19,11 +19,7 @@ class DeckRepository:
         self._engine = db_engine or engine
 
     def _get_or_create(self, session: Session, user_id: str, name: str, language: str) -> Deck:
-        deck = (
-            session.query(Deck)
-            .filter(Deck.user_id == user_id, Deck.name == name, Deck.language == language)
-            .first()
-        )
+        deck = session.query(Deck).filter(Deck.user_id == user_id, Deck.name == name, Deck.language == language).first()
         if deck is None:
             deck = Deck(user_id=user_id, name=name, language=language)
             session.add(deck)
@@ -63,21 +59,13 @@ class DeckRepository:
             result: list[tuple[Deck, int, int, Any, int, int]] = []
             for deck in session.query(Deck).filter(Deck.user_id == user_id).order_by(Deck.created_at).all():
                 total = session.query(Card).filter(Card.deck_id == deck.id).count()
-                due = (
-                    session.query(Card)
-                    .filter(Card.deck_id == deck.id, Card.due_at <= now)
-                    .count()
-                )
+                due = session.query(Card).filter(Card.deck_id == deck.id, Card.due_at <= now).count()
                 avg_difficulty = (
                     session.query(func.avg(Card.difficulty))
                     .filter(Card.deck_id == deck.id, Card.difficulty.isnot(None))
                     .scalar()
                 )
-                scored = (
-                    session.query(Card)
-                    .filter(Card.deck_id == deck.id, Card.difficulty.isnot(None))
-                    .count()
-                )
+                scored = session.query(Card).filter(Card.deck_id == deck.id, Card.difficulty.isnot(None)).count()
                 unscored = total - scored
                 result.append((deck, total, due, avg_difficulty, scored, unscored))
             return result
@@ -96,7 +84,7 @@ class DeckRepository:
             deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
             if deck is None:
                 return False
-            deck.name = name
+            deck.name = name  # type: ignore[assignment]
             session.commit()
             return True
 

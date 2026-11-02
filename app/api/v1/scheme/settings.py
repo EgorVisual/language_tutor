@@ -15,4 +15,4 @@ class UpdateSettingsRequest(BaseModel):
     @field_validator("support_language")
     @classmethod
     def validate_support_language(cls, value: str) -> str:
-        return ensure_known_language(value)
+        return ensure_known_language(value)  # type: ignore[no-any-return]

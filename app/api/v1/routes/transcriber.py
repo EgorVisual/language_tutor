@@ -1,4 +1,5 @@
 from http import HTTPStatus
+from collections.abc import Callable
 
 from fastapi import File, Form, Depends, APIRouter, UploadFile, HTTPException
 from pydantic import BaseModel
@@ -11,11 +12,13 @@ from ai_language_tutor.languages.registry import is_registered
 
 router = APIRouter(prefix="/transcriber")
 
-def validate_json(model: type[BaseModel]):
-    def wrapper(body: str = Form(...)):
-            return model.parse_raw(body)
+
+def validate_json(model: type[BaseModel]) -> Callable[..., BaseModel]:
+    def wrapper(body: str = Form(...)) -> BaseModel:
+        return model.parse_raw(body)
 
     return wrapper
+
 
 @router.post(
     "/",
@@ -25,13 +28,13 @@ def validate_json(model: type[BaseModel]):
     response_model=str,
 )
 async def get_audio_transcribation(
-    audio_file: UploadFile = File(),
+    audio_file: UploadFile = File(),  # noqa: B008
     language: str | None = Form(None),
     current_user: User = Depends(get_current_user),  # noqa: B008
-    transcriber: Transcriber = Depends(get_transcriber),
+    transcriber: Transcriber = Depends(get_transcriber),  # noqa: B008
 ) -> str:
     if language is not None and not is_registered(language):
         raise HTTPException(status_code=422, detail="Unknown language code")
     audio = await audio_file.read()
     transcription = transcriber.transcribe(audio, language=language)
-    return transcription
+    return transcription  # type: ignore[no-any-return]

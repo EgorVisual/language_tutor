@@ -102,8 +102,9 @@ class DeckService:
     ) -> dict[str, Any]:
         """Import cards from APKG file into specified deck."""
         import time
+
         start_time = time.time()
-        
+
         # Check if deck exists
         deck = self._repository.get_by_id(deck_id, user_id)
         if deck is None:
@@ -117,11 +118,10 @@ class DeckService:
         try:
             import io
             import zipfile
+
             zipfile.ZipFile(io.BytesIO(file_content))
         except zipfile.BadZipFile:
             raise ValueError("File is not a valid ZIP archive")
-        except Exception:
-            pass  # Other errors will be caught during parsing
 
         # Parse APKG file
         parser = APKGParser(file_content)
@@ -144,12 +144,12 @@ class DeckService:
                     support_language=support_language,
                 )
                 imported += 1
-            except CardAlreadyExistsError:
+            except CardAlreadyExistsError:  # noqa: PERF203
                 # Duplicate card - skip silently as per requirements
                 duplicate_skipped += 1
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 failed += 1
-                errors.append(f"Card {i+1} ('{apkg_card.front[:30]}...'): {str(e)[:100]}")
+                errors.append(f"Card {i + 1} ('{apkg_card.front[:30]}...'): {str(e)[:100]}")
 
         # Add parse errors to errors list
         errors.extend(result.parse_errors)
@@ -170,7 +170,7 @@ class DeckService:
             "cards_per_second": round(imported / processing_time, 2) if processing_time > 0 else 0,
             "errors": errors[:20],  # Limit error list size
             "has_more_errors": len(errors) > 20,
-            "error_count": len(errors)
+            "error_count": len(errors),
         }
 
     def import_txt(
@@ -183,6 +183,7 @@ class DeckService:
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any]:
         import time
+
         start_time = time.time()
 
         deck = self._repository.get_by_id(deck_id, user_id)
@@ -218,11 +219,11 @@ class DeckService:
                     support_language=support_language,
                 )
                 imported += 1
-            except CardAlreadyExistsError:
+            except CardAlreadyExistsError:  # noqa: PERF203
                 duplicate_skipped += 1
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 failed += 1
-                errors.append(f"Card {i+1} ('{txt_card.front[:30]}...'): {e!s}"[:100])
+                errors.append(f"Card {i + 1} ('{txt_card.front[:30]}...'): {e!s}"[:100])
 
         errors.extend(result.parse_errors)
 
@@ -301,6 +302,7 @@ class DeckService:
     ) -> dict[str, Any]:
         """Import cards from a native deck file into an existing deck."""
         import time
+
         start_time = time.time()
 
         deck = self._repository.get_by_id(deck_id, user_id)
@@ -333,9 +335,9 @@ class DeckService:
                     support_language=support_language,
                 )
                 imported += 1
-            except CardAlreadyExistsError:
+            except CardAlreadyExistsError:  # noqa: PERF203
                 duplicate_skipped += 1
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 failed += 1
                 errors.append(f"Card {i + 1} ('{deck_card.front[:30]}...'): {e!s}"[:100])
 

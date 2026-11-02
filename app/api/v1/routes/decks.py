@@ -4,6 +4,7 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import File, Depends, Response, APIRouter, UploadFile, HTTPException
+from core.log_config import logger
 from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from core.dependecies.decks import get_deck_service, get_daily_goal_service, get_deck_processing_service
@@ -144,7 +145,7 @@ async def process_deck(
 @router.post("/{deck_id}/import-apkg", status_code=HTTPStatus.OK, response_model=ApkgImportResponse)
 async def import_apkg(
     deck_id: int,
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008
     current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
@@ -152,34 +153,26 @@ async def import_apkg(
     """Import cards from APKG file into specified deck."""
     # Validate file extension
     if not file.filename or not file.filename.lower().endswith(".apkg"):
-        raise HTTPException(
-            status_code=400,
-            detail="File must be an APKG file (.apkg extension)"
-        )
+        raise HTTPException(status_code=400, detail="File must be an APKG file (.apkg extension)")
 
     try:
         # Read file content with size limit
         max_size = 250 * 1024 * 1024  # 250MB
         content = await file.read()
-        
+
         # Check file size before processing
         if len(content) > max_size:
-            raise HTTPException(
-                status_code=400,
-                detail="File size exceeds maximum limit of 250MB"
-            )
-        
+            raise HTTPException(status_code=400, detail="File size exceeds maximum limit of 250MB")
+
         # Validate basic ZIP structure
         import io
         import zipfile
+
         try:
             zipfile.ZipFile(io.BytesIO(content))
         except zipfile.BadZipFile:
-            raise HTTPException(
-                status_code=400,
-                detail="File is not a valid ZIP archive"
-            )
-        
+            raise HTTPException(status_code=400, detail="File is not a valid ZIP archive")
+
         # Import APKG
         result = deck_service.import_apkg(
             deck_id=deck_id,
@@ -188,9 +181,9 @@ async def import_apkg(
             card_service=card_service,
             support_language=current_user.support_language,
         )
-        
+
         return ApkgImportResponse(**result)
-        
+
     except HTTPException:
         raise  # Re-raise HTTP exceptions
     except ValueError as e:
@@ -206,52 +199,33 @@ async def import_apkg(
         else:
             raise HTTPException(status_code=400, detail=f"Validation error: {e!s}")
     except zipfile.BadZipFile:
-        raise HTTPException(
-            status_code=400,
-            detail="File is not a valid ZIP archive"
-        )
-    except Exception as e:
-        # Log unexpected errors (in production would use proper logging)
-        import traceback
-        print(f"Unexpected error during APKG import: {e!s}")
-        print(traceback.format_exc())
-        
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error during file import"
-        )
+        raise HTTPException(status_code=400, detail="File is not a valid ZIP archive")
+    except Exception:  # noqa: BLE001
+        logger.exception("Unexpected error during APKG import")
+        raise HTTPException(status_code=500, detail="Internal server error during file import")
 
 
 @router.post("/{deck_id}/import-txt", status_code=HTTPStatus.OK, response_model=TxtImportResponse)
 async def import_txt(
     deck_id: int,
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008
     current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> TxtImportResponse:
     if not file.filename or not file.filename.lower().endswith(".txt"):
-        raise HTTPException(
-            status_code=400,
-            detail="File must be a TXT file (.txt extension)"
-        )
+        raise HTTPException(status_code=400, detail="File must be a TXT file (.txt extension)")
 
     try:
         max_size = 50 * 1024 * 1024
         content = await file.read()
 
         if len(content) > max_size:
-            raise HTTPException(
-                status_code=400,
-                detail="File size exceeds maximum limit of 50MB"
-            )
+            raise HTTPException(status_code=400, detail="File size exceeds maximum limit of 50MB")
 
         text_preview = content[:2000].decode("utf-8", errors="ignore")
         if "#separator:" not in text_preview:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid TXT file: missing #separator directive"
-            )
+            raise HTTPException(status_code=400, detail="Invalid TXT file: missing #separator directive")
 
         result = deck_service.import_txt(
             deck_id=deck_id,
@@ -274,14 +248,9 @@ async def import_txt(
             raise HTTPException(status_code=400, detail=str(e))
         else:
             raise HTTPException(status_code=400, detail=f"Validation error: {e!s}")
-    except Exception as e:
-        import traceback
-        print(f"Unexpected error during TXT import: {e!s}")
-        print(traceback.format_exc())
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error during file import"
-        )
+    except Exception:  # noqa: BLE001
+        logger.exception("Unexpected error during TXT import")
+        raise HTTPException(status_code=500, detail="Internal server error during file import")
 
 
 @router.post("/{deck_id}/export", status_code=HTTPStatus.OK)
@@ -308,10 +277,7 @@ async def export_deck(
 
     content = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
     ascii_filename = filename.encode("ascii", "ignore").decode("ascii") or "deck.deck.json"
-    disposition = (
-        f'attachment; filename="{ascii_filename}"; '
-        f"filename*=UTF-8''{quote(filename)}"
-    )
+    disposition = f"attachment; filename=\"{ascii_filename}\"; filename*=UTF-8''{quote(filename)}"
     return Response(
         content=content,
         media_type="application/json; charset=utf-8",
@@ -322,27 +288,21 @@ async def export_deck(
 @router.post("/{deck_id}/import-deck", status_code=HTTPStatus.OK, response_model=DeckImportResponse)
 async def import_deck(
     deck_id: int,
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008
     current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> DeckImportResponse:
     """Import cards from a native .deck.json file into specified deck."""
     if not file.filename or not file.filename.lower().endswith(".deck.json"):
-        raise HTTPException(
-            status_code=400,
-            detail="File must be a deck file (.deck.json extension)"
-        )
+        raise HTTPException(status_code=400, detail="File must be a deck file (.deck.json extension)")
 
     try:
         max_size = 50 * 1024 * 1024
         content = await file.read()
 
         if len(content) > max_size:
-            raise HTTPException(
-                status_code=400,
-                detail="File size exceeds maximum limit of 50MB"
-            )
+            raise HTTPException(status_code=400, detail="File size exceeds maximum limit of 50MB")
 
         result = deck_service.import_deck_file(
             deck_id=deck_id,
@@ -362,11 +322,6 @@ async def import_deck(
         if "exceeds maximum size" in str(e):
             raise HTTPException(status_code=400, detail=str(e))
         raise HTTPException(status_code=400, detail=f"Invalid deck file: {e!s}")
-    except Exception as e:
-        import traceback
-        print(f"Unexpected error during deck file import: {e!s}")
-        print(traceback.format_exc())
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error during file import"
-        )
+    except Exception:  # noqa: BLE001
+        logger.exception("Unexpected error during deck file import")
+        raise HTTPException(status_code=500, detail="Internal server error during file import")

@@ -5,7 +5,7 @@ Revises: db72d3b3b5d0
 Create Date: 2026-09-14 21:38:21.365282
 
 """
-from typing import Union
+
 from collections.abc import Sequence
 
 from alembic import op
@@ -14,9 +14,9 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = "fc24b54fddd4"
-down_revision: Union[str, Sequence[str], None] = "db72d3b3b5d0"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "db72d3b3b5d0"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

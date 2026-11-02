@@ -204,9 +204,7 @@ def test_translate_text_returns_translation() -> None:
     response = _run(translate_text(TranslateRequest(text="bank"), make_user(), translator))
 
     assert response.translation == "банк"
-    translator.translate_batch.assert_called_once_with(
-        [("bank", "")], source_language="en", target_language="ru"
-    )
+    translator.translate_batch.assert_called_once_with([("bank", "")], source_language="en", target_language="ru")
 
 
 def test_translate_text_failure_returns_502() -> None:

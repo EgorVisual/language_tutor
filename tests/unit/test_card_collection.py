@@ -34,9 +34,7 @@ def test_collect_uses_explicit_deck_when_available() -> None:
     deck_repository.get_by_id.return_value = deck
     service = build_service(repository, deck_repository)
 
-    added = service.collect_from_exchange(
-        RAW_RESPONSE, "u1", deck_id=5, language="en", support_language="ru"
-    )
+    added = service.collect_from_exchange(RAW_RESPONSE, "u1", deck_id=5, language="en", support_language="ru")
 
     assert added == 2
     deck_repository.get_or_create_default_for_language.assert_not_called()

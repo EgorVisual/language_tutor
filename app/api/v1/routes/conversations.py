@@ -51,10 +51,7 @@ async def list_profiles(
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> list[dict[str, str]]:
     pack = get_language(current_user.support_language)
-    return [
-        {"key": key, **_localized_profile_meta(pack, key)}
-        for key in PROFILES
-    ]
+    return [{"key": key, **_localized_profile_meta(pack, key)} for key in PROFILES]
 
 
 @router.get("/", status_code=HTTPStatus.OK)

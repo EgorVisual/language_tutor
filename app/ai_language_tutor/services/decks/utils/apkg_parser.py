@@ -1,3 +1,7 @@
+import io
+import os
+import re
+from typing import Any
 import sqlite3
 import zipfile
 import tempfile
@@ -20,7 +24,7 @@ class ApkgImportResult:
 
 
 class APKGParser:
-    def __init__(self, file_content: bytes):
+    def __init__(self, file_content: bytes) -> None:
         self.file_content = file_content
         self.parse_errors: list[str] = []
 
@@ -61,18 +65,16 @@ class APKGParser:
 
                         if total_notes == 0:
                             self.parse_errors.append("No notes found in APKG file")
-                            return ApkgImportResult(
-                                cards=cards,
-                                total_notes=0,
-                                parse_errors=self.parse_errors
-                            )
-                        
+                            return ApkgImportResult(cards=cards, total_notes=0, parse_errors=self.parse_errors)
+
                         # Check for Anki update message files
                         if total_notes == 1:
                             cursor.execute("SELECT flds FROM notes LIMIT 1")
                             sample_note = cursor.fetchone()
                             if sample_note and sample_note[0]:
-                                first_field = sample_note[0].split("\x1f")[0] if "\x1f" in sample_note[0] else sample_note[0]
+                                first_field = (
+                                    sample_note[0].split("\x1f")[0] if "\x1f" in sample_note[0] else sample_note[0]
+                                )
                                 if "Please update to the latest Anki version" in first_field:
                                     raise ValueError(
                                         "APKG file requires Anki update. "
@@ -85,44 +87,38 @@ class APKGParser:
                         for i, (flds,) in enumerate(notes):
                             try:
                                 if not flds or not isinstance(flds, str):
-                                    self.parse_errors.append(f"Note {i+1}: invalid field data")
+                                    self.parse_errors.append(f"Note {i + 1}: invalid field data")
                                     continue
-                                    
+
                                 card = self._parse_note_fields(flds, i)
                                 if card:
                                     # Additional validation
                                     if not card.front or not card.back:
-                                        self.parse_errors.append(f"Note {i+1}: empty front/back after parsing")
+                                        self.parse_errors.append(f"Note {i + 1}: empty front/back after parsing")
                                     elif len(card.front) > 500 or len(card.back) > 2000:
-                                        self.parse_errors.append(f"Note {i+1}: field too long")
+                                        self.parse_errors.append(f"Note {i + 1}: field too long")
                                     else:
                                         cards.append(card)
-                            except Exception as e:
-                                self.parse_errors.append(f"Note {i+1}: unexpected error - {e!s}")
+                            except Exception as e:  # noqa: BLE001
+                                self.parse_errors.append(f"Note {i + 1}: unexpected error - {e!s}")
 
                         conn.close()
                     except sqlite3.Error as e:
                         raise ValueError(f"Database error: {e!s}")
                     finally:
-                        import os
                         if os.path.exists(db_path):
                             os.unlink(db_path)
             except zipfile.BadZipFile:
                 raise ValueError("Invalid ZIP archive")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 raise ValueError(f"Failed to parse APKG file: {e!s}")
             finally:
-                import os
                 if os.path.exists(tmp_path):
                     os.unlink(tmp_path)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             raise ValueError(f"File processing error: {e!s}")
 
-        return ApkgImportResult(
-            cards=cards,
-            total_notes=total_notes,
-            parse_errors=self.parse_errors
-        )
+        return ApkgImportResult(cards=cards, total_notes=total_notes, parse_errors=self.parse_errors)
 
     def _parse_note_fields(self, flds: str, note_index: int) -> ApkgCard | None:
         """Parse note fields and map to Card model for TOEFL format."""
@@ -138,11 +134,11 @@ class APKGParser:
             card = self._try_basic_mapping(fields, note_index)
             if card:
                 return card
-                
-            self.parse_errors.append(f"Note {note_index+1}: could not map any fields")
+
+            self.parse_errors.append(f"Note {note_index + 1}: could not map any fields")
             return None
-        except Exception as e:
-            self.parse_errors.append(f"Note {note_index+1}: failed to parse fields - {e!s}")
+        except Exception as e:  # noqa: BLE001
+            self.parse_errors.append(f"Note {note_index + 1}: failed to parse fields - {e!s}")
             return None
 
     def _try_toefl_mapping(self, fields: list[str], note_index: int) -> ApkgCard | None:
@@ -161,11 +157,11 @@ class APKGParser:
 
     def _try_basic_mapping(self, fields: list[str], note_index: int) -> ApkgCard | None:
         """Try basic field mapping for simpler formats."""
-        front = None
-        back = None
-        example = None
+        front: str | None = None
+        back: str | None = None
+        example: str | None = None
 
-        for i, field in enumerate(fields):
+        for field in fields:
             if field:
                 if front is None:
                     front = field
@@ -184,23 +180,18 @@ class APKGParser:
         front = self._clean_html(front)
         back = self._clean_html(back)
         example = self._clean_html(example) if example else None
-        
+
         return ApkgCard(
             front=front,
             back=back,
             example=example,
-            raw_fields=raw_fields if len(raw_fields) > 10 else None  # Save for debugging
+            raw_fields=raw_fields if len(raw_fields) > 10 else None,  # Save for debugging
         )
 
     def _clean_html(self, text: str) -> str:
         """Basic HTML cleaning - remove simple tags."""
-        # Replace common HTML entities
-        text = text.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
-        
-        # Remove simple HTML tags (non-nested)
-        import re
         text = re.sub(r"<[^>]+>", "", text)
-        
+        text = text.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
         return text.strip()
 
     @staticmethod
@@ -210,23 +201,19 @@ class APKGParser:
         return len(file_content) <= max_size_bytes
 
     @staticmethod
-    def get_apkg_info(file_content: bytes) -> dict[str, any]:
+    def get_apkg_info(file_content: bytes) -> dict[str, Any]:
         """Get basic info about APKG file without full parsing."""
         try:
-            with zipfile.ZipFile(tempfile.NamedTemporaryFile(suffix=".apkg")) as tmp:
-                tmp.write(file_content)
-                tmp.flush()
+            with zipfile.ZipFile(io.BytesIO(file_content)) as z:
+                file_list = z.namelist()
+                has_collection = "collection.anki2" in file_list
+                has_media = "media" in file_list
 
-                with zipfile.ZipFile(tmp.name, "r") as z:
-                    file_list = z.namelist()
-                    has_collection = "collection.anki2" in file_list
-                    has_media = "media" in file_list
-                    
-                    return {
-                        "is_valid": has_collection,
-                        "has_media": has_media,
-                        "file_count": len(file_list),
-                        "collection_size": z.getinfo("collection.anki2").file_size if has_collection else 0
-                    }
-        except:
+                return {
+                    "is_valid": has_collection,
+                    "has_media": has_media,
+                    "file_count": len(file_list),
+                    "collection_size": z.getinfo("collection.anki2").file_size if has_collection else 0,
+                }
+        except zipfile.BadZipFile:
             return {"is_valid": False, "error": "Not a valid ZIP file"}

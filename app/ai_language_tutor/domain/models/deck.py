@@ -24,6 +24,4 @@ class Deck(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False, default=_now, onupdate=_now)
     daily_goal = Column(Integer, nullable=True)
 
-    cards = relationship(
-        "Card", back_populates="deck", cascade="all, delete-orphan"
-    )
+    cards = relationship("Card", back_populates="deck", cascade="all, delete-orphan")

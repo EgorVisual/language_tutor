@@ -3,6 +3,7 @@ from urllib.parse import unquote
 from unittest.mock import Mock
 from collections.abc import Callable
 
+from httpx import Response
 from fastapi import FastAPI
 from sqlalchemy.engine import Engine
 from fastapi.testclient import TestClient
@@ -44,7 +45,7 @@ def build_client(db_engine: Engine, factory: Callable[[FastAPI], TestClient]) ->
 
 
 def _create_deck(db_engine: Engine, user_id: str = "user-1", name: str = "Deck") -> int:
-    return DeckRepository(db_engine).create(user_id, name).id
+    return DeckRepository(db_engine).create(user_id, name).id  # type: ignore[no-any-return]
 
 
 def _create_card(db_engine: Engine, deck_id: int, front: str, back: str, **kwargs: object) -> None:
@@ -67,16 +68,14 @@ def _deck_file(cards: list[dict[str, object]], **overrides: object) -> bytes:
     return json.dumps(payload, ensure_ascii=False).encode("utf-8")
 
 
-def _upload(client: TestClient, deck_id: int, content: bytes, filename: str = "example.deck.json"):
+def _upload(client: TestClient, deck_id: int, content: bytes, filename: str = "example.deck.json") -> Response:
     return client.post(
         f"/api/v1/decks/{deck_id}/import-deck",
         files={"file": (filename, content, "application/json")},
     )
 
 
-def test_export_default_fields(
-    db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]
-) -> None:
+def test_export_default_fields(db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]) -> None:
     deck_id = _create_deck(db_engine, name="TOEFL")
     _create_card(db_engine, deck_id, "abate", "уменьшаться", example="The storm abated.", translation="утихать")
     client = build_client(db_engine, auth_client_factory)
@@ -95,9 +94,7 @@ def test_export_default_fields(
     assert "difficulty" not in card
 
 
-def test_export_omits_personal_fields(
-    db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]
-) -> None:
+def test_export_omits_personal_fields(db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]) -> None:
     deck_id = _create_deck(db_engine)
     _create_card(db_engine, deck_id, "word", "meaning")
     client = build_client(db_engine, auth_client_factory)
@@ -123,9 +120,7 @@ def test_export_omits_personal_fields(
     }
 
 
-def test_export_only_required_fields(
-    db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]
-) -> None:
+def test_export_only_required_fields(db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]) -> None:
     deck_id = _create_deck(db_engine)
     _create_card(db_engine, deck_id, "word", "meaning", example="Example")
     client = build_client(db_engine, auth_client_factory)
@@ -160,9 +155,7 @@ def test_export_foreign_deck_returns_404(
     assert client.post(f"/api/v1/decks/{foreign_deck_id}/export", json={}).status_code == 404
 
 
-def test_export_rejects_unknown_field(
-    db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]
-) -> None:
+def test_export_rejects_unknown_field(db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]) -> None:
     deck_id = _create_deck(db_engine)
     client = build_client(db_engine, auth_client_factory)
 
@@ -185,9 +178,7 @@ def test_export_cyrillic_deck_name_filename(
     assert unquote(disposition.split("filename*=UTF-8''")[1]) == "Слова TOEFL.deck.json"
 
 
-def test_import_deck_file_success(
-    db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]
-) -> None:
+def test_import_deck_file_success(db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]) -> None:
     deck_id = _create_deck(db_engine)
     client = build_client(db_engine, auth_client_factory)
     content = _deck_file(
@@ -213,9 +204,7 @@ def test_import_deck_file_success(
     assert stored["keen"].difficulty == 7
 
 
-def test_imported_cards_are_fresh(
-    db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]
-) -> None:
+def test_imported_cards_are_fresh(db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]) -> None:
     deck_id = _create_deck(db_engine)
     client = build_client(db_engine, auth_client_factory)
 
@@ -299,9 +288,7 @@ def test_import_rejects_unsupported_version(
     assert _upload(client, deck_id, _deck_file([], version=99)).status_code == 400
 
 
-def test_import_rejects_invalid_json(
-    db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]
-) -> None:
+def test_import_rejects_invalid_json(db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]) -> None:
     deck_id = _create_deck(db_engine)
     client = build_client(db_engine, auth_client_factory)
 
@@ -319,9 +306,7 @@ def test_import_rejects_wrong_extension(
     assert response.status_code == 400
 
 
-def test_import_file_too_large(
-    db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]
-) -> None:
+def test_import_file_too_large(db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]) -> None:
     deck_id = _create_deck(db_engine)
     client = build_client(db_engine, auth_client_factory)
 
@@ -342,9 +327,7 @@ def test_import_foreign_deck_returns_404(
     assert response.status_code == 404
 
 
-def test_export_then_import_round_trip(
-    db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]
-) -> None:
+def test_export_then_import_round_trip(db_engine: Engine, auth_client_factory: Callable[[FastAPI], TestClient]) -> None:
     source_deck_id = _create_deck(db_engine, name="Source")
     _create_card(db_engine, source_deck_id, "abate", "уменьшаться", example="The storm abated.", translation="утихать")
     target_deck_id = _create_deck(db_engine, name="Target")

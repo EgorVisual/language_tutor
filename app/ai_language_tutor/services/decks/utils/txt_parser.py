@@ -148,7 +148,7 @@ def _is_sentence_field(text: str) -> bool:
 
 
 class TxtParser:
-    def __init__(self, file_content: bytes):
+    def __init__(self, file_content: bytes) -> None:
         self.file_content = file_content
         self.parse_errors: list[str] = []
 
@@ -158,7 +158,7 @@ class TxtParser:
         except UnicodeDecodeError:
             try:
                 text = self.file_content.decode("latin-1")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 raise ValueError(f"Cannot decode file: {e!s}")
 
         lines = text.splitlines()
@@ -166,7 +166,7 @@ class TxtParser:
             return TxtImportResult(parse_errors=["Empty file"])
 
         header = self._parse_header(lines)
-        data_lines = lines[self._header_line_count(lines):]
+        data_lines = lines[self._header_line_count(lines) :]
 
         cards: list[TxtCard] = []
         skip_cols = set()
@@ -182,7 +182,7 @@ class TxtParser:
                 card = self._classify_fields(fields, skip_cols)
                 if card is not None:
                     cards.append(card)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 self.parse_errors.append(f"Line {line_num}: {e!s}")
 
         return TxtImportResult(
@@ -278,8 +278,7 @@ class TxtParser:
                     word = c
                     word_idx = idx
                     break
-            if word is not None:
-                assert word_idx is not None
+            if word is not None and word_idx is not None:
                 used_indices.add(word_idx)
                 for idx, c in ipa_candidates:
                     if _word_count(c) == _word_count(word):
@@ -292,8 +291,7 @@ class TxtParser:
                     word = c
                     word_idx = idx
                     break
-            if word is not None:
-                assert word_idx is not None
+            if word is not None and word_idx is not None:
                 used_indices.add(word_idx)
                 for idx, c in ipa_candidates:
                     transcription_parts.append(c)

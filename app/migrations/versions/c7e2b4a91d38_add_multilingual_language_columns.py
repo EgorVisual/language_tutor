@@ -5,7 +5,8 @@ Revises: 4b2cf6d78b86
 Create Date: 2026-10-22 04:12:33.482910
 
 """
-from typing import Any, Union
+
+from typing import Any
 from collections.abc import Callable, Sequence
 
 from alembic import op
@@ -16,9 +17,9 @@ from ai_language_tutor.domain.data_migrations import sentences_to_legacy_sentenc
 
 # revision identifiers, used by Alembic.
 revision: str = "c7e2b4a91d38"
-down_revision: Union[str, Sequence[str], None] = "f9d49a599df0"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "f9d49a599df0"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 JSON_TYPE = sa.JSON().with_variant(postgresql.JSONB(astext_type=sa.Text()), "postgresql")
@@ -68,9 +69,7 @@ def upgrade() -> None:
         "cards",
         sa.Column("translations", JSON_TYPE, nullable=False, server_default="{}"),
     )
-    op.execute(
-        "UPDATE cards SET translations = jsonb_build_object('ru', translation) WHERE translation IS NOT NULL"
-    )
+    op.execute("UPDATE cards SET translations = jsonb_build_object('ru', translation) WHERE translation IS NOT NULL")
     op.drop_column("cards", "translation")
 
     _convert_stories_sentences(sentences_to_text_translation)
@@ -109,6 +108,4 @@ def _convert_stories_sentences(converter: Callable[[Any], Any]) -> None:
         converted = converter(sentences)
         if converted == sentences:
             continue
-        connection.execute(
-            sa.update(stories).where(stories.c.id == row.id).values(sentences=converted)
-        )
+        connection.execute(sa.update(stories).where(stories.c.id == row.id).values(sentences=converted))

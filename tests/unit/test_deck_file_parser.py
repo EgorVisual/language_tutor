@@ -1,10 +1,11 @@
 import json
+from collections.abc import Sequence
 
 import pytest
 from ai_language_tutor.services.decks.utils.deck_file_parser import DeckFileParser
 
 
-def build_file(cards: list[object], **overrides: object) -> bytes:
+def build_file(cards: Sequence[object], **overrides: object) -> bytes:
     payload: dict[str, object] = {
         "format": "language-tutor-deck",
         "version": 1,
