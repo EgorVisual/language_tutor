@@ -23,31 +23,58 @@ def make_card(
     return card
 
 
-def test_errors_bucket_has_highest_priority() -> None:
-    error_card = make_card(1, "errored", lapses=3, review_count=3)
+def test_again_ratio_bucket_has_highest_priority() -> None:
+    reviewed = make_card(1, "reviewed", lapses=1, review_count=4)
     new_card = make_card(2, "newbie", review_count=0, created_at=datetime(2025, 1, 1, tzinfo=timezone.utc))
 
-    assert select_target_words([new_card, error_card], "small") == ["errored", "newbie"]
+    assert select_target_words([new_card, reviewed], "small") == ["reviewed", "newbie"]
 
 
-def test_new_cards_come_before_hard_cards() -> None:
-    new_card = make_card(1, "fresh", review_count=0, ease_factor=2.5)
-    hard_card = make_card(2, "tough", review_count=4, ease_factor=1.8)
+def test_words_sorted_by_descending_again_ratio() -> None:
+    low = make_card(1, "low", lapses=1, review_count=4)
+    high = make_card(2, "high", lapses=3, review_count=4)
+    mid = make_card(3, "mid", lapses=2, review_count=4)
 
-    assert select_target_words([hard_card, new_card], "small") == ["fresh", "tough"]
-
-
-def test_hard_bucket_selected_by_low_ease_factor() -> None:
-    easier = make_card(1, "easier", review_count=2, ease_factor=2.1)
-    hardest = make_card(2, "hardest", review_count=2, ease_factor=1.6)
-
-    assert select_target_words([easier, hardest], "small") == ["hardest", "easier"]
+    assert select_target_words([low, high, mid], "small") == ["high", "mid", "low"]
 
 
-def test_cards_above_ease_threshold_are_excluded() -> None:
-    card = make_card(1, "stable", review_count=5, ease_factor=2.6)
+def test_equal_ratio_tie_broken_by_lapses() -> None:
+    fewer_lapses = make_card(1, "fewer", lapses=1, review_count=2)
+    more_lapses = make_card(2, "more", lapses=3, review_count=6)
 
-    assert select_target_words([card], "small") == []
+    assert select_target_words([fewer_lapses, more_lapses], "small") == ["more", "fewer"]
+
+
+def test_new_cards_fill_after_again_ratio() -> None:
+    reviewed = make_card(1, "reviewed", lapses=2, review_count=3)
+    older_new = make_card(2, "older_new", review_count=0, created_at=datetime(2024, 1, 1, tzinfo=timezone.utc))
+    newer_new = make_card(3, "newer_new", review_count=0, created_at=datetime(2025, 6, 1, tzinfo=timezone.utc))
+
+    assert select_target_words([older_new, reviewed, newer_new], "small") == [
+        "reviewed",
+        "newer_new",
+        "older_new",
+    ]
+
+
+def test_new_cards_ordered_by_recency() -> None:
+    older = make_card(1, "older", review_count=0, created_at=datetime(2024, 1, 1, tzinfo=timezone.utc))
+    newer = make_card(2, "newer", review_count=0, created_at=datetime(2025, 6, 1, tzinfo=timezone.utc))
+
+    assert select_target_words([older, newer], "small") == ["newer", "older"]
+
+
+def test_reviewed_hard_cards_sorted_by_ratio_not_ease() -> None:
+    high_ratio = make_card(1, "high_ratio", lapses=4, review_count=4, ease_factor=2.2)
+    low_ratio = make_card(2, "low_ratio", lapses=1, review_count=4, ease_factor=1.5)
+
+    assert select_target_words([low_ratio, high_ratio], "small") == ["high_ratio", "low_ratio"]
+
+
+def test_stable_card_with_reviews_is_included_when_deck_is_small() -> None:
+    card = make_card(1, "stable", review_count=5, lapses=0, ease_factor=2.6)
+
+    assert select_target_words([card], "small") == ["stable"]
 
 
 def test_quota_limits_number_of_target_words() -> None:
@@ -66,10 +93,3 @@ def test_word_is_not_duplicated_across_buckets() -> None:
     card = make_card(1, "both", lapses=2, review_count=3, ease_factor=1.5)
 
     assert select_target_words([card], "medium") == ["both"]
-
-
-def test_new_cards_ordered_by_recency() -> None:
-    older = make_card(1, "older", review_count=0, created_at=datetime(2024, 1, 1, tzinfo=timezone.utc))
-    newer = make_card(2, "newer", review_count=0, created_at=datetime(2025, 6, 1, tzinfo=timezone.utc))
-
-    assert select_target_words([older, newer], "small") == ["newer", "older"]

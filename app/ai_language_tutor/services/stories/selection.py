@@ -17,16 +17,16 @@ def _quota_for(size: str) -> int:
 def select_target_words(cards: list[Card], size: str) -> list[str]:
     """Отбирает персонально сложные слова из карточек деки.
 
-    Порядок приоритета: ошибки (lapses>0) → новые (review_count==0) → тяжёлые (ease_factor<2.3).
+    Порядок приоритета: сложные по доле again (review_count>0) → новые (review_count==0) → тяжёлые (ease_factor<2.3).
     """
     quota = _quota_for(size)
-    errors = sorted(
-        (c for c in cards if (c.lapses or 0) > 0),
-        key=lambda c: c.lapses,
+    again_ratio = sorted(
+        (c for c in cards if c.review_count > 0),
+        key=lambda c: (c.lapses / c.review_count, c.lapses, c.created_at),
         reverse=True,
     )
     new_cards = sorted(
-        (c for c in cards if (c.review_count or 0) == 0),
+        (c for c in cards if c.review_count == 0),
         key=lambda c: c.created_at,
         reverse=True,
     )
@@ -37,7 +37,7 @@ def select_target_words(cards: list[Card], size: str) -> list[str]:
 
     selected: list[Card] = []
     seen: set[int] = set()
-    for bucket in (errors, new_cards, hard):
+    for bucket in (again_ratio, new_cards, hard):
         for card in bucket:
             if len(selected) >= quota:
                 break
