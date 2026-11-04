@@ -237,3 +237,22 @@ POST /api/v1/decks/{deck_id}/import-apkg
 - `due_at` (следующее повторение)
 - `interval` (интервал в днях)
 - `ease_factor` (коэффициент лёгкости)
+
+## Деплой и откат
+
+Деплой на сервер идёт через `.github/workflows/cd-develop.yml`: образ приложения собирается и пушится в Docker Hub как `${DOCKER_USERNAME}/${DOCKER_REPO}:${SHORT_SHA}`, затем SSH-шаги копируют `.env` и `infrastructure/` в `~/.deploy/dev` и запускают `docker compose up -d`. После успешного деплоя шаг `Prune Old Images via SSH` оставляет на сервере два последних образа приложения (текущий и предыдущий) и удаляет более старые; очистка не затрагивает `nginx`, `postgres` и прочие образы хоста.
+
+### Откат на предыдущую версию
+
+Предыдущий образ приложения сохраняется на сервере локально, поэтому откат не требует повторной загрузки из Docker registry:
+
+```bash
+cd ~/.deploy/dev
+docker images "${DOCKER_USERNAME}/${DOCKER_REPO}" --format '{{.Tag}}'   # текущий и предыдущий теги
+# подменить DOCKER_TAG на тег предыдущей версии
+sed -i 's/^DOCKER_TAG=.*/DOCKER_TAG=<предыдущий_тег>/' .env
+cp .env infrastructure/environments/.env
+docker compose --env-file infrastructure/environments/.env -f infrastructure/docker_composes/docker-compose.dev.yml up -d
+```
+
+Откат глубже чем на один шаг потребует загрузки образа из Docker Hub (теги там сохраняются).
