@@ -225,6 +225,7 @@
         "story.generation_failed_detail": "Impossibile generare la storia:",
         "story.generation_failed_msg": "Impossibile creare la storia. Riprova.",
         "story.none": "Ancora nessuna storia. Generane una qui sopra.",
+        "story.read_aloud": "Leggi ad alta voce",
         "story.recent": "Storie recenti",
         "story.delete": "Elimina storia",
         "story.delete_confirm": "Eliminare questa storia?",

@@ -225,6 +225,7 @@
         "story.generation_failed_detail": "Story generation failed:",
         "story.generation_failed_msg": "Could not generate a story. Please try again.",
         "story.none": "No stories yet. Generate one above.",
+        "story.read_aloud": "Read aloud",
         "story.recent": "Recent stories",
         "story.delete": "Delete story",
         "story.delete_confirm": "Delete this story?",

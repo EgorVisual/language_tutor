@@ -225,6 +225,7 @@
         "story.generation_failed_detail": "Не удалось сгенерировать историю:",
         "story.generation_failed_msg": "Не удалось создать историю. Попробуйте ещё раз.",
         "story.none": "История пока нет. Сгенерируйте её выше.",
+        "story.read_aloud": "Озвучить",
         "story.recent": "Последние истории",
         "story.delete": "Удалить историю",
         "story.delete_confirm": "Удалить эту историю?",

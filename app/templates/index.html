@@ -2913,6 +2913,12 @@
             margin-bottom: 12px;
         }
 
+        .story-sentence-head {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
         .story-sentence-en {
             font-size: 16px;
             line-height: 1.6;
@@ -8589,10 +8595,24 @@
                 var wrap = document.createElement('div');
                 wrap.className = 'story-sentence';
 
+                var head = document.createElement('div');
+                head.className = 'story-sentence-head';
+
                 var en = document.createElement('div');
                 en.className = 'story-sentence-en';
                 en.textContent = sentence.text;
-                wrap.appendChild(en);
+                head.appendChild(en);
+
+                var btn = document.createElement('button');
+                btn.className = 'speak-btn';
+                btn.textContent = '♪';
+                btn.title = t('story.read_aloud');
+                btn.addEventListener('click', function() {
+                    toggleSpeech(sentence.text, btn, currentStory.language);
+                });
+                head.appendChild(btn);
+
+                wrap.appendChild(head);
 
                 var ru = document.createElement('div');
                 ru.className = 'story-sentence-translation';

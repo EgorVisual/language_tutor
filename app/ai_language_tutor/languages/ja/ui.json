@@ -225,6 +225,7 @@
         "story.generation_failed_detail": "ストーリーを生成できませんでした:",
         "story.generation_failed_msg": "ストーリーを作成できませんでした。もう一度お試しください。",
         "story.none": "まだストーリーがありません。上で生成してください。",
+        "story.read_aloud": "読み上げる",
         "story.recent": "最近のストーリー",
         "story.delete": "ストーリーを削除",
         "story.delete_confirm": "このストーリーを削除しますか？",
