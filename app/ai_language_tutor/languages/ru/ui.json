@@ -236,6 +236,7 @@
         "story.select_deck": "Сначала выберите колоду",
         "selection.translate": "Перевести",
         "selection.to_deck": "В деку",
+        "selection.read_aloud": "Озвучить",
         "selection.add_confirm": "Добавить «{word}» в эту колоду?",
         "selection.added": "Добавлено в деку ✓",
         "selection.already_exists": "Такая карточка уже есть в деке.",

@@ -236,6 +236,7 @@
         "story.select_deck": "Please select a deck first",
         "selection.translate": "Translate",
         "selection.to_deck": "To deck",
+        "selection.read_aloud": "Read aloud",
         "selection.add_confirm": "Add \"{word}\" to this deck?",
         "selection.added": "Added to deck ✓",
         "selection.already_exists": "This card already exists in the deck.",

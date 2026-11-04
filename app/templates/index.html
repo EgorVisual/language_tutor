@@ -2984,6 +2984,18 @@
             color: #fff;
         }
 
+        .frag-speak-btn {
+            flex: 0 0 auto;
+            align-self: stretch;
+            width: 38px;
+            height: auto;
+            margin-top: 0;
+            padding: 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg);
+        }
+
         .frag-translation {
             flex: 1;
             min-width: 0;
@@ -4143,6 +4155,7 @@
             <button class="frag-btn" id="frag-translate-btn" data-i18n="selection.translate">Translate</button>
             <span class="frag-translation" id="frag-translation" hidden></span>
             <button class="frag-btn primary" id="frag-save-btn" data-i18n="selection.to_deck">To deck</button>
+            <button class="frag-speak-btn speak-btn" id="frag-speak-btn" data-i18n-title="selection.read_aloud" title="Read aloud">♪</button>
         </div>
         <div class="frag-result" id="frag-result" hidden></div>
     </div>
@@ -8109,6 +8122,7 @@
         var fragPanel = document.getElementById('frag-panel');
         var fragTranslateBtn = document.getElementById('frag-translate-btn');
         var fragSaveBtn = document.getElementById('frag-save-btn');
+        var fragSpeakBtn = document.getElementById('frag-speak-btn');
         var fragResult = document.getElementById('frag-result');
         var fragTranslation = document.getElementById('frag-translation');
 
@@ -8296,6 +8310,13 @@
                     fragResult.classList.add('error');
                     fragResult.textContent = t('selection.add_failed');
                 });
+        });
+
+        fragSpeakBtn.addEventListener('click', function() {
+            var text = selectionText;
+            var surface = selectionSurface;
+            if (!text || !surface) return;
+            toggleSpeech(text, fragSpeakBtn, surface.language());
         });
 
         registerSelectionSurface({

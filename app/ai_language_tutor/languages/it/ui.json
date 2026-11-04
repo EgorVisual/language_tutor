@@ -236,6 +236,7 @@
         "story.select_deck": "Seleziona prima un mazzo",
         "selection.translate": "Traduci",
         "selection.to_deck": "Nel mazzo",
+        "selection.read_aloud": "Leggi ad alta voce",
         "selection.add_confirm": "Aggiungere «{word}» a questo mazzo?",
         "selection.added": "Aggiunta al mazzo ✓",
         "selection.already_exists": "Questa scheda esiste già nel mazzo.",

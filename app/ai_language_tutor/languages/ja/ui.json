@@ -236,6 +236,7 @@
         "story.select_deck": "先にデッキを選んでください",
         "selection.translate": "翻訳",
         "selection.to_deck": "デッキへ",
+        "selection.read_aloud": "読み上げる",
         "selection.add_confirm": "「{word}」をこのデッキに追加しますか？",
         "selection.added": "デッキに追加しました ✓",
         "selection.already_exists": "このカードはすでにデッキにあります。",

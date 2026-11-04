@@ -236,6 +236,7 @@
         "story.select_deck": "Primero selecciona un mazo",
         "selection.translate": "Traducir",
         "selection.to_deck": "Al mazo",
+        "selection.read_aloud": "Leer en voz alta",
         "selection.add_confirm": "¿Añadir «{word}» a este mazo?",
         "selection.added": "Añadida al mazo ✓",
         "selection.already_exists": "Esta tarjeta ya existe en el mazo.",

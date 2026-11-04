@@ -236,6 +236,7 @@
         "story.select_deck": "Bitte zuerst einen Stapel auswählen",
         "selection.translate": "Übersetzen",
         "selection.to_deck": "In den Stapel",
+        "selection.read_aloud": "Vorlesen",
         "selection.add_confirm": "\"{word}\" zu diesem Stapel hinzufügen?",
         "selection.added": "Zum Stapel hinzugefügt ✓",
         "selection.already_exists": "Diese Karte existiert bereits im Stapel.",

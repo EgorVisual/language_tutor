@@ -236,6 +236,7 @@
         "story.select_deck": "Veuillez d'abord choisir un paquet",
         "selection.translate": "Traduire",
         "selection.to_deck": "Vers le paquet",
+        "selection.read_aloud": "Lire à voix haute",
         "selection.add_confirm": "Ajouter « {word} » à ce paquet ?",
         "selection.added": "Ajoutée au paquet ✓",
         "selection.already_exists": "Cette carte existe déjà dans le paquet.",
