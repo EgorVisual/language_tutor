@@ -241,6 +241,7 @@
         "selection.add_failed": "Failed to add the card.",
         "selection.translation_failed": "Translation failed.",
         "selection.translate_loading": "Translating…",
+        "selection.translation": "Translation: {translation}",
         "story.save_failed": "Save failed",
         "error.load_conversations": "Failed to load conversations:",
         "error.load_conversation": "Failed to load conversation:",

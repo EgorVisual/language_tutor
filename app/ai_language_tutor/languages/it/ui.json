@@ -241,6 +241,7 @@
         "selection.add_failed": "Impossibile aggiungere la scheda.",
         "selection.translation_failed": "Traduzione non riuscita.",
         "selection.translate_loading": "Traduzione…",
+        "selection.translation": "Traduzione: {translation}",
         "story.save_failed": "Salvataggio non riuscito",
         "error.load_conversations": "Impossibile caricare le conversazioni:",
         "error.load_conversation": "Impossibile caricare la conversazione:",

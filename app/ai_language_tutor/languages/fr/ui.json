@@ -241,6 +241,7 @@
         "selection.add_failed": "Impossible d'ajouter la carte.",
         "selection.translation_failed": "Échec de la traduction.",
         "selection.translate_loading": "Traduction…",
+        "selection.translation": "Traduction : {translation}",
         "story.save_failed": "Échec de l'enregistrement",
         "error.load_conversations": "Impossible de charger les conversations :",
         "error.load_conversation": "Impossible de charger la conversation :",

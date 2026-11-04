@@ -241,6 +241,7 @@
         "selection.add_failed": "カードを追加できませんでした。",
         "selection.translation_failed": "翻訳に失敗しました。",
         "selection.translate_loading": "翻訳中…",
+        "selection.translation": "翻訳: {translation}",
         "story.save_failed": "保存に失敗しました",
         "error.load_conversations": "会話を読み込めませんでした:",
         "error.load_conversation": "会話を読み込めませんでした:",

@@ -2978,6 +2978,16 @@
             color: #fff;
         }
 
+        .frag-translation {
+            flex: 1;
+            min-width: 0;
+            align-self: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            overflow-wrap: break-word;
+        }
+
         .frag-result {
             font-size: 13px;
             color: var(--text-primary);
@@ -4125,6 +4135,7 @@
     <div class="frag-panel" id="frag-panel">
         <div class="frag-actions">
             <button class="frag-btn" id="frag-translate-btn" data-i18n="selection.translate">Translate</button>
+            <span class="frag-translation" id="frag-translation" hidden></span>
             <button class="frag-btn primary" id="frag-save-btn" data-i18n="selection.to_deck">To deck</button>
         </div>
         <div class="frag-result" id="frag-result" hidden></div>
@@ -8093,11 +8104,13 @@
         var fragTranslateBtn = document.getElementById('frag-translate-btn');
         var fragSaveBtn = document.getElementById('frag-save-btn');
         var fragResult = document.getElementById('frag-result');
+        var fragTranslation = document.getElementById('frag-translation');
 
         var selectionSurfaces = [];
         var selectionText = '';
         var selectionSentence = '';
         var selectionSurface = null;
+        var selectionTranslationCache = {};
 
         function registerSelectionSurface(surface) {
             selectionSurfaces.push(surface);
@@ -8133,6 +8146,22 @@
             return { surface: surface, range: range, sentence: sentence, text: text };
         }
 
+        function selectionTranslationKey(text, language) {
+            return language + ':' + text;
+        }
+
+        function showSelectionTranslation(translation) {
+            fragTranslateBtn.hidden = true;
+            fragTranslation.hidden = false;
+            fragTranslation.textContent = t('selection.translation', { translation: translation });
+        }
+
+        function resetSelectionTranslation() {
+            fragTranslateBtn.hidden = false;
+            fragTranslation.hidden = true;
+            fragTranslation.textContent = '';
+        }
+
         function showFragPanel(surface, text, sentence, rect) {
             fragPanel.hidden = false;
             selectionText = text;
@@ -8142,6 +8171,12 @@
             fragResult.hidden = true;
             fragResult.textContent = '';
             fragResult.classList.remove('error');
+            var cached = selectionTranslationCache[selectionTranslationKey(text, surface.language())];
+            if (cached) {
+                showSelectionTranslation(cached);
+            } else {
+                resetSelectionTranslation();
+            }
             fragPanel.classList.add('open');
             var panelWidth = fragPanel.offsetWidth || 200;
             var left = rect.left + rect.width / 2 - panelWidth / 2;
@@ -8170,10 +8205,12 @@
             showFragPanel(info.surface, info.text, info.sentence, info.range.getBoundingClientRect());
         }
 
-        document.addEventListener('mouseup', function() {
+        document.addEventListener('mouseup', function(e) {
+            if (fragPanel.contains(e.target)) return;
             setTimeout(handleSelection, 0);
         });
-        document.addEventListener('touchend', function() {
+        document.addEventListener('touchend', function(e) {
+            if (fragPanel.contains(e.target)) return;
             setTimeout(handleSelection, 0);
         });
         document.addEventListener('mousedown', function(e) {
@@ -8201,7 +8238,10 @@
                     return r.json();
                 })
                 .then(function(data) {
-                    fragResult.textContent = data.translation;
+                    selectionTranslationCache[selectionTranslationKey(text, surface.language())] = data.translation;
+                    fragResult.hidden = true;
+                    fragResult.textContent = '';
+                    showSelectionTranslation(data.translation);
                 })
                 .catch(function(err) {
                     console.error('Translation failed:', err);

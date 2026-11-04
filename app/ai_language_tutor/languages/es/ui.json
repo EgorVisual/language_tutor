@@ -241,6 +241,7 @@
         "selection.add_failed": "No se pudo añadir la tarjeta.",
         "selection.translation_failed": "Error al traducir.",
         "selection.translate_loading": "Traduciendo…",
+        "selection.translation": "Traducción: {translation}",
         "story.save_failed": "Error al guardar",
         "error.load_conversations": "No se pudieron cargar las conversaciones:",
         "error.load_conversation": "No se pudo cargar la conversación:",

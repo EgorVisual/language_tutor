@@ -241,6 +241,7 @@
         "selection.add_failed": "Не удалось добавить карточку.",
         "selection.translation_failed": "Не удалось перевести.",
         "selection.translate_loading": "Перевод…",
+        "selection.translation": "Перевод: {translation}",
         "story.save_failed": "Не удалось сохранить",
         "error.load_conversations": "Не удалось загрузить диалоги:",
         "error.load_conversation": "Не удалось загрузить диалог:",

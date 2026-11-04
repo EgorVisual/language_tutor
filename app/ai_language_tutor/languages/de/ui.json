@@ -241,6 +241,7 @@
         "selection.add_failed": "Karte konnte nicht hinzugefügt werden.",
         "selection.translation_failed": "Übersetzung fehlgeschlagen.",
         "selection.translate_loading": "Übersetzen…",
+        "selection.translation": "Übersetzung: {translation}",
         "story.save_failed": "Speichern fehlgeschlagen",
         "error.load_conversations": "Gespräche konnten nicht geladen werden:",
         "error.load_conversation": "Gespräch konnte nicht geladen werden:",
