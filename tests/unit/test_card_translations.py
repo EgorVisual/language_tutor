@@ -43,6 +43,24 @@ def test_card_to_dict_without_support_language_has_no_flat_translation() -> None
     assert result["translations"] == {"ru": "привет"}
 
 
+def test_card_to_dict_computes_again_percent() -> None:
+    card = make_card()
+    card.review_count = 5
+    card.lapses = 2
+
+    result = card_to_dict(card)
+
+    assert result["again_percent"] == 40
+
+
+def test_card_to_dict_again_percent_null_without_reviews() -> None:
+    card = make_card()
+
+    result = card_to_dict(card)
+
+    assert result["again_percent"] is None
+
+
 def test_update_card_preserves_other_language_translations() -> None:
     card = make_card({"ru": "привет", "de": "hallo"})
     repository = Mock()

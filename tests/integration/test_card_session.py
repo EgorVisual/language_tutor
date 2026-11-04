@@ -15,6 +15,8 @@ def make_card(
     difficulty: int | None = 5,
     repetitions: int = 0,
     interval_minutes: int = 0,
+    review_count: int = 0,
+    lapses: int = 0,
 ) -> Mock:
     card = Mock()
     card.id = card_id
@@ -26,8 +28,8 @@ def make_card(
     card.part_of_speech = None
     card.deck_id = 5
     card.ease_factor = 2.5
-    card.review_count = 0
-    card.lapses = 0
+    card.review_count = review_count
+    card.lapses = lapses
     card.difficulty = difficulty
     card.repetitions = repetitions
     card.interval_minutes = interval_minutes
@@ -146,6 +148,32 @@ def test_build_session_passes_difficulty_focus_to_repository() -> None:
 
     assert repo.get_due_new.call_args.kwargs["difficulty_focus"] == "hard"
     assert repo.get_due_learning.call_args.kwargs["difficulty_focus"] == "hard"
+
+
+def test_build_session_hard_focus_orders_same_difficulty_by_again_percent() -> None:
+    repo = Mock()
+    repo.get_due_new.return_value = []
+    high_again = make_card(10, difficulty=9, repetitions=1, interval_minutes=1440, review_count=5, lapses=3)
+    low_again = make_card(11, difficulty=9, repetitions=1, interval_minutes=1440, review_count=5, lapses=1)
+    repo.get_due_learning.return_value = [low_again, high_again]
+    service = build_service(repo)
+
+    result = service.build_session(deck_id=5, user_id="u1", limit=2, new_pct=0, difficulty_focus="hard")
+
+    assert call_ids(result) == [10, 11]
+
+
+def test_build_session_any_focus_keeps_order() -> None:
+    repo = Mock()
+    repo.get_due_new.return_value = []
+    high_again = make_card(10, difficulty=9, repetitions=1, interval_minutes=1440, review_count=5, lapses=3)
+    low_again = make_card(11, difficulty=9, repetitions=1, interval_minutes=1440, review_count=5, lapses=1)
+    repo.get_due_learning.return_value = [high_again, low_again]
+    service = build_service(repo)
+
+    result = service.build_session(deck_id=5, user_id="u1", limit=2, new_pct=0, difficulty_focus="any")
+
+    assert call_ids(result) == [10, 11]
 
 
 def build_client(service_mock: Mock) -> TestClient:

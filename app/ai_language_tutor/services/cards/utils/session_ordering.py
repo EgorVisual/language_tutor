@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from ai_language_tutor.domain.difficulty import FOCUS_ANY, difficulty_rank
+from ai_language_tutor.domain.difficulty import FOCUS_ANY, again_rank, again_percent, difficulty_rank
 from ai_language_tutor.domain.models.card import Card
 from ai_language_tutor.services.cards.utils.card_status import CardStatus, card_status
 
@@ -12,9 +12,13 @@ def order_session(cards: list[Card], focus: str, now: datetime | None = None) ->
     if focus == FOCUS_ANY or len(cards) <= 1:
         return list(cards)
 
-    grouped: dict[int, list[Card]] = {}
+    grouped: dict[tuple[int, int], list[Card]] = {}
     for card in cards:
-        grouped.setdefault(difficulty_rank(card.difficulty, focus), []).append(card)
+        key = (
+            difficulty_rank(card.difficulty, focus),
+            again_rank(again_percent(card.review_count, card.lapses), focus),
+        )
+        grouped.setdefault(key, []).append(card)
 
     ordered: list[Card] = []
     for rank in sorted(grouped):

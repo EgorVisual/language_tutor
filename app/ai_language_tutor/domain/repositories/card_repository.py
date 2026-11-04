@@ -6,15 +6,16 @@ from core.database import engine
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
 
-from ..difficulty import FOCUS_ANY, difficulty_rank_expression
+from ..difficulty import FOCUS_ANY, again_rank_expression, difficulty_rank_expression
 from ..models.card import Card
 from ..models.deck import Deck
 from ...services.cards.utils.card_status import CardStatus, sql_is_new, sql_is_seen, sql_is_waiting, sql_is_learning
 
 
 def _focus_order(focus: str) -> list[Any]:
-    expression = difficulty_rank_expression(focus)
-    return [] if expression is None else [expression]
+    if focus == FOCUS_ANY:
+        return []
+    return [difficulty_rank_expression(focus), again_rank_expression(focus)]
 
 
 def status_predicate(status: CardStatus, now: datetime) -> Any:

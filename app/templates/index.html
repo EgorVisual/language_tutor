@@ -3935,6 +3935,7 @@
                             <div class="card-category-badge" id="card-category-badge" hidden></div>
                             <div class="pos-badge" id="card-pos" hidden></div>
                             <div class="difficulty-badge" id="card-difficulty" hidden></div>
+                            <div class="difficulty-badge" id="card-factual-difficulty" hidden></div>
                             <div class="card-front" id="card-front"></div>
                             <div class="card-transcription no-select" id="card-transcription" hidden></div>
                             <button class="speak-front-btn" id="card-speak-btn" data-i18n-title="card.read_aloud" title="Read aloud">♪</button>
@@ -6897,6 +6898,13 @@
             return 'd-extreme';
         }
 
+        function factualDifficultyClass(againPercent) {
+            if (againPercent >= 40) return 'd-extreme';
+            if (againPercent >= 15) return 'd-medium';
+            if (againPercent > 0) return 'd-basic';
+            return 'd-easy';
+        }
+
         function buildDifficultyBadge(score) {
             if (!score) return null;
             var el = document.createElement('span');
@@ -7164,11 +7172,29 @@
                 details.appendChild(row);
             }
 
+            function appendBadgeDetailRow(label, badgeEl) {
+                if (!badgeEl) return;
+                var row = document.createElement('div');
+                row.className = 'card-item-detail-row';
+                var labelEl = document.createElement('span');
+                labelEl.className = 'card-item-detail-label';
+                labelEl.textContent = label;
+                row.appendChild(labelEl);
+                row.appendChild(badgeEl);
+                details.appendChild(row);
+            }
+
             appendDetailRow(t('card.back'), card.back);
             if (card.translation) appendDetailRow(t('card.translation'), card.translation, true);
             if (card.example) appendDetailRow(t('card.example'), card.example);
             if (card.part_of_speech) appendDetailRow(t('card.part_of_speech'), card.part_of_speech);
-            if (card.difficulty) appendDetailRow(t('card.difficulty'), String(card.difficulty) + '/10');
+            if (card.difficulty) appendBadgeDetailRow(t('card.difficulty'), buildDifficultyBadge(card.difficulty));
+            if (card.review_count > 0) {
+                var factualBadge = document.createElement('span');
+                factualBadge.className = 'difficulty-badge ' + factualDifficultyClass(card.again_percent);
+                factualBadge.textContent = card.lapses + '/' + card.review_count + ' (' + card.again_percent + '%)';
+                appendBadgeDetailRow(t('card.factual_difficulty'), factualBadge);
+            }
             var statusText = status.key === 'waiting' ? t('status.filter_waiting') + ' · ' + status.label : status.label;
             appendDetailRow(t('decks.card_status'), statusText);
 
@@ -7738,6 +7764,14 @@
                 categoryBadge.hidden = false;
             }
             applyDifficultyBadge(document.getElementById('card-difficulty'), card.difficulty);
+            var factualDifficulty = document.getElementById('card-factual-difficulty');
+            if (card.review_count > 0) {
+                factualDifficulty.className = 'difficulty-badge ' + factualDifficultyClass(card.again_percent);
+                factualDifficulty.textContent = t('card.factual_difficulty') + ' ' + card.lapses + '/' + card.review_count + ' (' + card.again_percent + '%)';
+                factualDifficulty.hidden = false;
+            } else {
+                factualDifficulty.hidden = true;
+            }
             var posBadge = document.getElementById('card-pos');
             if (card.part_of_speech) {
                 posBadge.textContent = card.part_of_speech;

@@ -8,6 +8,9 @@ from ai_language_tutor.domain.difficulty import (
     FOCUS_LOW,
     FOCUS_HARD,
     FOCUS_MEDIUM,
+    again_rank,
+    again_percent,
+    classify_again,
     difficulty_rank,
     classify_difficulty,
 )
@@ -22,12 +25,16 @@ def make_card(
     repetitions: int = 0,
     interval_minutes: int = 0,
     due_offset: int = 0,
+    review_count: int = 0,
+    lapses: int = 0,
 ) -> Any:
     return SimpleNamespace(
         difficulty=difficulty,
         repetitions=repetitions,
         interval_minutes=interval_minutes,
         due_at=_BASE_DUE + timedelta(minutes=due_offset),
+        review_count=review_count,
+        lapses=lapses,
     )
 
 
@@ -129,3 +136,62 @@ def test_order_session_sorts_within_category_by_due_at() -> None:
     earlier = make_card(9, repetitions=3, interval_minutes=100, due_offset=0)
 
     assert order_session([later, earlier], FOCUS_HARD) == [earlier, later]
+
+
+@pytest.mark.parametrize(
+    ("review_count", "lapses", "expected"),
+    [
+        (5, 2, 40),
+        (3, 1, 33),
+        (0, 5, None),
+        (5, 0, 0),
+    ],
+)
+def test_again_percent(review_count: int, lapses: int, expected: int | None) -> None:
+    assert again_percent(review_count, lapses) == expected
+
+
+@pytest.mark.parametrize(
+    ("again_percent_value", "expected"),
+    [
+        (None, "none"),
+        (0, "low"),
+        (14, "low"),
+        (15, "medium"),
+        (39, "medium"),
+        (40, "hard"),
+        (100, "hard"),
+    ],
+)
+def test_classify_again_boundaries(again_percent_value: int | None, expected: str) -> None:
+    assert classify_again(again_percent_value) == expected
+
+
+@pytest.mark.parametrize(
+    ("focus", "again_percent_value", "expected"),
+    [
+        (FOCUS_ANY, 60, 0),
+        (FOCUS_ANY, None, 0),
+        (FOCUS_HARD, 60, 0),
+        (FOCUS_HARD, 20, 1),
+        (FOCUS_HARD, 5, 2),
+        (FOCUS_HARD, None, 3),
+        (FOCUS_MEDIUM, 20, 0),
+        (FOCUS_MEDIUM, 5, 1),
+        (FOCUS_MEDIUM, None, 2),
+        (FOCUS_MEDIUM, 60, 3),
+        (FOCUS_LOW, 5, 0),
+        (FOCUS_LOW, None, 1),
+        (FOCUS_LOW, 20, 2),
+        (FOCUS_LOW, 60, 3),
+    ],
+)
+def test_again_rank_table(focus: str, again_percent_value: int | None, expected: int) -> None:
+    assert again_rank(again_percent_value, focus) == expected
+
+
+def test_order_session_hard_orders_same_difficulty_by_again_percent() -> None:
+    high_again = make_card(9, repetitions=1, interval_minutes=1440, review_count=5, lapses=3)
+    low_again = make_card(9, repetitions=1, interval_minutes=1440, review_count=5, lapses=1)
+
+    assert order_session([low_again, high_again], FOCUS_HARD) == [high_again, low_again]
