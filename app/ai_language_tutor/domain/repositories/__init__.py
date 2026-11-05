@@ -3,6 +3,7 @@ from .deck_repository import DEFAULT_DECK_NAME, DeckRepository
 from .user_repository import UserRepository
 from .session_repository import SessionRepository
 from .conversation_repository import ConversationRepository
+from .story_preset_repository import StoryPresetRepository
 
 
 __all__ = [
@@ -11,5 +12,6 @@ __all__ = [
     "ConversationRepository",
     "DeckRepository",
     "SessionRepository",
+    "StoryPresetRepository",
     "UserRepository",
 ]

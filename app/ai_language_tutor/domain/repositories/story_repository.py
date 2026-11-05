@@ -22,6 +22,7 @@ class StoryRepository:
         translation_language: str,
         genre: str | None = None,
         genre_custom: str | None = None,
+        preset_id: int | None = None,
     ) -> Story:
         with Session(self._engine) as session:
             story = Story(
@@ -35,6 +36,7 @@ class StoryRepository:
                 translation_language=translation_language,
                 genre=genre,
                 genre_custom=genre_custom,
+                preset_id=preset_id,
             )
             session.add(story)
             session.commit()

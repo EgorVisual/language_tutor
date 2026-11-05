@@ -14,6 +14,7 @@ class GenerateStoryRequest(BaseModel):
     level: int = Field(default=3, ge=1, le=5)
     genre: StoryGenre | None = None
     genre_custom: str | None = Field(default=None, max_length=120)
+    preset_id: int | None = None
 
     @model_validator(mode="after")
     def _normalize_genre(self) -> "GenerateStoryRequest":
@@ -42,6 +43,7 @@ class StoryResponse(BaseModel):
     translation_language: str
     genre: str | None = None
     genre_custom: str | None = None
+    preset_id: int | None = None
     sentences: list[StorySentence]
     target_words: list[str]
     created_at: str
@@ -57,6 +59,7 @@ class StorySummary(BaseModel):
     translation_language: str
     genre: str | None = None
     genre_custom: str | None = None
+    preset_id: int | None = None
     created_at: str
 
 

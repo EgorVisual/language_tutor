@@ -11,6 +11,8 @@ from ai_language_tutor.services.stories.service import (
     StoryService,
     StoryGenerationError,
     StoryDeckNotFoundError,
+    StoryPresetNotFoundError,
+    StoryPresetLanguageMismatchError,
 )
 from ai_language_tutor.services.decks.translation.translator import WordTranslator
 
@@ -39,9 +41,14 @@ async def generate_story(
             current_user.support_language,
             body.genre,
             body.genre_custom,
+            body.preset_id,
         )
     except StoryDeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
+    except StoryPresetNotFoundError:
+        raise HTTPException(status_code=404, detail="Preset not found")
+    except StoryPresetLanguageMismatchError:
+        raise HTTPException(status_code=422, detail="Preset language does not match deck language")
     except StoryGenerationError:
         raise HTTPException(status_code=502, detail="Story generation failed")
 

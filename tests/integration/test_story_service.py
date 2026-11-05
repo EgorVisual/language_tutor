@@ -18,6 +18,7 @@ def build_service(
     deck_repo: Mock | None = None,
     card_repo: Mock | None = None,
     story_repo: Mock | None = None,
+    preset_repo: Mock | None = None,
     generator: Mock | None = None,
     card_service: Mock | None = None,
     translator: Mock | None = None,
@@ -26,6 +27,7 @@ def build_service(
         story_repository=story_repo or Mock(),
         card_repository=card_repo or Mock(),
         deck_repository=deck_repo or Mock(),
+        preset_repository=preset_repo or Mock(),
         generator=generator or Mock(),
         card_service=card_service or Mock(),
         translator=translator or Mock(),
@@ -44,6 +46,7 @@ def make_story_mock() -> Mock:
     story.translation_language = "ru"
     story.genre = "fantasy"
     story.genre_custom = None
+    story.preset_id = None
     story.target_words = []
     story.created_at = datetime(2025, 1, 1, tzinfo=timezone.utc)
     return story
@@ -112,6 +115,7 @@ def test_generate_builds_request_and_saves_story() -> None:
         translation_language="ru",
         genre=request.genre,
         genre_custom=None,
+        preset_id=None,
     )
 
 

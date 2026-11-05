@@ -6,6 +6,7 @@ from .user import User
 from .story import Story
 from .session import Session
 from .conversation import Message, Conversation
+from .story_preset import StoryPreset
 
 
-__all__ = ["Base", "Card", "Conversation", "Deck", "Message", "Session", "Story", "User"]
+__all__ = ["Base", "Card", "Conversation", "Deck", "Message", "Session", "Story", "StoryPreset", "User"]

@@ -10,6 +10,7 @@ from ai_language_tutor.domain.repositories.story_repository import StoryReposito
 from ai_language_tutor.services.decks.translation.translator import WordTranslator
 from ai_language_tutor.services.stories.generation.generator import StoryRequest, StoryGenerator
 from ai_language_tutor.services.stories.mappers.story_mapper import story_to_dict, story_summary_to_dict
+from ai_language_tutor.domain.repositories.story_preset_repository import StoryPresetRepository
 
 
 RECENT_TITLES_LIMIT = 5
@@ -23,12 +24,21 @@ class StoryGenerationError(Exception):
     pass
 
 
+class StoryPresetNotFoundError(Exception):
+    pass
+
+
+class StoryPresetLanguageMismatchError(Exception):
+    pass
+
+
 class StoryService:
     def __init__(
         self,
         story_repository: StoryRepository,
         card_repository: CardRepository,
         deck_repository: DeckRepository,
+        preset_repository: StoryPresetRepository,
         generator: StoryGenerator,
         card_service: CardService,
         translator: WordTranslator,
@@ -36,6 +46,7 @@ class StoryService:
         self._story_repository = story_repository
         self._card_repository = card_repository
         self._deck_repository = deck_repository
+        self._preset_repository = preset_repository
         self._generator = generator
         self._card_service = card_service
         self._translator = translator
@@ -49,12 +60,22 @@ class StoryService:
         support_language: str,
         genre: str | None = None,
         genre_custom: str | None = None,
+        preset_id: int | None = None,
     ) -> dict[str, Any]:
         deck = self._deck_repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise StoryDeckNotFoundError(deck_id)
 
         language = deck.language or DEFAULT_LEARNING_LANGUAGE
+        preset_instruction = ""
+        if preset_id is not None:
+            preset = self._preset_repository.get_by_id_for_user(preset_id, user_id)
+            if preset is None:
+                raise StoryPresetNotFoundError(preset_id)
+            if preset.language != language:
+                raise StoryPresetLanguageMismatchError(preset_id)
+            preset_instruction = preset.prompt
+
         cards = self._card_repository.fetch_all(deck_id)
         target_words = select_target_words(cards, size)
         recent_titles = self._story_repository.fetch_recent_titles(deck_id, RECENT_TITLES_LIMIT)
@@ -76,6 +97,7 @@ class StoryService:
             genre_custom=custom_theme,
             setting=setting,
             tone=tone,
+            preset_instruction=preset_instruction,
             language=language,
             translation_language=support_language,
         )
@@ -94,6 +116,7 @@ class StoryService:
             translation_language=support_language,
             genre=picked_genre,
             genre_custom=custom_theme or None,
+            preset_id=preset_id,
         )
         return story_to_dict(story)  # type: ignore[no-any-return]
 

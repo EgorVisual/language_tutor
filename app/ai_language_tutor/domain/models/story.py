@@ -30,6 +30,7 @@ class Story(Base):
     translation_language = Column(String, nullable=False, default="ru")
     genre = Column(String, nullable=True)
     genre_custom = Column(String, nullable=True)
+    preset_id = Column(Integer, ForeignKey("story_presets.id", ondelete="SET NULL"), nullable=True)
     sentences = Column(_JSON_TYPE, nullable=False, default=list)
     target_words = Column(_JSON_TYPE, nullable=False, default=list)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)

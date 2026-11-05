@@ -8,6 +8,7 @@ from ai_language_tutor.services.stories.generation.generator import (
     GeneratedStory,
     GeneratedSentence,
 )
+from ai_language_tutor.domain.repositories.story_preset_repository import StoryPresetRepository
 
 
 def build_service(db_engine: Engine, deck_id: int) -> StoryService:
@@ -24,6 +25,7 @@ def build_service(db_engine: Engine, deck_id: int) -> StoryService:
         story_repository=StoryRepository(db_engine),
         card_repository=card_repo,
         deck_repository=deck_repo,
+        preset_repository=StoryPresetRepository(db_engine),
         generator=generator,
         card_service=Mock(),
         translator=Mock(),

@@ -2848,6 +2848,170 @@
             padding: 10px 0;
         }
 
+        .stories-module {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            min-height: 0;
+        }
+
+        .stories-module-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stories-module-title {
+            flex: 1;
+            min-width: 0;
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .stories-module-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stories-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 28px 12px;
+            color: var(--text-muted);
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .preset-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            margin-top: 10px;
+            padding-right: 4px;
+        }
+
+        .preset-list-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid var(--assistant-border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            background: var(--bg);
+        }
+
+        .preset-list-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .preset-list-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            overflow-wrap: break-word;
+        }
+
+        .preset-list-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .preset-badge {
+            font-size: 11px;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1px 6px;
+            white-space: nowrap;
+        }
+
+        .preset-list-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .preset-action-btn {
+            border: none;
+            background: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 14px;
+            padding: 4px;
+        }
+
+        .preset-action-btn:hover {
+            color: var(--primary);
+        }
+
+        .preset-action-btn.danger:hover {
+            color: #d9534f;
+        }
+
+        .modal.presets-modal {
+            max-width: 440px;
+            max-height: 82vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .presets-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .presets-modal-header h3 {
+            margin: 0;
+        }
+
+        .presets-modal-header .new-chat-btn {
+            flex: none;
+            padding: 7px 12px;
+        }
+
+        .preset-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .preset-prompt-input {
+            min-height: 80px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .preset-form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .preset-form-actions .new-chat-btn {
+            flex: none;
+            padding: 7px 14px;
+        }
+
         .story-reader {
             position: fixed;
             inset: 0;
@@ -4002,6 +4166,18 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="stories-module" id="stories-module" hidden>
+                    <div class="stories-module-header">
+                        <button class="deck-header-btn" id="stories-back-btn" type="button" title="Back to cards">←</button>
+                        <span class="stories-module-title">📖 Stories</span>
+                        <div class="stories-module-actions">
+                            <button class="deck-header-btn" id="stories-presets-btn" type="button" title="Manage presets">⚙</button>
+                            <button class="new-chat-btn" id="stories-new-btn" type="button">+ New story</button>
+                        </div>
+                    </div>
+                    <div class="story-list" id="stories-list"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -4131,10 +4307,37 @@
                 </select>
                 <input type="text" class="modal-input story-custom-genre" id="story-genre-custom" data-i18n-placeholder="story.genre.custom_placeholder" placeholder="Your genre or theme" maxlength="120" autocomplete="off">
             </div>
+            <div class="session-setting">
+                <div class="session-setting-label">
+                    <span>Grammatical focus</span>
+                    <button type="button" class="preset-action-btn" id="story-presets-manage-btn" title="Manage presets">⚙</button>
+                </div>
+                <select class="story-genre-select" id="story-preset-select">
+                    <option value="">None</option>
+                </select>
+            </div>
             <button class="reveal-btn session-start-btn" id="story-generate-btn" data-i18n="story.generate">Generate story</button>
             <div class="story-generate-status" id="story-generate-status" hidden></div>
-            <div class="story-list" id="story-list"></div>
             <button class="modal-cancel" id="story-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="presets-modal">
+        <div class="modal presets-modal">
+            <div class="presets-modal-header">
+                <h3>Grammatical focus presets</h3>
+                <button class="new-chat-btn" id="presets-new-btn" type="button">+ New</button>
+            </div>
+            <div class="preset-form" id="preset-form" hidden>
+                <input type="text" class="modal-input" id="preset-name-input" placeholder="Preset name" maxlength="200" autocomplete="off">
+                <textarea class="modal-input preset-prompt-input" id="preset-prompt-input" placeholder="Instruction for the story (e.g. use past tenses)"></textarea>
+                <div class="preset-form-actions">
+                    <button class="new-chat-btn" id="preset-save-btn" type="button">Save</button>
+                    <button class="card-action-btn" id="preset-form-cancel-btn" type="button">Cancel</button>
+                </div>
+            </div>
+            <div class="preset-list" id="presets-list"></div>
+            <button class="modal-cancel" id="presets-cancel-btn">Close</button>
         </div>
     </div>
 
@@ -5609,6 +5812,7 @@
         var importReportErrors = document.getElementById('import-report-errors');
         var importReportOkBtn = document.getElementById('import-report-ok-btn');
         var cardsModule = document.getElementById('cards-module');
+        var storiesModule = document.getElementById('stories-module');
         var reviewDeckLabel = document.getElementById('review-deck-label');
         var reviewCardEl = document.getElementById('review-card');
         var reviewEmpty = document.getElementById('review-empty');
@@ -6113,6 +6317,7 @@
                 closeSidebar();
                 decksModule.hidden = false;
                 cardsModule.hidden = true;
+                storiesModule.hidden = true;
                 loadDecks();
                 startDeckRefreshTimer();
             } else {
@@ -6160,6 +6365,9 @@
                 }
                 chip.addEventListener('click', function() {
                     currentDeckId = deck.id;
+                    decksModule.hidden = false;
+                    cardsModule.hidden = true;
+                    storiesModule.hidden = true;
                     renderDeckChips();
                     renderDeckDetail();
                 });
@@ -7947,6 +8155,7 @@
         reviewExitBtn.addEventListener('click', function() {
             cardsModule.hidden = true;
             decksModule.hidden = false;
+            storiesModule.hidden = true;
             if (currentDeckId) loadDailyGoal(currentDeckId);
             startDeckRefreshTimer();
         });
@@ -7954,6 +8163,7 @@
         reviewBackBtn.addEventListener('click', function() {
             cardsModule.hidden = true;
             decksModule.hidden = false;
+            storiesModule.hidden = true;
             if (currentDeckId) loadDailyGoal(currentDeckId);
             startDeckRefreshTimer();
         });
@@ -8351,9 +8561,23 @@
         var storySizeValue = document.getElementById('story-size-value');
         var storyLevelValue = document.getElementById('story-level-value');
         var storyGenreCustom = document.getElementById('story-genre-custom');
+        var storyPresetSelect = document.getElementById('story-preset-select');
+        var storyPresetsManageBtn = document.getElementById('story-presets-manage-btn');
         var storyGenerateBtn = document.getElementById('story-generate-btn');
         var storyGenerateStatus = document.getElementById('story-generate-status');
-        var storyListEl = document.getElementById('story-list');
+        var storiesBackBtn = document.getElementById('stories-back-btn');
+        var storiesNewBtn = document.getElementById('stories-new-btn');
+        var storiesPresetsBtn = document.getElementById('stories-presets-btn');
+        var storyListEl = document.getElementById('stories-list');
+        var presetsModal = document.getElementById('presets-modal');
+        var presetsCancelBtn = document.getElementById('presets-cancel-btn');
+        var presetsNewBtn = document.getElementById('presets-new-btn');
+        var presetsListEl = document.getElementById('presets-list');
+        var presetForm = document.getElementById('preset-form');
+        var presetNameInput = document.getElementById('preset-name-input');
+        var presetPromptInput = document.getElementById('preset-prompt-input');
+        var presetSaveBtn = document.getElementById('preset-save-btn');
+        var presetFormCancelBtn = document.getElementById('preset-form-cancel-btn');
         var storyReader = document.getElementById('story-reader');
         var storyReaderTitle = document.getElementById('story-reader-title');
         var storyReaderMeta = document.getElementById('story-reader-meta');
@@ -8370,6 +8594,8 @@
         var storyDeckId = null;
         var currentStory = null;
         var storyGenerating = false;
+        var storyPresets = [];
+        var editingPresetId = null;
 
         function openStoryModal() {
             if (!currentDeckId) {
@@ -8379,19 +8605,46 @@
             storyDeckId = currentDeckId;
             hideFragPanel();
             setStoryStatus('', false);
+            loadStoryPresets();
             storyModal.classList.add('open');
-            loadStoryList();
         }
 
         function closeStoryModal() {
             storyModal.classList.remove('open');
         }
 
-        deckStoryBtn.addEventListener('click', openStoryModal);
+        function openStoriesModule() {
+            if (!currentDeckId) {
+                alert(t('story.select_deck'));
+                return;
+            }
+            storyDeckId = currentDeckId;
+            closeDeckPanel();
+            hideFragPanel();
+            decksModule.hidden = true;
+            cardsModule.hidden = true;
+            storiesModule.hidden = false;
+            loadStoryList();
+        }
+
+        function closeStoriesModule() {
+            storiesModule.hidden = true;
+            decksModule.hidden = false;
+            cardsModule.hidden = true;
+        }
+
+        deckStoryBtn.addEventListener('click', openStoriesModule);
         storyCancelBtn.addEventListener('click', closeStoryModal);
         storyModal.addEventListener('click', function(e) {
             if (e.target === storyModal) closeStoryModal();
         });
+        storiesBackBtn.addEventListener('click', closeStoriesModule);
+        storiesNewBtn.addEventListener('click', openStoryModal);
+        storiesPresetsBtn.addEventListener('click', function() {
+            closeStoryModal();
+            openPresetsModal();
+        });
+        storyPresetsManageBtn.addEventListener('click', openPresetsModal);
 
         function selectStorySize(size) {
             storySize = size;
@@ -8427,6 +8680,174 @@
                 selectStoryGenre(storyGenreSelect.value);
             });
         }
+
+        function loadStoryPresets() {
+            var language = currentDeckLanguage();
+            fetch("/api/v1/story-presets/?language=" + encodeURIComponent(language))
+                .then(function(r) { return r.json(); })
+                .then(function(presets) {
+                    storyPresets = presets || [];
+                    renderStoryPresetSelect();
+                    renderPresetsList();
+                })
+                .catch(function(err) {
+                    console.error('Failed to load presets:', err);
+                    storyPresets = [];
+                    renderStoryPresetSelect();
+                    renderPresetsList();
+                });
+        }
+
+        function renderStoryPresetSelect() {
+            if (!storyPresetSelect) return;
+            var selected = storyPresetSelect.value;
+            storyPresetSelect.innerHTML = '';
+            var none = document.createElement('option');
+            none.value = '';
+            none.textContent = 'None';
+            storyPresetSelect.appendChild(none);
+            storyPresets.forEach(function(preset) {
+                var opt = document.createElement('option');
+                opt.value = String(preset.id);
+                opt.textContent = preset.is_system ? preset.name + ' (built-in)' : preset.name;
+                storyPresetSelect.appendChild(opt);
+            });
+            if (selected) storyPresetSelect.value = selected;
+        }
+
+        function openPresetsModal() {
+            editingPresetId = null;
+            presetForm.hidden = true;
+            loadStoryPresets();
+            presetsModal.classList.add('open');
+        }
+
+        function closePresetsModal() {
+            presetsModal.classList.remove('open');
+        }
+
+        function renderPresetsList() {
+            if (!presetsListEl) return;
+            presetsListEl.innerHTML = '';
+            if (!storyPresets || storyPresets.length === 0) {
+                var empty = document.createElement('div');
+                empty.className = 'story-empty';
+                empty.textContent = 'No presets yet.';
+                presetsListEl.appendChild(empty);
+                return;
+            }
+            storyPresets.forEach(function(preset) {
+                var item = document.createElement('div');
+                item.className = 'preset-list-item';
+
+                var main = document.createElement('div');
+                main.className = 'preset-list-main';
+
+                var name = document.createElement('div');
+                name.className = 'preset-list-name';
+                name.textContent = preset.name;
+                main.appendChild(name);
+
+                var meta = document.createElement('div');
+                meta.className = 'preset-list-meta';
+                meta.textContent = preset.prompt;
+                meta.title = preset.prompt;
+                main.appendChild(meta);
+
+                item.appendChild(main);
+
+                if (preset.is_system) {
+                    var badge = document.createElement('span');
+                    badge.className = 'preset-badge';
+                    badge.textContent = 'built-in';
+                    item.appendChild(badge);
+                } else {
+                    var actions = document.createElement('div');
+                    actions.className = 'preset-list-actions';
+                    var editBtn = document.createElement('button');
+                    editBtn.className = 'preset-action-btn';
+                    editBtn.textContent = '✏';
+                    editBtn.title = 'Edit';
+                    editBtn.addEventListener('click', function() { openPresetForm(preset); });
+                    actions.appendChild(editBtn);
+                    var delBtn = document.createElement('button');
+                    delBtn.className = 'preset-action-btn danger';
+                    delBtn.textContent = '✕';
+                    delBtn.title = 'Delete';
+                    delBtn.addEventListener('click', function() { deletePreset(preset.id); });
+                    actions.appendChild(delBtn);
+                    item.appendChild(actions);
+                }
+
+                presetsListEl.appendChild(item);
+            });
+        }
+
+        function openPresetForm(preset) {
+            editingPresetId = preset ? preset.id : null;
+            presetNameInput.value = preset ? preset.name : '';
+            presetPromptInput.value = preset ? preset.prompt : '';
+            presetForm.hidden = false;
+            presetNameInput.focus();
+        }
+
+        function closePresetForm() {
+            presetForm.hidden = true;
+            editingPresetId = null;
+            presetNameInput.value = '';
+            presetPromptInput.value = '';
+        }
+
+        function savePreset() {
+            var name = presetNameInput.value.trim();
+            var prompt = presetPromptInput.value.trim();
+            if (!name || !prompt) {
+                alert('Name and prompt must not be empty.');
+                return;
+            }
+            var isEdit = editingPresetId != null;
+            var url = isEdit ? "/api/v1/story-presets/" + editingPresetId : "/api/v1/story-presets/";
+            var method = isEdit ? 'PATCH' : 'POST';
+            var body = isEdit ? { name: name, prompt: prompt } : { name: name, prompt: prompt, language: currentDeckLanguage() };
+            fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('Failed to save preset');
+                    return r.json();
+                })
+                .then(function() {
+                    closePresetForm();
+                    loadStoryPresets();
+                })
+                .catch(function(err) {
+                    console.error('Failed to save preset:', err);
+                    alert('Failed to save preset.');
+                });
+        }
+
+        function deletePreset(presetId) {
+            if (!window.confirm('Delete this preset?')) return;
+            fetch("/api/v1/story-presets/" + presetId, { method: 'DELETE' })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('Failed to delete preset');
+                    loadStoryPresets();
+                })
+                .catch(function(err) {
+                    console.error('Failed to delete preset:', err);
+                    alert('Failed to delete preset.');
+                });
+        }
+
+        presetsNewBtn.addEventListener('click', function() { openPresetForm(null); });
+        presetsCancelBtn.addEventListener('click', closePresetsModal);
+        presetSaveBtn.addEventListener('click', savePreset);
+        presetFormCancelBtn.addEventListener('click', closePresetForm);
+        presetsModal.addEventListener('click', function(e) {
+            if (e.target === presetsModal) closePresetsModal();
+        });
 
         function storyGenreText(story) {
             if (!story || !story.genre) return '';
@@ -8549,6 +8970,7 @@
                 storyGenreCustom.focus();
                 return;
             }
+            var presetId = storyPresetSelect && storyPresetSelect.value ? parseInt(storyPresetSelect.value, 10) : null;
             storyGenerating = true;
             storyGenerateBtn.disabled = true;
             setStoryStatus(t('story.generate_loading'), false);
@@ -8561,7 +8983,8 @@
                     size: storySize,
                     level: storyLevel,
                     genre: storyGenre === 'random' ? null : storyGenre,
-                    genre_custom: customGenre || null
+                    genre_custom: customGenre || null,
+                    preset_id: presetId
                 })
             })
                 .then(function(r) {
@@ -8571,6 +8994,7 @@
                 })
                 .then(function(story) {
                     setStoryStatus('', false);
+                    closeStoryModal();
                     loadStoryList();
                     openStoryReader(story);
                 })

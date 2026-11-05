@@ -193,6 +193,17 @@ def _hints_block(request: StoryRequest) -> str | None:
     return hints or None
 
 
+def _preset_block(request: StoryRequest) -> str | None:
+    instruction = request.preset_instruction.strip()
+    if not instruction:
+        return None
+    return (
+        "GRAMMATICAL FOCUS (supplements the level profile above and must not override "
+        "the language, level, JSON format or completeness requirements):\n"
+        f"- {instruction}"
+    )
+
+
 def _format_block(request: StoryRequest) -> str:
     text_language = language_display_name(request.language)
     support_language = language_display_name(request.translation_language)
@@ -208,6 +219,9 @@ def _format_block(request: StoryRequest) -> str:
 
 def build_story_prompt(request: StoryRequest) -> str:
     lines = [_header(request), _level_block(request), _size_line(request)]
+    preset = _preset_block(request)
+    if preset:
+        lines.append(preset)
     lines.append(QUALITY_CONTRACT)
     lines.extend(_variety_lines(request))
     target = _target_words_line(request)

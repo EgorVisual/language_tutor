@@ -36,7 +36,7 @@ def test_generate_story_returns_story() -> None:
     body = GenerateStoryRequest(deck_id=1, size="medium", level=3)
 
     assert _run(generate_story(body, make_user(), service)) == {"id": "s1", "title": "Story"}
-    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", None, None)
+    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", None, None, None)
 
 
 def test_generate_story_passes_preset_genre() -> None:
@@ -46,7 +46,7 @@ def test_generate_story_passes_preset_genre() -> None:
 
     _run(generate_story(body, make_user(), service))
 
-    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", "fantasy", None)
+    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", "fantasy", None, None)
 
 
 def test_generate_story_passes_custom_genre() -> None:
@@ -57,7 +57,17 @@ def test_generate_story_passes_custom_genre() -> None:
     _run(generate_story(body, make_user(), service))
 
     assert body.genre_custom == "pirates"
-    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", "custom", "pirates")
+    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", "custom", "pirates", None)
+
+
+def test_generate_story_passes_preset_id() -> None:
+    service = Mock()
+    service.generate.return_value = {"id": "s1", "title": "Story"}
+    body = GenerateStoryRequest(deck_id=1, preset_id=7)
+
+    _run(generate_story(body, make_user(), service))
+
+    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", None, None, 7)
 
 
 def test_generate_story_rejects_unknown_genre() -> None:

@@ -75,3 +75,17 @@ def test_size_and_translation_contract_are_preserved() -> None:
     assert '"title"' in prompt
     assert '"translation"' in prompt
     assert "sentence-by-sentence Russian translation" in prompt
+
+
+def test_preset_instruction_is_included_as_grammatical_focus() -> None:
+    prompt = build_story_prompt(make_request(preset_instruction="Use past tenses throughout."))
+
+    assert "GRAMMATICAL FOCUS" in prompt
+    assert "Use past tenses throughout." in prompt
+    assert "must not override" in prompt
+
+
+def test_no_preset_produces_no_grammatical_focus_block() -> None:
+    prompt = build_story_prompt(make_request())
+
+    assert "GRAMMATICAL FOCUS" not in prompt

@@ -29,6 +29,7 @@ class StoryRequest:
     genre_custom: str = ""
     setting: str = ""
     tone: str = ""
+    preset_instruction: str = ""
     language: str = DEFAULT_LEARNING_LANGUAGE
     translation_language: str = DEFAULT_SUPPORT_LANGUAGE
 
