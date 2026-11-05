@@ -32,11 +32,10 @@ context: |
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.
 # This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  archive:
+    guidance:
+      - "Commit code + delta specs BEFORE moving the change to archive/ (step 5): stage everything outside openspec/ with `git add -A -- . ':!openspec/'`, then the delta specs with `git add -A -- openspec/changes/<name>/specs`, and commit as `feat: <summary>`. See the commit-and-push skill for the full contract."
+      - "AFTER moving the change to archive/ and syncing main specs, commit the archival as `spec-archive: <summary>` (`git add -A -- openspec/`) and push to the default remote branch."
+      - "<summary> is a brief Russian description of the change's essence (3-6 words, lowercase), not the change id or directory name."
+      - "Require explicit user approval before any git commit or push; never commit or push silently and never use --force."
