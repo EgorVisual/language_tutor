@@ -1,6 +1,6 @@
 from typing import Any
 
-from ai_language_tutor.domain.models.story import Story
+from ai_language_tutor.domain.story import Story
 
 
 class StoryMapper:

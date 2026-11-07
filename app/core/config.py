@@ -53,12 +53,17 @@ class Settings(BaseSettings):
     SESSION_COOKIE_NAME: str = Field("session_id", env="SESSION_COOKIE_NAME")
     SESSION_TTL_DAYS: int = Field(30, env="SESSION_TTL_DAYS")
     COOKIE_SECURE: str = Field("", env="COOKIE_SECURE")
+    ADMIN_EMAILS: str = Field("", env="ADMIN_EMAILS")
 
     ROOT_DIR: Path = Path(__file__).parent.parent
 
     @property
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def admin_emails(self) -> list[str]:
+        return [email.strip().lower() for email in self.ADMIN_EMAILS.split(",") if email.strip()]
 
     @property
     def cookie_secure(self) -> bool:

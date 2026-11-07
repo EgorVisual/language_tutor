@@ -1,4 +1,4 @@
-from ai_language_tutor.domain.models.card import Card
+from ai_language_tutor.domain.card import Card
 
 
 TARGET_WORD_QUOTAS: dict[str, int] = {

@@ -6,6 +6,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.responses import HTMLResponse
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
+from ai_language_tutor.domain.admin import setup_admin
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from api.router import router as api_router
@@ -16,7 +17,6 @@ app = FastAPI(
     version=SETTINGS.VERSION,
     docs_url="/docs" if SETTINGS.DEBUG else None,
     openapi_url="/docs.json" if SETTINGS.DEBUG else None,
-    root_path="/rest",
     middleware=[
         Middleware(
             CORSMiddleware,
@@ -41,6 +41,8 @@ async def homepage(request: Request) -> HTMLResponse:
 
 
 app.include_router(api_router)
+
+setup_admin(app)
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ class User(Base):
     password_hash = Column(String, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
     is_active = Column(Boolean, nullable=False, default=True)
+    is_admin = Column(Boolean, nullable=False, default=False)
     support_language = Column(String, nullable=False, default=DEFAULT_SUPPORT_LANGUAGE)
 
     sessions = relationship("Session", back_populates="user", cascade="all, delete-orphan")

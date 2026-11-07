@@ -1,9 +1,9 @@
 from typing import Any
 from datetime import datetime, timezone
 
+from ai_language_tutor.domain.card import Card
 from ai_language_tutor.response_parser import TutorResponseParser
 from ai_language_tutor.domain.difficulty import FOCUS_ANY
-from ai_language_tutor.domain.models.card import Card
 from ai_language_tutor.languages.registry import DEFAULT_SUPPORT_LANGUAGE, DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.cards.utils.scheduler import Grade, SM2Scheduler
 from ai_language_tutor.services.cards.utils.card_utils import extract_new_word_items

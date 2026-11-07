@@ -1,7 +1,7 @@
 from typing import Any
 
 from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
-from ai_language_tutor.domain.models.conversation import DEFAULT_CONVERSATION_LANGUAGE
+from ai_language_tutor.domain.conversation import DEFAULT_CONVERSATION_LANGUAGE
 from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from ai_language_tutor.domain.repositories.conversation_repository import ConversationRepository

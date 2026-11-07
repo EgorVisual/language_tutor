@@ -3,7 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import pool, engine_from_config
 from core.config import SETTINGS
-from ai_language_tutor.domain.models import Base
+from ai_language_tutor.domain import Base
 
 
 config = context.config

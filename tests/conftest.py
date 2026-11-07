@@ -15,7 +15,7 @@ from core.database import Base
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.engine import Engine
 from core.dependecies.auth import get_current_user
-import ai_language_tutor.domain.models  # noqa: F401  (register ORM models on Base.metadata)
+import ai_language_tutor.domain  # noqa: F401  (register ORM models on Base.metadata)
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.decks.service import DeckService
 

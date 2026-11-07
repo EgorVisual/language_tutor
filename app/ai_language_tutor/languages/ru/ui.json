@@ -296,6 +296,7 @@
         "settings.show_preview": "Показывать превью карточек перед практикой",
         "settings.account": "Аккаунт",
         "settings.logged_as": "Вход как:",
+        "settings.admin_panel": "Админ-панель",
         "decks.no_decks": "Дек пока нет. Создайте первую деку, чтобы начать собирать карточки.",
         "decks.no_cards_due": "В этой деке нет карточек к повторению.",
         "decks.difficulty_summary": "сложность {score} (оценено {scored} из {total})",

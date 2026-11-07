@@ -1,7 +1,7 @@
 from typing import Any
 from collections.abc import Callable, Iterator
 
-from ai_language_tutor.domain.models.card import Card
+from ai_language_tutor.domain.card import Card
 from ai_language_tutor.languages.registry import DEFAULT_SUPPORT_LANGUAGE, DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.cards.service import DeckNotFoundError
 from ai_language_tutor.domain.repositories.card_repository import CardRepository

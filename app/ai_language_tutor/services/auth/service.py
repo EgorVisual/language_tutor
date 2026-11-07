@@ -2,7 +2,7 @@ from datetime import datetime, timezone, timedelta
 
 from core.config import SETTINGS
 from core.security import hash_password, verify_password, hash_session_token, generate_session_token
-from ai_language_tutor.domain.models.user import User
+from ai_language_tutor.domain.user import User
 from ai_language_tutor.domain.repositories.user_repository import UserRepository
 from ai_language_tutor.domain.repositories.session_repository import SessionRepository
 
@@ -31,17 +31,24 @@ class AuthService:
             "created_at": user.created_at.isoformat(),
         }
 
+    def _is_admin_email(self, email: str) -> bool:
+        return email in SETTINGS.admin_emails
+
     def register(self, email: str, password: str, user_agent: str | None) -> tuple[User, str]:
-        user = self._users.create(email.lower().strip(), hash_password(password))
+        normalized = email.lower().strip()
+        user = self._users.create(normalized, hash_password(password), is_admin=self._is_admin_email(normalized))
         if user is None:
             raise EmailAlreadyRegisteredError
         token = self._create_session(user, user_agent)
         return user, token
 
     def login(self, email: str, password: str, user_agent: str | None) -> tuple[User, str]:
-        user = self._users.get_by_email(email.lower().strip())
+        normalized = email.lower().strip()
+        user = self._users.get_by_email(normalized)
         if user is None or not verify_password(password, user.password_hash):
             raise InvalidCredentialsError
+        if self._is_admin_email(normalized) and not user.is_admin:
+            user = self._users.set_is_admin(user.id, is_admin=True) or user
         token = self._create_session(user, user_agent)
         return user, token
 

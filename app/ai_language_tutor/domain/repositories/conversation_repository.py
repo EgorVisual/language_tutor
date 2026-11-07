@@ -4,7 +4,7 @@ from core.database import engine
 from sqlalchemy.orm import Session
 from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
 
-from ..models.conversation import DEFAULT_CONVERSATION_LANGUAGE, Message, Conversation
+from ..conversation import DEFAULT_CONVERSATION_LANGUAGE, Message, Conversation
 
 
 class ConversationRepository:

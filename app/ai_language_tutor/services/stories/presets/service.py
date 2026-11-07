@@ -1,7 +1,7 @@
 from typing import Any
 
 from ai_language_tutor.languages.registry import is_registered
-from ai_language_tutor.domain.models.story_preset import StoryPreset
+from ai_language_tutor.domain.story_preset import StoryPreset
 from ai_language_tutor.domain.repositories.story_preset_repository import StoryPresetRepository
 
 

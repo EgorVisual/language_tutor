@@ -4,14 +4,14 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
-from ai_language_tutor.domain.models.deck import Deck
-from ai_language_tutor.domain.models.user import User
+from ai_language_tutor.domain.deck import Deck
+from ai_language_tutor.domain.user import User
+from ai_language_tutor.domain.story_preset import StoryPreset
 from ai_language_tutor.services.stories.service import (
     StoryService,
     StoryPresetNotFoundError,
     StoryPresetLanguageMismatchError,
 )
-from ai_language_tutor.domain.models.story_preset import StoryPreset
 from ai_language_tutor.domain.repositories.story_repository import StoryRepository
 from ai_language_tutor.services.stories.generation.generator import GeneratedStory, GeneratedSentence
 from ai_language_tutor.domain.repositories.story_preset_repository import StoryPresetRepository

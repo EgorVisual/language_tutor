@@ -296,6 +296,7 @@
         "settings.show_preview": "開始前にカード一覧を表示",
         "settings.account": "アカウント",
         "settings.logged_as": "ログイン:",
+        "settings.admin_panel": "管理パネル",
         "decks.no_decks": "デッキがまだありません。最初のデッキを作成してカードを追加しましょう。",
         "decks.no_cards_due": "このデッキに復習待ちのカードはありません。",
         "decks.difficulty_summary": "難易度 {score}（評価済み {scored}/{total}）",

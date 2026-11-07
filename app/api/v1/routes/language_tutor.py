@@ -9,10 +9,10 @@ from ai_language_tutor import AILanguageTutor
 from fastapi.responses import StreamingResponse
 from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
+from ai_language_tutor.domain.user import User
 from core.dependecies.conversations import get_conversation_service
 from ai_language_tutor.response_parser import TutorResponseParser
 from core.dependecies.ai_language_tutor import get_ai_language_tutor
-from ai_language_tutor.domain.models.user import User
 from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.chat_generator.schemes import ChatPayload
 from ai_language_tutor.services.cards.service import CardService

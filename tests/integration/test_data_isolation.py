@@ -11,9 +11,9 @@ from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from core.dependecies.decks import get_deck_service
 from core.dependecies.stories import get_story_service
+from ai_language_tutor.domain.card import Card
+from ai_language_tutor.domain.deck import DEFAULT_DECK_NAME, Deck
 from core.dependecies.conversations import get_conversation_service
-from ai_language_tutor.domain.models.card import Card
-from ai_language_tutor.domain.models.deck import DEFAULT_DECK_NAME, Deck
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.user_repository import UserRepository
 

@@ -6,9 +6,9 @@ from core.database import engine
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
 
+from ..card import Card
+from ..deck import Deck
 from ..difficulty import FOCUS_ANY, again_rank_expression, difficulty_rank_expression
-from ..models.card import Card
-from ..models.deck import Deck
 from ...services.cards.utils.card_status import CardStatus, sql_is_new, sql_is_seen, sql_is_waiting, sql_is_learning
 
 

@@ -1,7 +1,7 @@
 from typing import Any
 
 from sqlalchemy import case
-from ai_language_tutor.domain.models.card import Card
+from ai_language_tutor.domain.card import Card
 
 
 FOCUS_ANY = "any"

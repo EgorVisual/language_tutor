@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import or_, and_
 from sqlalchemy.sql.elements import ColumnElement
-from ai_language_tutor.domain.models.card import Card
+from ai_language_tutor.domain.card import Card
 
 
 class CardStatus(StrEnum):

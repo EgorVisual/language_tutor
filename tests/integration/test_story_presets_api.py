@@ -6,7 +6,7 @@ from sqlalchemy.engine import Engine
 from fastapi.testclient import TestClient
 from core.dependecies.auth import get_current_user
 from core.dependecies.story_presets import get_story_preset_service
-from ai_language_tutor.domain.models.story_preset import StoryPreset
+from ai_language_tutor.domain.story_preset import StoryPreset
 from ai_language_tutor.services.stories.presets.service import StoryPresetService
 from ai_language_tutor.domain.repositories.story_preset_repository import StoryPresetRepository
 

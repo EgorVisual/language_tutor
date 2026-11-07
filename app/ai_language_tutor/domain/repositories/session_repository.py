@@ -4,8 +4,8 @@ from core.database import engine
 from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.engine import Engine
 
-from ..models.user import User
-from ..models.session import Session as SessionModel
+from ..user import User
+from ..session import Session as SessionModel
 
 
 class SessionRepository:

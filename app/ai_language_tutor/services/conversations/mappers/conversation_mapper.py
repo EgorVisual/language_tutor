@@ -1,6 +1,6 @@
 from typing import Any
 
-from ai_language_tutor.domain.models.conversation import Conversation
+from ai_language_tutor.domain.conversation import Conversation
 
 
 class ConversationMapper:

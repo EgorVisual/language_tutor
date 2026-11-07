@@ -3,8 +3,8 @@ from typing import Any
 
 from fastapi import Depends, APIRouter, HTTPException
 from core.dependecies.auth import get_current_user
+from ai_language_tutor.domain.user import User
 from core.dependecies.story_presets import get_story_preset_service
-from ai_language_tutor.domain.models.user import User
 from ai_language_tutor.services.stories.presets.service import (
     StoryPresetService,
     StoryPresetLanguageError,

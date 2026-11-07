@@ -3888,6 +3888,24 @@
             margin-top: 8px;
         }
 
+        .settings-admin-btn {
+            display: none;
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            box-sizing: border-box;
+            text-align: center;
+            text-decoration: none;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
         /* Mobile bottom sheet */
         @media (max-width: 768px) {
             .settings-overlay {
@@ -4545,6 +4563,7 @@
                         <span data-i18n="settings.logged_as">Вход как:</span>
                         <strong id="user-email-full"></strong>
                     </div>
+                    <a class="settings-admin-btn" id="settings-admin-btn" href="/admin" target="_blank" data-i18n="settings.admin_panel">Админ-панель</a>
                     <button class="btn-danger settings-logout" id="settings-logout-btn" data-i18n="nav.signout">
                         Выйти
                     </button>
@@ -4594,6 +4613,7 @@
         const saveLangBtn = document.getElementById('save-lang-btn');
         const settingsShowPreview = document.getElementById('settings-show-preview');
         const settingsLogoutBtn = document.getElementById('settings-logout-btn');
+        const settingsAdminBtn = document.getElementById('settings-admin-btn');
         const userEmailShort = document.getElementById('user-email-short');
         const userEmailFull = document.getElementById('user-email-full');
         const userMenuBtn = document.getElementById('user-menu-btn');
@@ -4805,6 +4825,7 @@
         function handleUnauthorized() {
             if (authOverlay.classList.contains('open')) return;
             currentUser = null;
+            updateAdminButton(false);
             resetClientState();
             showAuthOverlay('login');
         }
@@ -4861,7 +4882,14 @@
             hideAuthOverlay();
             resetClientState();
             updateUserEmail(user.email);
+            updateAdminButton(user.is_admin === true);
             syncUiWithSettings().finally(initData);
+        }
+
+        function updateAdminButton(isAdmin) {
+            if (settingsAdminBtn) {
+                settingsAdminBtn.style.display = isAdmin ? 'block' : 'none';
+            }
         }
 
         function updateUserEmail(email) {

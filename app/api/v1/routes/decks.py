@@ -8,7 +8,7 @@ from core.log_config import logger
 from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from core.dependecies.decks import get_deck_service, get_daily_goal_service, get_deck_processing_service
-from ai_language_tutor.domain.models.user import User
+from ai_language_tutor.domain.user import User
 from ai_language_tutor.services.cards.service import (
     CardService,
     DeckNotFoundError as CardDeckNotFoundError,

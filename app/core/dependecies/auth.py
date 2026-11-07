@@ -1,6 +1,6 @@
 from fastapi import Depends, Request, HTTPException, status
 from core.config import SETTINGS
-from ai_language_tutor.domain.models.user import User
+from ai_language_tutor.domain.user import User
 from ai_language_tutor.services.auth.service import AuthService
 from ai_language_tutor.domain.repositories.user_repository import UserRepository
 from ai_language_tutor.domain.repositories.session_repository import SessionRepository

@@ -2,8 +2,8 @@ from core.database import engine
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
 
-from ..models.deck import Deck
-from ..models.story import Story
+from ..deck import Deck
+from ..story import Story
 
 
 class StoryRepository:

@@ -5,7 +5,7 @@ import tempfile
 from unittest.mock import Mock, patch
 
 import pytest
-from ai_language_tutor.domain.models.deck import Deck
+from ai_language_tutor.domain.deck import Deck
 from ai_language_tutor.services.cards.service import CardService, CardAlreadyExistsError
 from ai_language_tutor.services.decks.service import DeckService
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository

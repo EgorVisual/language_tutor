@@ -1,6 +1,6 @@
 from typing import Any
 
-from ai_language_tutor.domain.models.deck import Deck
+from ai_language_tutor.domain.deck import Deck
 
 
 class DeckMapper:

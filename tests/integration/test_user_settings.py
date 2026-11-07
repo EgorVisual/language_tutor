@@ -3,7 +3,7 @@ from sqlalchemy.engine import Engine
 from fastapi.testclient import TestClient
 from core.dependecies.auth import get_current_user
 from core.dependecies.settings import get_user_settings_service
-from ai_language_tutor.domain.models.user import User
+from ai_language_tutor.domain.user import User
 from ai_language_tutor.services.settings.service import UserSettingsService
 from ai_language_tutor.domain.repositories.user_repository import UserRepository
 

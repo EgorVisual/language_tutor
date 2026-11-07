@@ -4,8 +4,8 @@ from typing import Any
 from fastapi import Depends, APIRouter, HTTPException
 from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
+from ai_language_tutor.domain.user import User
 from ai_language_tutor.domain.difficulty import FOCUS_ANY, VALID_FOCUSES
-from ai_language_tutor.domain.models.user import User
 from ai_language_tutor.services.cards.service import (
     CardService,
     DeckNotFoundError,

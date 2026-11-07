@@ -1,7 +1,7 @@
 from unittest.mock import Mock
 
 from sqlalchemy.engine import Engine
-from ai_language_tutor.domain.models.deck import Deck
+from ai_language_tutor.domain.deck import Deck
 from ai_language_tutor.services.stories.service import StoryService
 from ai_language_tutor.domain.repositories.story_repository import StoryRepository
 from ai_language_tutor.services.stories.generation.generator import (

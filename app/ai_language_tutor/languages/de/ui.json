@@ -296,6 +296,7 @@
         "settings.show_preview": "Karten vor dem Start in der Vorschau zeigen",
         "settings.account": "Konto",
         "settings.logged_as": "Angemeldet als:",
+        "settings.admin_panel": "Admin-Bereich",
         "decks.no_decks": "Noch keine Stapel. Erstelle deinen ersten Stapel, um Karteikarten zu sammeln.",
         "decks.no_cards_due": "In diesem Stapel sind keine Karten fällig.",
         "decks.difficulty_summary": "Schwierigkeit {score} (bewertet: {scored} von {total})",

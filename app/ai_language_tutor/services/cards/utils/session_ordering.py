@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
+from ai_language_tutor.domain.card import Card
 from ai_language_tutor.domain.difficulty import FOCUS_ANY, again_rank, again_percent, difficulty_rank
-from ai_language_tutor.domain.models.card import Card
 from ai_language_tutor.services.cards.utils.card_status import CardStatus, card_status
 
 

@@ -4,7 +4,7 @@ from fastapi import Depends, Request, Response, APIRouter, HTTPException, status
 from core.config import SETTINGS
 from core.security import set_session_cookie, clear_session_cookie
 from core.dependecies.auth import get_auth_service, get_current_user
-from ai_language_tutor.domain.models.user import User
+from ai_language_tutor.domain.user import User
 from ai_language_tutor.services.auth.service import (
     AuthService,
     InvalidCredentialsError,
@@ -29,7 +29,7 @@ def register(
     except EmailAlreadyRegisteredError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
     set_session_cookie(response, token)
-    return UserResponse(id=user.id, email=user.email, created_at=user.created_at.isoformat())
+    return UserResponse(id=user.id, email=user.email, created_at=user.created_at.isoformat(), is_admin=user.is_admin)
 
 
 @router.post("/login", response_model=UserResponse)
@@ -44,7 +44,7 @@ def login(
     except InvalidCredentialsError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     set_session_cookie(response, token)
-    return UserResponse(id=user.id, email=user.email, created_at=user.created_at.isoformat())
+    return UserResponse(id=user.id, email=user.email, created_at=user.created_at.isoformat(), is_admin=user.is_admin)
 
 
 @router.post("/logout")
@@ -61,4 +61,9 @@ def logout(
 
 @router.get("/me", response_model=UserResponse)
 def me(current_user: Annotated[User, Depends(get_current_user)]) -> UserResponse:
-    return UserResponse(id=current_user.id, email=current_user.email, created_at=current_user.created_at.isoformat())
+    return UserResponse(
+        id=current_user.id,
+        email=current_user.email,
+        created_at=current_user.created_at.isoformat(),
+        is_admin=current_user.is_admin,
+    )

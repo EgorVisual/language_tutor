@@ -5,8 +5,8 @@ from fastapi import File, Form, Depends, APIRouter, UploadFile, HTTPException
 from pydantic import BaseModel
 from core.dependecies.auth import get_current_user
 from core.dependecies.transcriber import get_transcriber
+from ai_language_tutor.domain.user import User
 from ai_language_tutor.transcriber import Transcriber
-from ai_language_tutor.domain.models.user import User
 from ai_language_tutor.languages.registry import is_registered
 
 

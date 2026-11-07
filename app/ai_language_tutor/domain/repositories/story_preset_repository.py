@@ -3,7 +3,7 @@ from core.database import engine
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
 
-from ..models.story_preset import StoryPreset
+from ..story_preset import StoryPreset
 
 
 class StoryPresetRepository:

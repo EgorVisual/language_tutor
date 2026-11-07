@@ -296,6 +296,7 @@
         "settings.show_preview": "Show preview of session cards before starting",
         "settings.account": "Account",
         "settings.logged_as": "Signed in as:",
+        "settings.admin_panel": "Admin panel",
         "decks.no_decks": "No decks yet. Create your first deck to start building flashcards.",
         "decks.no_cards_due": "No cards due in this deck.",
         "decks.difficulty_summary": "difficulty {score} (rated {scored} of {total})",

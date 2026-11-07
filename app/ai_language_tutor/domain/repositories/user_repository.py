@@ -3,10 +3,10 @@ from core.database import engine
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
 
-from ..models.card import Card
-from ..models.deck import DEFAULT_DECK_NAME, Deck
-from ..models.user import User
-from ..models.conversation import Conversation
+from ..card import Card
+from ..deck import DEFAULT_DECK_NAME, Deck
+from ..user import User
+from ..conversation import Conversation
 
 
 _REGISTRATION_LOCK_KEY = 918273645
@@ -33,14 +33,14 @@ class UserRepository:
     def __init__(self, db_engine: Engine | None = None) -> None:
         self._engine = db_engine or engine
 
-    def create(self, email: str, password_hash: str) -> User | None:
+    def create(self, email: str, password_hash: str, is_admin: bool = False) -> User | None:
         with Session(self._engine) as session:
             if self._engine.dialect.name == "postgresql":
                 session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _REGISTRATION_LOCK_KEY})
             if session.query(User).filter(User.email == email).first() is not None:
                 return None
             is_first_user = session.query(User).count() == 0
-            user = User(email=email, password_hash=password_hash)
+            user = User(email=email, password_hash=password_hash, is_admin=is_admin)
             session.add(user)
             session.flush()
             if is_first_user:
@@ -56,6 +56,16 @@ class UserRepository:
     def get_by_id(self, user_id: str) -> User | None:
         with Session(self._engine) as session:
             return session.query(User).filter(User.id == user_id).first()
+
+    def set_is_admin(self, user_id: str, is_admin: bool) -> User | None:
+        with Session(self._engine) as session:
+            user = session.query(User).filter(User.id == user_id).first()
+            if user is None:
+                return None
+            user.is_admin = is_admin  # type: ignore[assignment]
+            session.commit()
+            session.refresh(user)
+            return user
 
     def update_support_language(self, user_id: str, language: str) -> User | None:
         with Session(self._engine) as session:

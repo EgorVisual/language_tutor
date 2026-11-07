@@ -4,7 +4,7 @@
 
 ```
 app/
-  main.py                        — FastAPI app, корень "/" → index.html, root_path="/rest"
+  main.py                        — FastAPI app, корень "/" → index.html, админка "/admin"
   core/
     config.py                    — SETTINGS: Settings/DBSettings/OpenRouterSettings/GroqSettings (pydantic v1)
     database.py                  — engine, SessionLocal, Base (postgresql)

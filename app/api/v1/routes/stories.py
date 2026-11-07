@@ -5,7 +5,7 @@ from fastapi import Depends, APIRouter, HTTPException
 from core.dependecies.auth import get_current_user
 from core.dependecies.stories import get_story_service
 from core.dependecies.translation import get_word_translator
-from ai_language_tutor.domain.models.user import User
+from ai_language_tutor.domain.user import User
 from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.stories.service import (
     StoryService,

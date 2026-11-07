@@ -296,6 +296,7 @@
         "settings.show_preview": "Mostra anteprima delle schede prima di iniziare",
         "settings.account": "Account",
         "settings.logged_as": "Accesso come:",
+        "settings.admin_panel": "Pannello di amministrazione",
         "decks.no_decks": "Nessun mazzo ancora. Crea il tuo primo mazzo per iniziare a creare carte.",
         "decks.no_cards_due": "Nessuna carta da ripassare in questo mazzo.",
         "decks.difficulty_summary": "difficoltà {score} (valutate: {scored} di {total})",

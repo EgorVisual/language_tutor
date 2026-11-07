@@ -1,8 +1,8 @@
 from typing import Any
 from datetime import datetime, timezone
 
+from ai_language_tutor.domain.card import Card
 from ai_language_tutor.domain.difficulty import again_percent
-from ai_language_tutor.domain.models.card import Card
 from ai_language_tutor.services.cards.utils.card_status import card_status
 
 

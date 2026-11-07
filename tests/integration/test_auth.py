@@ -125,3 +125,49 @@ def test_register_short_password_returns_422(db_engine: Engine) -> None:
     response = client.post("/auth/register", json={"email": "short@example.com", "password": "123"})
 
     assert response.status_code == 422
+
+
+def test_register_with_admin_email_sets_is_admin(db_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(SETTINGS, "ADMIN_EMAILS", "admin@example.com, other@example.com")
+    service = build_service(db_engine)
+
+    user, _ = service.register("Admin@Example.com", "secret123", None)
+
+    assert user.is_admin is True
+
+
+def test_register_with_non_admin_email_keeps_is_admin_false(db_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(SETTINGS, "ADMIN_EMAILS", "admin@example.com")
+    service = build_service(db_engine)
+
+    user, _ = service.register("user@example.com", "secret123", None)
+
+    assert user.is_admin is False
+
+
+def test_login_restores_admin_flag(db_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(SETTINGS, "ADMIN_EMAILS", "admin@example.com")
+    service = build_service(db_engine)
+    service.register("admin@example.com", "secret123", None)
+
+    users = UserRepository(db_engine)
+    registered = users.get_by_email("admin@example.com")
+    assert registered is not None
+    users.set_is_admin(registered.id, is_admin=False)
+
+    user, _ = service.login("admin@example.com", "secret123", None)
+
+    assert user.is_admin is True
+
+
+def test_me_returns_is_admin(db_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(SETTINGS, "ADMIN_EMAILS", "admin@example.com")
+    client = build_client(db_engine)
+
+    registered = client.post("/auth/register", json={"email": "admin@example.com", "password": "secret123"})
+    assert registered.status_code == 201
+    assert registered.json()["is_admin"] is True
+
+    me = client.get("/auth/me")
+    assert me.status_code == 200
+    assert me.json()["is_admin"] is True

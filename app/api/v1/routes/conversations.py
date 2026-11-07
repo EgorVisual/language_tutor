@@ -4,8 +4,8 @@ from typing import Any
 from fastapi import Depends, APIRouter, HTTPException
 from pydantic import BaseModel
 from core.dependecies.auth import get_current_user
+from ai_language_tutor.domain.user import User
 from core.dependecies.conversations import get_conversation_service
-from ai_language_tutor.domain.models.user import User
 from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE, get_language
 from ai_language_tutor.languages.validation import LanguageCodeMixin
 from ai_language_tutor.services.conversations.service import (

@@ -296,6 +296,7 @@
         "settings.show_preview": "Mostrar vista previa de las tarjetas antes de empezar",
         "settings.account": "Cuenta",
         "settings.logged_as": "Conectado como:",
+        "settings.admin_panel": "Panel de administración",
         "decks.no_decks": "Aún no hay mazos. Crea tu primer mazo para empezar a crear tarjetas.",
         "decks.no_cards_due": "No hay tarjetas pendientes en este mazo.",
         "decks.difficulty_summary": "dificultad {score} (evaluadas: {scored} de {total})",

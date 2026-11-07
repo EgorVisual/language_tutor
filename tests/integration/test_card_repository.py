@@ -3,8 +3,8 @@ from unittest.mock import Mock
 
 from sqlalchemy import Engine, create_engine
 from core.database import Base
-from ai_language_tutor.domain.models.card import Card
-from ai_language_tutor.domain.models.deck import Deck
+from ai_language_tutor.domain.card import Card
+from ai_language_tutor.domain.deck import Deck
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 

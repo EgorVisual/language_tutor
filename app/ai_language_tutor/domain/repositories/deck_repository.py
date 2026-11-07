@@ -6,8 +6,8 @@ from core.database import engine
 from sqlalchemy.orm import Session
 from sqlalchemy.engine import Engine
 
-from ..models.card import Card
-from ..models.deck import (
+from ..card import Card
+from ..deck import (
     DEFAULT_DECK_NAME as DEFAULT_DECK_NAME,
     DEFAULT_DECK_LANGUAGE as DEFAULT_DECK_LANGUAGE,
     Deck,
