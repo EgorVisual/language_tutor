@@ -74,6 +74,9 @@ cd infrastructure/docker_composes && docker compose up --build
 `backlog → ready → in-progress → done`. Формат, labels и правила — см. `docs/issue-workflow.md`.
 Шаблон — `.github/ISSUE_TEMPLATE/story.md`. Перед созданием стори ищи дубли через MCP `github`
 (`search_issues`); статус на доске меняет MCP, коммиты идут через git CLI (SSH), токен MCP не пишет код.
+- Пайплайн «идея → стори → issue»: формируй стори скиллом `create-user-story`, сразу после
+  согласования создавай/обновляй issue на её основе скиллом `create-story-issue`.
+  Не оставляй стори только в чате.
 
 ## Документация домена
 
