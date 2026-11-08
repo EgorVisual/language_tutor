@@ -14,6 +14,7 @@ from ai_language_tutor.domain.story.admin import StoryAdmin
 from ai_language_tutor.domain.session.admin import SessionAdmin
 from ai_language_tutor.services.auth.service import AuthService
 from ai_language_tutor.domain.conversation.admin import MessageAdmin, ConversationAdmin
+from ai_language_tutor.domain.gamification.admin import XpCoefficientAdmin
 from ai_language_tutor.domain.story_preset.admin import StoryPresetAdmin
 from ai_language_tutor.domain.repositories.user_repository import UserRepository
 from ai_language_tutor.domain.repositories.session_repository import SessionRepository
@@ -64,4 +65,5 @@ def setup_admin(
     admin.add_view(MessageAdmin)
     admin.add_view(StoryAdmin)
     admin.add_view(StoryPresetAdmin)
+    admin.add_view(XpCoefficientAdmin)
     return admin

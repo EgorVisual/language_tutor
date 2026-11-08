@@ -1,5 +1,4 @@
 from typing import Literal
-from datetime import date
 
 from pydantic import Field, BaseModel
 from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
@@ -13,18 +12,6 @@ class DeckRequest(LanguageCodeMixin):
 
 class DeckLanguageRequest(LanguageCodeMixin):
     language: str
-
-
-class DailyGoalRequest(BaseModel):
-    daily_goal: int | None = Field(default=None, ge=1, le=500)
-
-
-class DailyGoalResponse(BaseModel):
-    deck_id: int
-    daily_goal: int | None
-    reviewed: int
-    reached: bool
-    msk_date: date
 
 
 class ApkgImportResponse(BaseModel):

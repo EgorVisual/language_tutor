@@ -2,6 +2,7 @@ from typing import Any
 
 from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.domain.conversation import DEFAULT_CONVERSATION_LANGUAGE
+from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.prompts.language_tutor.profiles import DEFAULT_PROFILE
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from ai_language_tutor.domain.repositories.conversation_repository import ConversationRepository
@@ -15,9 +16,15 @@ class ConversationDeckNotFoundError(Exception):
 
 
 class ConversationService:
-    def __init__(self, repository: ConversationRepository, deck_repository: DeckRepository | None = None) -> None:
+    def __init__(
+        self,
+        repository: ConversationRepository,
+        deck_repository: DeckRepository | None = None,
+        gamification_service: GamificationService | None = None,
+    ) -> None:
         self._repository = repository
         self._deck_repository = deck_repository
+        self._gamification_service = gamification_service or GamificationService()
 
     def create_conversation(
         self,
@@ -97,5 +104,8 @@ class ConversationService:
             title = truncate_title(user_content)
             self._repository.update_title(conversation_id, title, user_id)
 
-        self._repository.add_message(conversation_id, "user", user_content, user_id)
+        user_message = self._repository.add_message(conversation_id, "user", user_content, user_id)
         self._repository.add_message(conversation_id, "assistant", assistant_content, user_id)
+
+        if user_message is not None:
+            self._gamification_service.award_chat_message(user_id, str(user_message.id))

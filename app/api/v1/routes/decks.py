@@ -7,7 +7,7 @@ from fastapi import File, Depends, Response, APIRouter, UploadFile, HTTPExceptio
 from core.log_config import logger
 from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
-from core.dependecies.decks import get_deck_service, get_daily_goal_service, get_deck_processing_service
+from core.dependecies.decks import get_deck_service, get_deck_processing_service
 from ai_language_tutor.domain.user import User
 from ai_language_tutor.services.cards.service import (
     CardService,
@@ -19,13 +19,10 @@ from ai_language_tutor.services.decks.service import (
     DeckNotFoundError as DeckServiceNotFoundError,
     UnknownLanguageError,
 )
-from ai_language_tutor.services.decks.daily_goal.service import DailyGoalService
 from ai_language_tutor.services.decks.processing.service import DeckProcessingService
 
 from api.v1.scheme.decks import (
     DeckRequest,
-    DailyGoalRequest,
-    DailyGoalResponse,
     DeckExportRequest,
     TxtImportResponse,
     ApkgImportResponse,
@@ -94,31 +91,6 @@ async def delete_deck(
     if not deck_service.delete_deck(deck_id, current_user.id):
         raise HTTPException(status_code=404, detail="Deck not found")
     return {"ok": True}
-
-
-@router.get("/{deck_id}/daily-goal", status_code=HTTPStatus.OK, response_model=DailyGoalResponse)
-async def get_daily_goal(
-    deck_id: int,
-    current_user: User = Depends(get_current_user),  # noqa: B008
-    daily_goal_service: DailyGoalService = Depends(get_daily_goal_service),  # noqa: B008
-) -> DailyGoalResponse:
-    progress = daily_goal_service.get_progress(deck_id, current_user.id)
-    if progress is None:
-        raise HTTPException(status_code=404, detail="Deck not found")
-    return DailyGoalResponse(**progress)
-
-
-@router.put("/{deck_id}/daily-goal", status_code=HTTPStatus.OK, response_model=DailyGoalResponse)
-async def set_daily_goal(
-    deck_id: int,
-    body: DailyGoalRequest,
-    current_user: User = Depends(get_current_user),  # noqa: B008
-    daily_goal_service: DailyGoalService = Depends(get_daily_goal_service),  # noqa: B008
-) -> DailyGoalResponse:
-    progress = daily_goal_service.set_goal(deck_id, current_user.id, body.daily_goal)
-    if progress is None:
-        raise HTTPException(status_code=404, detail="Deck not found")
-    return DailyGoalResponse(**progress)
 
 
 @router.post("/{deck_id}/process", status_code=HTTPStatus.OK, response_model=ProcessDeckResponse)

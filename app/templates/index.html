@@ -2008,119 +2008,6 @@
             color: var(--text-muted);
         }
 
-        .deck-daily-goal {
-            margin-top: 10px;
-        }
-
-        .deck-daily-goal[hidden] {
-            display: none;
-        }
-
-        .deck-daily-goal-inner {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid var(--primary-light);
-            border-radius: var(--radius);
-            background: var(--primary-light);
-            cursor: pointer;
-            font: inherit;
-            text-align: left;
-            transition: background 0.15s ease, border-color 0.15s ease;
-        }
-
-        .deck-daily-goal-inner:hover {
-            background: #e4ddfc;
-        }
-
-        .deck-daily-goal-icon {
-            font-size: 14px;
-            line-height: 1;
-            flex: none;
-        }
-
-        .deck-daily-goal-track {
-            position: relative;
-            flex: 1 1 auto;
-            height: 8px;
-            border-radius: var(--radius-full);
-            background: rgba(91, 33, 182, 0.15);
-            overflow: hidden;
-        }
-
-        .deck-daily-goal-fill {
-            position: absolute;
-            inset: 0 auto 0 0;
-            width: 0%;
-            border-radius: var(--radius-full);
-            background: var(--primary);
-            transition: width 0.25s ease;
-        }
-
-        .deck-daily-goal-count {
-            flex: none;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--primary);
-            white-space: nowrap;
-        }
-
-        .deck-daily-goal.reached .deck-daily-goal-inner {
-            background: #dcfce7;
-            border-color: #bbf7d0;
-        }
-
-        .deck-daily-goal.reached .deck-daily-goal-track {
-            background: rgba(22, 163, 74, 0.18);
-        }
-
-        .deck-daily-goal.reached .deck-daily-goal-fill {
-            background: #16a34a;
-        }
-
-        .deck-daily-goal.reached .deck-daily-goal-count {
-            color: #15803d;
-        }
-
-        .deck-daily-goal-compact {
-            flex: none;
-            width: auto;
-            margin-top: 0;
-            min-width: 0;
-        }
-
-        .deck-daily-goal-compact .deck-daily-goal-inner {
-            width: auto;
-            max-width: 100%;
-            min-height: 24px;
-            padding: 2px 8px 2px 4px;
-            border: none;
-            background: transparent;
-            border-radius: 8px;
-            gap: 5px;
-        }
-
-        .deck-daily-goal-compact .deck-daily-goal-inner:hover {
-            background: var(--primary-light);
-        }
-
-        .deck-daily-goal-compact .deck-daily-goal-icon {
-            font-size: 11px;
-        }
-
-        .deck-daily-goal-compact .deck-daily-goal-track {
-            flex: 0 0 44px;
-            width: 44px;
-            height: 4px;
-        }
-
-        .deck-daily-goal-compact .deck-daily-goal-count {
-            font-size: 11px;
-            line-height: 1.2;
-        }
-
         .difficulty-panel {
             display: flex;
             flex-direction: column;
@@ -3293,10 +3180,6 @@
             line-height: 1.45;
         }
 
-        .deck-daily-goal {
-            margin-top: 0;
-        }
-
         .deck-panel-add {
             display: flex;
             align-items: center;
@@ -3739,6 +3622,53 @@
             max-width: 120px;
         }
 
+        .xp-gauge {
+            position: relative;
+            width: 34px;
+            height: 34px;
+            flex: none;
+            border: none;
+            border-radius: 50%;
+            padding: 0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: conic-gradient(rgba(217, 119, 6, 0.2) 0deg 360deg);
+            transition: box-shadow 0.2s;
+        }
+
+        .xp-gauge::before {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            border-radius: 50%;
+            background: var(--bg);
+        }
+
+        .xp-gauge-value {
+            position: relative;
+            z-index: 1;
+            font-size: 9px;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--text-primary);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        .xp-gauge.reached {
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.8);
+        }
+
+        .xp-gauge.reached .xp-gauge-value {
+            font-size: 15px;
+        }
+
+        .xp-gauge[hidden] {
+            display: none;
+        }
+
         @media (max-width: 480px) {
             .user-email {
                 max-width: 80px;
@@ -3882,6 +3812,80 @@
             border-radius: 8px;
         }
 
+        .gamification-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .gamification-modal-header h3 {
+            margin: 0;
+        }
+
+        .gamification-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .gam-stats {
+            display: flex;
+            gap: 10px;
+        }
+
+        .gam-stat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 6px;
+            border-radius: 8px;
+            background: var(--bg);
+        }
+
+        .gam-stat strong {
+            font-size: 18px;
+            color: var(--primary);
+        }
+
+        .gam-stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .gam-goal-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .gam-goal-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .gam-goal-progress {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .gam-goal-progress.reached {
+            color: #16a34a;
+        }
+
+        .gam-goal-input {
+            width: 70px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font: inherit;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
         .settings-logout {
             width: 100%;
             padding: 10px;
@@ -3982,6 +3986,9 @@
                     </button>
                 </nav>
                 <div class="header-actions">
+                    <button class="xp-gauge" id="xp-gauge" type="button" title="Daily XP goal" hidden>
+                        <span class="xp-gauge-value" id="xp-gauge-value"></span>
+                    </button>
                     <button class="user-menu-btn" id="user-menu-btn" data-i18n-title="settings.menu" data-i18n-aria-label="settings.menu" title="User menu" aria-label="User menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-modal">
                         👤 <span class="user-email" id="user-email-short"></span>
                     </button>
@@ -4021,15 +4028,6 @@
                         <div class="deck-detail-header">
                             <div class="deck-title-block">
                                 <span class="deck-title" id="deck-title"></span>
-                                <div class="deck-daily-goal deck-daily-goal-compact" id="deck-daily-goal" hidden>
-                                    <button class="deck-daily-goal-inner" id="deck-daily-goal-btn-inline" type="button" data-i18n-title="deck.daily_goal" title="Set daily goal">
-                                        <span class="deck-daily-goal-icon">🎯</span>
-                                        <span class="deck-daily-goal-track">
-                                            <span class="deck-daily-goal-fill" id="deck-daily-goal-fill"></span>
-                                        </span>
-                                        <span class="deck-daily-goal-count" id="deck-daily-goal-count"></span>
-                                    </button>
-                                </div>
                             </div>
                             <div class="deck-header-actions">
                                 <button class="deck-header-btn" id="deck-search-btn" type="button" data-i18n-title="decks.search" data-i18n-aria-label="decks.search" title="Search" aria-controls="card-search-row" aria-expanded="false">🔍</button>
@@ -4091,7 +4089,6 @@
 
                                     <div class="deck-menu-group-title" data-i18n="deck.manage">Manage</div>
                                     <button class="deck-menu-item" id="deck-rename-btn" type="button"><span class="deck-menu-icon">✏</span> <span data-i18n="deck.rename">Rename deck</span></button>
-                                    <button class="deck-menu-item" id="deck-daily-goal-btn" type="button"><span class="deck-menu-icon">🎯</span> <span data-i18n="deck.daily_goal">Daily goal</span></button>
                                     <button class="deck-menu-item" id="deck-import-btn" type="button"><span class="deck-menu-icon">📥</span> <span data-i18n="deck.import">Import</span></button>
                                     <button class="deck-menu-item" id="deck-export-btn" type="button"><span class="deck-menu-icon">📤</span> <span data-i18n="deck.export">Export</span></button>
                                     <div class="deck-menu-separator"></div>
@@ -4422,21 +4419,6 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="daily-goal-modal">
-        <div class="modal">
-            <h3 data-i18n="deck.daily_goal">Daily goal</h3>
-            <div class="modal-body">
-                <div class="modal-text" data-i18n="deck.daily_goal_question">How many words do you want to practice in this deck each day?</div>
-                <input type="number" class="modal-input" id="daily-goal-input" min="1" max="500" step="1" placeholder="50" autocomplete="off">
-            </div>
-            <div class="modal-actions">
-                <button class="btn-outline" id="daily-goal-cancel-btn" data-i18n="deck.cancel">Cancel</button>
-                <button class="btn-danger" id="daily-goal-remove-btn" data-i18n="deck.daily_goal_remove">Remove</button>
-                <button class="reveal-btn" id="daily-goal-save-btn" data-i18n="deck.save">Save</button>
-            </div>
-        </div>
-    </div>
-
     <div class="modal-overlay add-card-overlay" id="add-card-modal">
         <div class="modal add-card-modal">
             <h3 data-i18n="decks.add_card">Add card</h3>
@@ -4572,6 +4554,30 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="gamification-modal">
+        <div class="modal gamification-modal">
+            <div class="gamification-modal-header">
+                <h3>Прогресс</h3>
+                <button class="settings-close" id="gamification-close" aria-label="Close">✕</button>
+            </div>
+            <div class="gamification-panel" id="gamification-panel">
+                <div class="gam-stats">
+                    <span class="gam-stat"><strong id="gam-level">1</strong><span class="gam-stat-label">Уровень</span></span>
+                    <span class="gam-stat"><strong id="gam-xp">0</strong><span class="gam-stat-label">XP</span></span>
+                    <span class="gam-stat"><strong id="gam-streak">0</strong><span class="gam-stat-label">Серия</span></span>
+                    <span class="gam-stat"><strong id="gam-freezes">0</strong><span class="gam-stat-label">Заморозки</span></span>
+                </div>
+                <div class="gam-goal-row">
+                    <span class="gam-goal-label">Дневная XP-цель</span>
+                    <span class="gam-goal-progress" id="gam-goal-progress"></span>
+                    <input type="number" class="gam-goal-input" id="gam-goal-input" min="1" max="500" step="1" placeholder="20" autocomplete="off">
+                    <button class="settings-save-btn" id="gam-goal-save">Сохранить</button>
+                    <button class="btn-outline" id="gam-goal-remove">Убрать</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         let mediaRecorder;
         let audioChunks = [];
@@ -4617,6 +4623,18 @@
         const userEmailShort = document.getElementById('user-email-short');
         const userEmailFull = document.getElementById('user-email-full');
         const userMenuBtn = document.getElementById('user-menu-btn');
+        const gamLevel = document.getElementById('gam-level');
+        const gamXp = document.getElementById('gam-xp');
+        const gamStreak = document.getElementById('gam-streak');
+        const gamFreezes = document.getElementById('gam-freezes');
+        const gamGoalProgress = document.getElementById('gam-goal-progress');
+        const gamGoalInput = document.getElementById('gam-goal-input');
+        const gamGoalSave = document.getElementById('gam-goal-save');
+        const gamGoalRemove = document.getElementById('gam-goal-remove');
+        const xpGauge = document.getElementById('xp-gauge');
+        const xpGaugeValue = document.getElementById('xp-gauge-value');
+        const gamificationModal = document.getElementById('gamification-modal');
+        const gamificationClose = document.getElementById('gamification-close');
 
         var authMode = 'login';
         var currentUser = null;
@@ -4874,6 +4892,7 @@
         function initData() {
             loadProfiles();
             loadConversations();
+            loadGamification();
             userInput.focus();
         }
 
@@ -5741,6 +5760,7 @@
             })
             .then(msgEl => {
                 loadConversations();
+                loadGamification();
                 if (autoSpeakEnabled && msgEl && msgEl._tutorData) {
                     var btn = msgEl.querySelector('.speak-btn');
                     if (btn) toggleSpeech(msgEl._tutorData.answer, btn);
@@ -5788,10 +5808,6 @@
         var deckImportTxtBtn = document.getElementById('deck-import-txt-btn');
         var deckDifficultyBtn = document.getElementById('deck-difficulty-btn');
         var deckSummaryEl = document.getElementById('deck-summary');
-        var deckDailyGoalEl = document.getElementById('deck-daily-goal');
-        var deckDailyGoalFillEl = document.getElementById('deck-daily-goal-fill');
-        var deckDailyGoalCountEl = document.getElementById('deck-daily-goal-count');
-        var deckDailyGoalBtnInline = document.getElementById('deck-daily-goal-btn-inline');
         var difficultyPanel = document.getElementById('difficulty-panel');
         var difficultySlider = document.getElementById('difficulty-count-slider');
         var difficultyPanelValue = document.getElementById('difficulty-panel-value');
@@ -5804,14 +5820,8 @@
         var newDeckModal = document.getElementById('new-deck-modal');
         var renameDeckModal = document.getElementById('rename-deck-modal');
         var deleteDeckModal = document.getElementById('delete-deck-modal');
-        var dailyGoalModal = document.getElementById('daily-goal-modal');
         var addCardModal = document.getElementById('add-card-modal');
         var addCardCancelBtn = document.getElementById('add-card-cancel-btn');
-        var dailyGoalInput = document.getElementById('daily-goal-input');
-        var dailyGoalSaveBtn = document.getElementById('daily-goal-save-btn');
-        var dailyGoalRemoveBtn = document.getElementById('daily-goal-remove-btn');
-        var dailyGoalCancelBtn = document.getElementById('daily-goal-cancel-btn');
-        var deckDailyGoalBtn = document.getElementById('deck-daily-goal-btn');
         var importFormatModal = document.getElementById('import-format-modal');
         var importReportModal = document.getElementById('import-report-modal');
         var newDeckNameInput = document.getElementById('new-deck-name-input');
@@ -5872,7 +5882,6 @@
         var sessionProgressText = document.getElementById('session-progress-text');
         var decks = [];
         var currentDeckId = null;
-        var currentDailyGoal = null;
         var dueQueue = [];
         var editingCardId = null;
         var deckRefreshTimer = null;
@@ -6037,6 +6046,82 @@
             settingsModal.classList.remove('open');
         }
 
+        function openGamificationModal() {
+            loadGamification();
+            gamificationModal.classList.add('open');
+        }
+
+        function closeGamificationModal() {
+            gamificationModal.classList.remove('open');
+        }
+
+        function loadGamification() {
+            fetch('/api/v1/gamification/')
+                .then(function(r) {
+                    if (!r.ok) throw new Error('gamification fetch failed');
+                    return r.json();
+                })
+                .then(function(data) { renderGamification(data); })
+                .catch(function(err) {
+                    console.error('Failed to load gamification:', err);
+                });
+        }
+
+        function renderGamification(data) {
+            if (!data) return;
+            gamLevel.textContent = data.level != null ? data.level : 1;
+            gamXp.textContent = data.total_xp != null ? data.total_xp : 0;
+            gamStreak.textContent = data.current_streak != null ? data.current_streak : 0;
+            gamFreezes.textContent = data.freezes_available != null ? data.freezes_available : 0;
+            var goal = data.daily_goal || {};
+            var goalValue = goal.goal;
+            var xpToday = goal.xp_today || 0;
+            gamGoalInput.value = goalValue != null ? goalValue : '';
+            if (goalValue != null) {
+                gamGoalProgress.textContent = xpToday + ' / ' + goalValue;
+                gamGoalProgress.classList.toggle('reached', !!goal.reached);
+                gamGoalProgress.hidden = false;
+            } else {
+                gamGoalProgress.textContent = '';
+                gamGoalProgress.hidden = true;
+            }
+            renderXpGauge(goalValue, xpToday, !!goal.reached);
+        }
+
+        function renderXpGauge(goal, xpToday, reached) {
+            if (!xpGauge) return;
+            var pct = 0;
+            var text = '–';
+            if (goal != null) {
+                pct = goal > 0 ? Math.min(100, Math.round((xpToday / goal) * 100)) : 0;
+                text = xpToday + '/' + goal;
+            }
+            var pctDeg = pct * 3.6;
+            xpGauge.style.background =
+                'conic-gradient(from 0deg, #fcd34d 0deg, #d97706 ' + pctDeg +
+                'deg, rgba(217, 119, 6, 0.2) ' + pctDeg + 'deg, rgba(217, 119, 6, 0.2) 360deg)';
+            xpGauge.classList.toggle('reached', !!reached);
+            xpGaugeValue.textContent = reached ? '🏆' : text;
+            xpGauge.hidden = false;
+            xpGauge.title = goal != null ? xpToday + ' / ' + goal + ' XP' : 'Set daily XP goal';
+        }
+
+        function saveGamificationGoal(value) {
+            fetch('/api/v1/gamification/daily-goal', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ daily_goal: value })
+            })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('gamification goal save failed');
+                    return r.json();
+                })
+                .then(function(data) { renderGamification(data); })
+                .catch(function(err) {
+                    console.error('Failed to save gamification goal:', err);
+                });
+        }
+
         // Handle language save button
         settingsUiLang.addEventListener('change', function() {
             saveLangBtn.disabled = this.value === window._initialLang;
@@ -6101,6 +6186,29 @@
         settingsModal.addEventListener('click', function(e) {
             if (e.target === settingsModal) closeSettings();
         });
+
+        // Gamification modal
+        gamificationClose.addEventListener('click', closeGamificationModal);
+        gamificationModal.addEventListener('click', function(e) {
+            if (e.target === gamificationModal) closeGamificationModal();
+        });
+
+        gamGoalSave.addEventListener('click', function() {
+            var value = parseInt(gamGoalInput.value, 10);
+            if (isNaN(value) || value < 1 || value > 500) {
+                gamGoalInput.focus();
+                return;
+            }
+            saveGamificationGoal(value);
+        });
+        gamGoalRemove.addEventListener('click', function() { saveGamificationGoal(null); });
+        gamGoalInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                gamGoalSave.click();
+            }
+        });
+        xpGauge.addEventListener('click', openGamificationModal);
 
         document.getElementById('session-limit-slider').addEventListener('input', function() {
             sessionSettings.limit = clampInt(this.value, 1, 50, 20);
@@ -6419,84 +6527,13 @@
                 decksEmpty.hidden = decks.length > 0;
                 cardSearchRow.hidden = true;
                 deckActiveContext.hidden = true;
-                currentDailyGoal = null;
-                renderDailyGoal();
                 return;
             }
             decksEmpty.hidden = true;
             deckDetail.hidden = false;
             renderCurrentDeckHeader();
-            loadDailyGoal(currentDeckId);
             visibleCount = CARD_PAGE_SIZE;
             loadDeckCards();
-        }
-
-        function loadDailyGoal(deckId) {
-            if (!deckId) {
-                currentDailyGoal = null;
-                renderDailyGoal();
-                return;
-            }
-            fetch("/api/v1/decks/" + deckId + "/daily-goal")
-                .then(function(r) {
-                    if (!r.ok) throw new Error('daily goal fetch failed');
-                    return r.json();
-                })
-                .then(function(data) {
-                    if (deckId !== currentDeckId) return;
-                    currentDailyGoal = data;
-                    renderDailyGoal();
-                })
-                .catch(function(err) {
-                    console.error('Failed to load daily goal:', err);
-                    if (deckId !== currentDeckId) return;
-                    currentDailyGoal = null;
-                    renderDailyGoal();
-                });
-        }
-
-        function renderDailyGoal() {
-            if (!currentDailyGoal || currentDailyGoal.daily_goal == null) {
-                deckDailyGoalEl.hidden = true;
-                deckDailyGoalEl.classList.remove('reached');
-                return;
-            }
-            var goal = currentDailyGoal.daily_goal;
-            var reviewed = currentDailyGoal.reviewed || 0;
-            var pct = goal > 0 ? Math.min(100, Math.round((reviewed / goal) * 100)) : 0;
-            deckDailyGoalFillEl.style.width = pct + '%';
-            deckDailyGoalCountEl.textContent = reviewed + ' / ' + goal;
-            deckDailyGoalEl.classList.toggle('reached', !!currentDailyGoal.reached);
-            deckDailyGoalEl.hidden = false;
-        }
-
-        function openDailyGoalModal() {
-            closeDeckPanel();
-            var goal = currentDailyGoal && currentDailyGoal.daily_goal != null ? currentDailyGoal.daily_goal : 50;
-            dailyGoalInput.value = goal;
-            openModal(dailyGoalModal);
-            dailyGoalInput.focus();
-        }
-
-        function saveDailyGoal(value) {
-            if (!currentDeckId) return;
-            fetch("/api/v1/decks/" + currentDeckId + "/daily-goal", {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ daily_goal: value })
-            })
-                .then(function(r) {
-                    if (!r.ok) throw new Error('daily goal save failed');
-                    return r.json();
-                })
-                .then(function(data) {
-                    currentDailyGoal = data;
-                    renderDailyGoal();
-                    closeModal(dailyGoalModal);
-                })
-                .catch(function(err) {
-                    console.error('Failed to save daily goal:', err);
-                });
         }
 
         function updateDeckSummary(deck) {
@@ -7832,29 +7869,10 @@
         deleteDeckConfirmBtn.addEventListener('click', submitDeleteDeck);
         deleteDeckCancelBtn.addEventListener('click', function() { closeModal(deleteDeckModal); });
 
-        deckDailyGoalBtn.addEventListener('click', openDailyGoalModal);
-        deckDailyGoalBtnInline.addEventListener('click', openDailyGoalModal);
-        dailyGoalCancelBtn.addEventListener('click', function() { closeModal(dailyGoalModal); });
-        dailyGoalRemoveBtn.addEventListener('click', function() { saveDailyGoal(null); });
-        dailyGoalSaveBtn.addEventListener('click', function() {
-            var value = parseInt(dailyGoalInput.value, 10);
-            if (isNaN(value) || value < 1 || value > 500) {
-                dailyGoalInput.focus();
-                return;
-            }
-            saveDailyGoal(value);
-        });
-        dailyGoalInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                dailyGoalSaveBtn.click();
-            }
-        });
-
         importFormatCancelBtn.addEventListener('click', function() { closeModal(importFormatModal); });
         importReportOkBtn.addEventListener('click', function() { closeModal(importReportModal); });
 
-        [newDeckModal, renameDeckModal, deleteDeckModal, dailyGoalModal, addCardModal, importFormatModal, importReportModal, exportDeckModal].forEach(function(modal) {
+        [newDeckModal, renameDeckModal, deleteDeckModal, addCardModal, importFormatModal, importReportModal, exportDeckModal].forEach(function(modal) {
             modal.addEventListener('click', function(e) {
                 if (e.target === modal) closeModal(modal);
             });
@@ -8145,13 +8163,10 @@
                 .then(function(data) {
                     var grade = btn.dataset.grade;
                     var intervalMinutes = data.interval_minutes || 0;
-                    if (data.daily_goal !== undefined) {
-                        currentDailyGoal = data.daily_goal;
-                        if (!decksModule.hidden) renderDailyGoal();
-                    }
                     sessionGradeEvents[grade] = (sessionGradeEvents[grade] || 0) + 1;
                     if (grade !== 'again') {
                         sessionGradedCount += 1;
+                        loadGamification();
                     }
                     sessionLastGrade[card.id] = grade;
                     reviewTimingText.textContent = formatDuration(intervalMinutes);
@@ -8184,7 +8199,6 @@
             cardsModule.hidden = true;
             decksModule.hidden = false;
             storiesModule.hidden = true;
-            if (currentDeckId) loadDailyGoal(currentDeckId);
             startDeckRefreshTimer();
         });
 
@@ -8192,7 +8206,6 @@
             cardsModule.hidden = true;
             decksModule.hidden = false;
             storiesModule.hidden = true;
-            if (currentDeckId) loadDailyGoal(currentDeckId);
             startDeckRefreshTimer();
         });
 
@@ -9103,9 +9116,17 @@
         }
 
         function closeStoryReader() {
+            var storyId = currentStory ? currentStory.id : null;
             storyReader.classList.remove('open');
             hideFragPanel();
             currentStory = null;
+            if (storyId) {
+                fetch("/api/v1/stories/" + storyId + "/complete", { method: 'POST' })
+                    .then(function() { loadGamification(); })
+                    .catch(function(err) {
+                        console.error('Failed to complete story:', err);
+                    });
+            }
         }
 
         storyReaderClose.addEventListener('click', closeStoryReader);

@@ -11,7 +11,7 @@ from core.dependecies.cards import get_card_service
 from core.dependecies.decks import get_deck_service
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.decks.service import DeckService
-from ai_language_tutor.services.decks.daily_goal.service import DailyGoalService
+from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 
@@ -25,15 +25,12 @@ PERSONAL_FIELDS = ("ease_factor", "interval_minutes", "repetitions", "due_at", "
 def build_client(db_engine: Engine, factory: Callable[[FastAPI], TestClient]) -> TestClient:
     card_repository = CardRepository(db_engine)
     deck_repository = DeckRepository(db_engine)
-    daily_goal_service = DailyGoalService(
-        deck_repository=deck_repository,
-        card_repository=card_repository,
-    )
+    gamification_service = GamificationService(db_engine)
     card_service = CardService(
         repository=card_repository,
         deck_repository=deck_repository,
         translator=Mock(),
-        daily_goal_service=daily_goal_service,
+        gamification_service=gamification_service,
     )
     deck_service = DeckService(deck_repository)
     app = FastAPI()

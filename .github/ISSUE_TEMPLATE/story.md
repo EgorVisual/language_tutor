@@ -2,7 +2,7 @@
 name: Story
 about: Стори для разработки через OpenSpec SDD
 title: "CODE-NN: Название стори"
-labels: [story, backlog]
+labels: [story]
 assignees: []
 ---
 

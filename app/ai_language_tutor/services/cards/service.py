@@ -5,10 +5,10 @@ from ai_language_tutor.domain.card import Card
 from ai_language_tutor.response_parser import TutorResponseParser
 from ai_language_tutor.domain.difficulty import FOCUS_ANY
 from ai_language_tutor.languages.registry import DEFAULT_SUPPORT_LANGUAGE, DEFAULT_LEARNING_LANGUAGE
+from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.services.cards.utils.scheduler import Grade, SM2Scheduler
 from ai_language_tutor.services.cards.utils.card_utils import extract_new_word_items
 from ai_language_tutor.services.cards.utils.card_status import CardStatus
-from ai_language_tutor.services.decks.daily_goal.service import DailyGoalService
 from ai_language_tutor.services.cards.mappers.card_mapper import card_to_dict
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
@@ -37,17 +37,14 @@ class CardService:
         parser: TutorResponseParser | None = None,
         deck_repository: DeckRepository | None = None,
         translator: WordTranslator | None = None,
-        daily_goal_service: DailyGoalService | None = None,
+        gamification_service: GamificationService | None = None,
     ) -> None:
         self._repository = repository
         self._scheduler = scheduler or SM2Scheduler()
         self._parser = parser or TutorResponseParser()
         self._deck_repository = deck_repository or DeckRepository()
         self._translator = translator or OpenRouterWordTranslator()
-        self._daily_goal_service = daily_goal_service or DailyGoalService(
-            deck_repository=self._deck_repository,
-            card_repository=self._repository,
-        )
+        self._gamification_service = gamification_service or GamificationService()
 
     def collect_from_exchange(
         self,
@@ -297,16 +294,19 @@ class CardService:
             card.lapses = (card.lapses or 0) + 1
         self._repository.save(card)
 
-        goal_progress = None
-        if grade is not Grade.AGAIN and card.deck_id is not None:
-            goal_progress = self._daily_goal_service.record_review(card.id, card.deck_id, user_id)
+        xp_gained = 0
+        if grade is not Grade.AGAIN:
+            xp_gained = self._gamification_service.award_card_review(
+                user_id,
+                f"{card.id}:{card.review_count}",
+            )
 
         return {
             "card_id": card.id,
             "grade": grade.value,
             "interval_minutes": outcome.interval_minutes,
             "due_at": outcome.due_at.isoformat(),
-            "daily_goal": goal_progress,
+            "xp_gained": xp_gained,
         }
 
     def delete_card(self, card_id: int, user_id: str) -> bool:

@@ -16,6 +16,7 @@ from ai_language_tutor.domain.session import Session as SessionModel
 from ai_language_tutor.domain.conversation import Message, Conversation
 from ai_language_tutor.domain.story_preset import StoryPreset
 from ai_language_tutor.services.auth.service import AuthService
+from ai_language_tutor.domain.gamification.model import XpCoefficient
 from ai_language_tutor.domain.repositories.user_repository import UserRepository
 from ai_language_tutor.domain.repositories.session_repository import SessionRepository
 
@@ -316,3 +317,32 @@ def test_admin_crud_story_preset(db_engine: Engine, admin_client: TestClient) ->
         assert response.status_code == 200
 
     assert _get_by_id(db_engine, StoryPreset, preset.id) is None
+
+
+def test_admin_crud_xp_coefficient(db_engine: Engine, admin_client: TestClient) -> None:
+    response = admin_client.post(
+        "/admin/xp-coefficient/create",
+        data={"key": "card_review_xp", "value": "3"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+
+    with Session(db_engine) as session:
+        coefficient = session.query(XpCoefficient).filter(XpCoefficient.key == "card_review_xp").first()
+        assert coefficient is not None
+        assert coefficient.value == 3
+
+        response = admin_client.post(
+            "/admin/xp-coefficient/edit/card_review_xp",
+            data={"key": "card_review_xp", "value": "5"},
+            follow_redirects=False,
+        )
+        assert response.status_code == 302
+
+        session.refresh(coefficient)
+        assert coefficient.value == 5
+
+        response = admin_client.delete("/admin/xp-coefficient/delete?pks=card_review_xp", follow_redirects=False)
+        assert response.status_code == 200
+
+    assert _get_by_id(db_engine, XpCoefficient, "card_review_xp") is None

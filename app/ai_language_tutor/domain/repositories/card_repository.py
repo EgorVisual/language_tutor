@@ -1,5 +1,5 @@
 from typing import Any
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 
 from sqlalchemy import case, func
 from core.database import engine
@@ -193,36 +193,6 @@ class CardRepository:
             learning = query.filter(sql_is_seen()).count()
             due = query.filter(Card.due_at <= now).count()
             return {"total": total, "new": new_count, "learning": learning, "due": due}
-
-    def count_daily_goal_counted(self, deck_id: int, user_id: str, msk_date: date) -> int:
-        with Session(self._engine) as session:
-            deck_exists = session.query(Deck.id).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
-            if deck_exists is None:
-                return 0
-            return (
-                session.query(Card.id).filter(Card.deck_id == deck_id, Card.daily_goal_counted_on == msk_date).count()
-            )
-
-    def mark_daily_goal_counted(self, card_id: int, user_id: str, msk_date: date) -> bool:
-        with Session(self._engine) as session:
-            card = (
-                session.query(Card)
-                .join(Deck, Card.deck_id == Deck.id)
-                .filter(Card.id == card_id, Deck.user_id == user_id)
-                .first()
-            )
-            if card is None:
-                return False
-            result = (
-                session.query(Card)
-                .filter(
-                    Card.id == card_id,
-                    (Card.daily_goal_counted_on.is_(None)) | (Card.daily_goal_counted_on != msk_date),
-                )
-                .update({Card.daily_goal_counted_on: msk_date}, synchronize_session=False)
-            )
-            session.commit()
-            return result > 0
 
     def save(self, card: Card) -> None:
         with Session(self._engine) as session:

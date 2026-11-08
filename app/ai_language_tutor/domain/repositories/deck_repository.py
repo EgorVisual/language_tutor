@@ -70,15 +70,6 @@ class DeckRepository:
                 result.append((deck, total, due, avg_difficulty, scored, unscored))
             return result
 
-    def set_daily_goal(self, deck_id: int, user_id: str, daily_goal: int | None) -> bool:
-        with Session(self._engine) as session:
-            deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
-            if deck is None:
-                return False
-            deck.daily_goal = daily_goal  # type: ignore[assignment]
-            session.commit()
-            return True
-
     def rename(self, deck_id: int, user_id: str, name: str) -> bool:
         with Session(self._engine) as session:
             deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()

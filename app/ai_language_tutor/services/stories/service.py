@@ -3,6 +3,7 @@ from typing import Any
 from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.stories.selection import select_target_words
+from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from ai_language_tutor.services.stories.generation.variety import GENRE_PROMPTS, pick_variety
@@ -42,6 +43,7 @@ class StoryService:
         generator: StoryGenerator,
         card_service: CardService,
         translator: WordTranslator,
+        gamification_service: GamificationService | None = None,
     ) -> None:
         self._story_repository = story_repository
         self._card_repository = card_repository
@@ -50,6 +52,7 @@ class StoryService:
         self._generator = generator
         self._card_service = card_service
         self._translator = translator
+        self._gamification_service = gamification_service or GamificationService()
 
     def generate(
         self,
@@ -130,6 +133,13 @@ class StoryService:
         if story is None:
             return None
         return story_to_dict(story)  # type: ignore[no-any-return]
+
+    def complete_story(self, story_id: str, user_id: str) -> dict[str, Any] | None:
+        story = self._story_repository.get_by_id_for_user(story_id, user_id)
+        if story is None:
+            return None
+        xp_gained = self._gamification_service.award_story_read(user_id, story.id, story.size)
+        return {"story_id": story.id, "xp_gained": xp_gained}
 
     def delete_story(self, story_id: str, user_id: str) -> bool:
         story = self._story_repository.get_by_id_for_user(story_id, user_id)

@@ -77,6 +77,18 @@ async def get_story(
     return story
 
 
+@router.post("/stories/{story_id}/complete", status_code=HTTPStatus.OK)
+async def complete_story(
+    story_id: str,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    story_service: StoryService = Depends(get_story_service),  # noqa: B008
+) -> dict[str, Any]:
+    result: dict[str, Any] | None = story_service.complete_story(story_id, current_user.id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Story not found")
+    return result
+
+
 @router.delete("/stories/{story_id}", status_code=HTTPStatus.OK)
 async def delete_story(
     story_id: str,

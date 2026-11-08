@@ -71,12 +71,27 @@ cd infrastructure/docker_composes && docker compose up --build
 ## Стори и GitHub Issues
 
 Стори живут в issues проекта `EgorVisual/language_tutor` и проходят путь
-`backlog → ready → in-progress → done`. Формат, labels и правила — см. `docs/issue-workflow.md`.
+`Idea → Ready → In progress → Done` (статус на kanban-доске). Формат, labels и правила — см. `docs/issue-workflow.md`.
 Шаблон — `.github/ISSUE_TEMPLATE/story.md`. Перед созданием стори ищи дубли через MCP `github`
 (`search_issues`); статус на доске меняет MCP, коммиты идут через git CLI (SSH), токен MCP не пишет код.
 - Пайплайн «идея → стори → issue»: формируй стори скиллом `create-user-story`, сразу после
   согласования создавай/обновляй issue на её основе скиллом `create-story-issue`.
   Не оставляй стори только в чате.
+
+## Пайплайн «идея → готовый код»
+
+Полный путь задачи с обязательными точками согласования (гейтами):
+
+1. Стори — скилл `create-user-story`: роль, ценность, границы, BR, AC.
+2. Issue — скилл `create-story-issue`: публикация в `EgorVisual/language_tutor` (гейт: подтверждение).
+3. Спека — `/opsx-propose`: proposal/design/tasks в `openspec/changes/<name>/`.
+4. Approve спеки — label `ready` (гейт).
+5. Реализация — `/opsx-apply` в НОВОЙ сессии.
+6. Линтеры, mypy, тесты зелёные → `/opsx-archive` (commit+push) → @review.
+
+«Сразу создать и реализовать»: скилл `create-story-issue` в конце может передать стори в
+`/opsx-propose`. `/opsx-apply` всегда идёт отдельным шагом в новой сессии после approve —
+сквозной автопилот без approve не допускается.
 
 ## Документация домена
 

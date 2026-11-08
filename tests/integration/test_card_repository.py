@@ -231,52 +231,6 @@ def _add_card_returning_id(engine: Engine, deck_id: int, front: str) -> int:
         ).inserted_primary_key[0]
 
 
-def test_mark_daily_goal_counted_is_idempotent_within_day() -> None:
-    engine, repo, deck_id = _build_user_deck()
-    card_id = _add_card_returning_id(engine, deck_id, "word")
-    day = _now().date()
-
-    first = repo.mark_daily_goal_counted(card_id, "u1", day)
-    second = repo.mark_daily_goal_counted(card_id, "u1", day)
-
-    assert first is True
-    assert second is False
-    assert repo.count_daily_goal_counted(deck_id, "u1", day) == 1
-
-
-def test_mark_daily_goal_counted_resets_on_new_day() -> None:
-    from datetime import date
-
-    engine, repo, deck_id = _build_user_deck()
-    card_id = _add_card_returning_id(engine, deck_id, "word")
-    day1 = date(2026, 1, 1)
-    day2 = date(2026, 1, 2)
-
-    assert repo.mark_daily_goal_counted(card_id, "u1", day1) is True
-    assert repo.mark_daily_goal_counted(card_id, "u1", day2) is True
-    assert repo.count_daily_goal_counted(deck_id, "u1", day1) == 0
-    assert repo.count_daily_goal_counted(deck_id, "u1", day2) == 1
-
-
-def test_count_daily_goal_counted_isolates_by_user() -> None:
-    engine, repo, deck_id = _build_user_deck(user_id="u1")
-    card_id = _add_card_returning_id(engine, deck_id, "word")
-    day = _now().date()
-    repo.mark_daily_goal_counted(card_id, "u1", day)
-
-    assert repo.count_daily_goal_counted(deck_id, "other-user", day) == 0
-    assert repo.count_daily_goal_counted(deck_id, "u1", day) == 1
-
-
-def test_mark_daily_goal_counted_rejects_foreign_card() -> None:
-    engine, repo, deck_id = _build_user_deck(user_id="u1")
-    card_id = _add_card_returning_id(engine, deck_id, "word")
-    day = _now().date()
-
-    assert repo.mark_daily_goal_counted(card_id, "other-user", day) is False
-    assert repo.count_daily_goal_counted(deck_id, "u1", day) == 0
-
-
 def test_fetch_all_filters_by_status_new() -> None:
     from ai_language_tutor.services.cards.utils.card_status import CardStatus
 
