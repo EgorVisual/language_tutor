@@ -68,6 +68,13 @@ cd infrastructure/docker_composes && docker compose up --build
 - Схема БД — только через Alembic (`app/alembic.ini`, `app/migrations/`); ревизия: `alembic revision --autogenerate -m "<msg>"` в `app/`, перед стартом — `alembic upgrade head`.
 - Сервер: Docker DNS `/etc/docker/daemon.json` → `"dns": ["8.8.8.8", "8.8.4.4"]` (иначе падает `apt-get update`). Порты 80/8443. Микрофон требует HTTPS (mkcert-сертификаты в `infrastructure/nginx/certs/`).
 
+## Стори и GitHub Issues
+
+Стори живут в issues проекта `EgorVisual/language_tutor` и проходят путь
+`backlog → ready → in-progress → done`. Формат, labels и правила — см. `docs/issue-workflow.md`.
+Шаблон — `.github/ISSUE_TEMPLATE/story.md`. Перед созданием стори ищи дубли через MCP `github`
+(`search_issues`); статус на доске меняет MCP, коммиты идут через git CLI (SSH), токен MCP не пишет код.
+
 ## Документация домена
 
 Архитектура, языковые пакеты, профили tutor, контракт чата, аутентификация, деки/карточки — см. `docs/architecture.md`.
