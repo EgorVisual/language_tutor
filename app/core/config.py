@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     DEBUG: bool
     PORT: int
     HOSTNAME: str
+    WORKERS: int = Field(1, env="WORKERS")
+    GRACEFUL_SHUTDOWN_TIMEOUT: int = Field(30, env="GRACEFUL_SHUTDOWN_TIMEOUT")
 
     DB: DBSettings = Field(default_factory=DBSettings)  # type: ignore[arg-type]
     OPENROUTER: OpenRouterSettings = Field(default_factory=OpenRouterSettings)  # type: ignore[arg-type]

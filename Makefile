@@ -52,7 +52,7 @@ setup_dev: ## Настроить проект для разработки
 	make install_requirements_dev && make install_pre_commit
 
 run: ## Запустить проект
-	poetry run python run.py
+	sh startup.sh
 
 build-dev: ## Собрать проект в режиме разработки
 	docker compose --env-file ./infrastructure/environments/.env -f infrastructure/docker_composes/docker-compose.yml build

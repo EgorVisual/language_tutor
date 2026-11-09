@@ -39,6 +39,8 @@ services:
       DEBUG: ${BACKEND_DEBUG}
       PORT: ${BACKEND_PORT}
       HOSTNAME: ${BACKEND_HOSTNAME}
+      WORKERS: ${BACKEND_WORKERS:-1}
+      GRACEFUL_SHUTDOWN_TIMEOUT: ${BACKEND_GRACEFUL_SHUTDOWN_TIMEOUT:-30}
       DB_NAME: ${BACKEND_DB_NAME}
       DB_SCHEMA: ${BACKEND_DB_SCHEMA}
       DB_USER: ${BACKEND_DB_USER}
@@ -65,6 +67,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${BACKEND_PORT}/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   db:
     image: postgres:16-alpine

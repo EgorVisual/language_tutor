@@ -15,6 +15,7 @@
 | `AI` | `epic:ai-economy` | Экономия ИИ |
 | `ERR` | `epic:mistakes` | Ошибки |
 | `PR` | `epic:profile` | Профиль и статистика |
+| `INF` | `epic:infra` | Инфраструктура и производительность |
 
 ## Labels
 
