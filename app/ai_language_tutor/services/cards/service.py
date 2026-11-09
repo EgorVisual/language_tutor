@@ -5,6 +5,7 @@ from ai_language_tutor.domain.card import Card
 from ai_language_tutor.response_parser import TutorResponseParser
 from ai_language_tutor.domain.difficulty import FOCUS_ANY
 from ai_language_tutor.languages.registry import DEFAULT_SUPPORT_LANGUAGE, DEFAULT_LEARNING_LANGUAGE
+from ai_language_tutor.services.activity.service import ActivityLogService
 from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.services.cards.utils.scheduler import Grade, SM2Scheduler
 from ai_language_tutor.services.cards.utils.card_utils import extract_new_word_items
@@ -38,6 +39,7 @@ class CardService:
         deck_repository: DeckRepository | None = None,
         translator: WordTranslator | None = None,
         gamification_service: GamificationService | None = None,
+        activity_log_service: ActivityLogService | None = None,
     ) -> None:
         self._repository = repository
         self._scheduler = scheduler or SM2Scheduler()
@@ -45,6 +47,7 @@ class CardService:
         self._deck_repository = deck_repository or DeckRepository()
         self._translator = translator or OpenRouterWordTranslator()
         self._gamification_service = gamification_service or GamificationService()
+        self._activity_log_service = activity_log_service or ActivityLogService()
 
     def collect_from_exchange(
         self,
@@ -293,6 +296,8 @@ class CardService:
         if grade is Grade.AGAIN:
             card.lapses = (card.lapses or 0) + 1
         self._repository.save(card)
+
+        self._activity_log_service.record_card_review(user_id, card.id, grade.value)
 
         xp_gained = 0
         if grade is not Grade.AGAIN:

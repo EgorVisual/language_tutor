@@ -5,6 +5,7 @@ from api.v1.routes import (
     cards,
     decks,
     stories,
+    activity,
     settings,
     languages,
     transcriber,
@@ -27,3 +28,4 @@ router.include_router(decks.router)
 router.include_router(stories.router)
 router.include_router(story_presets.router)
 router.include_router(gamification.router)
+router.include_router(activity.router)

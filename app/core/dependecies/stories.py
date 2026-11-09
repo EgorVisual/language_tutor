@@ -1,6 +1,7 @@
 from core.dependecies.cards import get_card_service
 from core.dependecies.translation import get_word_translator
 from ai_language_tutor.services.stories.service import StoryService
+from ai_language_tutor.services.activity.service import ActivityLogService
 from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
@@ -19,4 +20,5 @@ def get_story_service() -> StoryService:
         card_service=get_card_service(),
         translator=get_word_translator(),
         gamification_service=GamificationService(),
+        activity_log_service=ActivityLogService(),
     )

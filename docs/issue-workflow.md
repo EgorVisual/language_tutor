@@ -14,6 +14,7 @@
 | `GR` | `epic:grammar` | Грамматика |
 | `AI` | `epic:ai-economy` | Экономия ИИ |
 | `ERR` | `epic:mistakes` | Ошибки |
+| `PR` | `epic:profile` | Профиль и статистика |
 
 ## Labels
 

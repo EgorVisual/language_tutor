@@ -2,6 +2,7 @@ from typing import Any
 
 from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.cards.service import CardService
+from ai_language_tutor.services.activity.service import ActivityLogService
 from ai_language_tutor.services.stories.selection import select_target_words
 from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
@@ -44,6 +45,7 @@ class StoryService:
         card_service: CardService,
         translator: WordTranslator,
         gamification_service: GamificationService | None = None,
+        activity_log_service: ActivityLogService | None = None,
     ) -> None:
         self._story_repository = story_repository
         self._card_repository = card_repository
@@ -53,6 +55,7 @@ class StoryService:
         self._card_service = card_service
         self._translator = translator
         self._gamification_service = gamification_service or GamificationService()
+        self._activity_log_service = activity_log_service or ActivityLogService()
 
     def generate(
         self,
@@ -139,6 +142,7 @@ class StoryService:
         if story is None:
             return None
         xp_gained = self._gamification_service.award_story_read(user_id, story.id, story.size)
+        self._activity_log_service.record_story_read(user_id, story.id)
         return {"story_id": story.id, "xp_gained": xp_gained}
 
     def delete_story(self, story_id: str, user_id: str) -> bool:
