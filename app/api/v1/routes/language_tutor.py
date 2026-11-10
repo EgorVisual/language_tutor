@@ -4,7 +4,6 @@ from typing import Any
 from http.client import HTTPException
 from collections.abc import AsyncGenerator
 
-import anyio
 from fastapi import Depends, APIRouter
 from ai_language_tutor import AILanguageTutor
 from fastapi.responses import StreamingResponse
@@ -47,9 +46,8 @@ async def stream_chat(
             raw_parts.append(delta_content)
             yield f"data: {json.dumps({'content': delta_content}, ensure_ascii=False)}\n\n"
     raw_text = "".join(raw_parts)
-    await anyio.to_thread.run_sync(conv_service.save_exchange, conv_id, user_id, user_content, raw_text)
-    await anyio.to_thread.run_sync(
-        card_service.collect_from_exchange,
+    await conv_service.save_exchange(conv_id, user_id, user_content, raw_text)
+    await card_service.collect_from_exchange(
         raw_text,
         user_id,
         deck_id,
@@ -73,14 +71,13 @@ async def get_tutor_chat_by_text(
     conv_service: ConversationService = Depends(get_conversation_service),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> TutorChatResponse | StreamingResponse:
-    conv_id = await anyio.to_thread.run_sync(
-        conv_service.ensure_conversation,
+    conv_id = await conv_service.ensure_conversation(
         request.conversation_id,
         current_user.id,
         request.language or DEFAULT_LEARNING_LANGUAGE,
     )
 
-    conv = await anyio.to_thread.run_sync(conv_service.get_conversation, conv_id, current_user.id) or {}
+    conv = await conv_service.get_conversation(conv_id, current_user.id) or {}
     profile_key = conv.get("profile") or DEFAULT_PROFILE
     language = conv.get("language") or DEFAULT_LEARNING_LANGUAGE
     deck_id = conv.get("deck_id")
@@ -116,15 +113,13 @@ async def get_tutor_chat_by_text(
 
     user_messages = [m for m in request.messages if m.role == "user"]
     if user_messages:
-        await anyio.to_thread.run_sync(
-            conv_service.save_exchange,
+        await conv_service.save_exchange(
             conv_id,
             current_user.id,
             user_messages[-1].content,
             raw_text,
         )
-    await anyio.to_thread.run_sync(
-        card_service.collect_from_exchange,
+    await card_service.collect_from_exchange(
         raw_text,
         current_user.id,
         deck_id,

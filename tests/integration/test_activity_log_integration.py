@@ -1,10 +1,9 @@
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy import select
 from sqlalchemy.pool import StaticPool
-from sqlalchemy.engine import Engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from ai_language_tutor.domain.card import Card
 from ai_language_tutor.domain.deck import Deck
 from ai_language_tutor.domain.user import User
@@ -19,85 +18,90 @@ from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.story_repository import StoryRepository
 
 
-def _seed_user_and_deck(db_engine: Engine, user_id: str = "user-1") -> int:
-    with Session(db_engine) as session:
-        session.add(User(id=user_id, email=f"{user_id}@example.com", password_hash="x"))  # noqa: S106
-        session.commit()
-        deck = Deck(user_id=user_id, name="Deck")
-        session.add(deck)
-        session.commit()
-        return deck.id  # type: ignore[no-any-return]
+async def _seed_user_and_deck(session: AsyncSession, user_id: str = "user-1") -> int:
+    session.add(User(id=user_id, email=f"{user_id}@example.com", password_hash="x"))  # noqa: S106
+    await session.commit()
+    deck = Deck(user_id=user_id, name="Deck")
+    session.add(deck)
+    await session.commit()
+    return deck.id  # type: ignore[no-any-return]
 
 
-def _seed_card(db_engine: Engine, deck_id: int) -> int:
-    with Session(db_engine) as session:
-        card = Card(front="alpha", back="a", deck_id=deck_id, due_at=datetime.now(timezone.utc))
-        session.add(card)
-        session.commit()
-        return card.id  # type: ignore[no-any-return]
+async def _seed_card(session: AsyncSession, deck_id: int) -> int:
+    card = Card(front="alpha", back="a", deck_id=deck_id, due_at=datetime.now(timezone.utc))
+    session.add(card)
+    await session.commit()
+    return card.id  # type: ignore[no-any-return]
 
 
-def test_review_card_records_card_review_event(db_engine: Engine) -> None:
-    deck_id = _seed_user_and_deck(db_engine)
-    card_id = _seed_card(db_engine, deck_id)
+async def _events(session: AsyncSession, user_id: str) -> list[ActivityEvent]:
+    return list((await session.execute(select(ActivityEvent).where(ActivityEvent.user_id == user_id))).scalars().all())
 
-    service = CardService(
-        repository=CardRepository(db_engine=db_engine),
-        gamification_service=GamificationService(db_engine),
-        activity_log_service=ActivityLogService(db_engine),
-    )
 
-    result = service.review_card(card_id, "user-1", Grade.GOOD)
+async def test_review_card_records_card_review_event(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _seed_user_and_deck(session)
+        card_id = await _seed_card(session, deck_id)
 
-    assert result is not None
-    assert result["grade"] == "good"
-    with Session(db_engine) as session:
-        events = session.query(ActivityEvent).filter(ActivityEvent.user_id == "user-1").all()
+        service = CardService(
+            repository=CardRepository(session),
+            gamification_service=GamificationService(session),
+            activity_log_service=ActivityLogService(session),
+        )
+
+        result = await service.review_card(card_id, "user-1", Grade.GOOD)
+
+        assert result is not None
+        assert result["grade"] == "good"
+        events = await _events(session, "user-1")
         assert len(events) == 1
         assert events[0].event_type == "card_review"
         assert events[0].entity_id == str(card_id)
         assert events[0].payload == {"grade": "good"}
 
 
-def test_review_card_again_is_recorded(db_engine: Engine) -> None:
-    deck_id = _seed_user_and_deck(db_engine)
-    card_id = _seed_card(db_engine, deck_id)
+async def test_review_card_again_is_recorded(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _seed_user_and_deck(session)
+        card_id = await _seed_card(session, deck_id)
 
-    service = CardService(
-        repository=CardRepository(db_engine=db_engine),
-        activity_log_service=ActivityLogService(db_engine),
-    )
+        service = CardService(
+            repository=CardRepository(session),
+            activity_log_service=ActivityLogService(session),
+        )
 
-    result = service.review_card(card_id, "user-1", Grade.AGAIN)
+        result = await service.review_card(card_id, "user-1", Grade.AGAIN)
 
-    assert result is not None
-    assert result["xp_gained"] == 0
-    with Session(db_engine) as session:
-        events = session.query(ActivityEvent).filter(ActivityEvent.user_id == "user-1").all()
+        assert result is not None
+        assert result["xp_gained"] == 0
+        events = await _events(session, "user-1")
         assert len(events) == 1
         assert events[0].payload == {"grade": "again"}
 
 
-def test_card_review_succeeds_when_activity_log_fails(db_engine: Engine) -> None:
-    deck_id = _seed_user_and_deck(db_engine)
-    card_id = _seed_card(db_engine, deck_id)
+async def test_card_review_succeeds_when_activity_log_fails(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _seed_user_and_deck(session)
+        card_id = await _seed_card(session, deck_id)
 
-    broken_engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    service = CardService(
-        repository=CardRepository(db_engine=db_engine),
-        activity_log_service=ActivityLogService(db_engine=broken_engine),
-    )
+        broken_engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+        broken_session = async_sessionmaker(broken_engine, expire_on_commit=False)()
+        service = CardService(
+            repository=CardRepository(session),
+            activity_log_service=ActivityLogService(broken_session),
+        )
 
-    result = service.review_card(card_id, "user-1", Grade.AGAIN)
+        result = await service.review_card(card_id, "user-1", Grade.AGAIN)
 
-    assert result is not None
-    assert result["grade"] == "again"
-    broken_engine.dispose()
+        assert result is not None
+        assert result["grade"] == "again"
+        await broken_session.close()
+        await broken_engine.dispose()
 
 
-def test_complete_story_records_story_read_event(db_engine: Engine) -> None:
-    deck_id = _seed_user_and_deck(db_engine)
-    with Session(db_engine) as session:
+async def test_complete_story_records_story_read_event(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _seed_user_and_deck(session)
         story = Story(
             deck_id=deck_id,
             title="Story",
@@ -109,26 +113,25 @@ def test_complete_story_records_story_read_event(db_engine: Engine) -> None:
             translation_language="ru",
         )
         session.add(story)
-        session.commit()
+        await session.commit()
         story_id = story.id
 
-    service = StoryService(
-        story_repository=StoryRepository(db_engine=db_engine),
-        card_repository=Mock(),
-        deck_repository=Mock(),
-        preset_repository=Mock(),
-        generator=Mock(),
-        card_service=Mock(),
-        translator=Mock(),
-        gamification_service=GamificationService(db_engine),
-        activity_log_service=ActivityLogService(db_engine),
-    )
+        service = StoryService(
+            story_repository=StoryRepository(session),
+            card_repository=AsyncMock(),
+            deck_repository=AsyncMock(),
+            preset_repository=AsyncMock(),
+            generator=AsyncMock(),
+            card_service=Mock(),
+            translator=AsyncMock(),
+            gamification_service=GamificationService(session),
+            activity_log_service=ActivityLogService(session),
+        )
 
-    result = service.complete_story(story_id, "user-1")
+        result = await service.complete_story(story_id, "user-1")
 
-    assert result is not None
-    with Session(db_engine) as session:
-        events = session.query(ActivityEvent).filter(ActivityEvent.user_id == "user-1").all()
+        assert result is not None
+        events = await _events(session, "user-1")
         assert len(events) == 1
         assert events[0].event_type == "story_read"
         assert events[0].entity_id == story_id

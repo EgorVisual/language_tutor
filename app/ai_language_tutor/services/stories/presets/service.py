@@ -37,30 +37,30 @@ class StoryPresetService:
     def __init__(self, repository: StoryPresetRepository) -> None:
         self._repository = repository
 
-    def list_presets(self, language: str, user_id: str) -> list[dict[str, Any]]:
-        return [preset_to_dict(preset) for preset in self._repository.fetch_for_language(language, user_id)]
+    async def list_presets(self, language: str, user_id: str) -> list[dict[str, Any]]:
+        return [preset_to_dict(preset) for preset in await self._repository.fetch_for_language(language, user_id)]
 
-    def create_preset(self, user_id: str, name: str, prompt: str, language: str) -> dict[str, Any]:
+    async def create_preset(self, user_id: str, name: str, prompt: str, language: str) -> dict[str, Any]:
         clean_name, clean_prompt = self._validate_name_prompt(name, prompt)
         if not is_registered(language):
             raise StoryPresetLanguageError(language)
-        preset = self._repository.create(user_id, clean_name, clean_prompt, language)
+        preset = await self._repository.create(user_id, clean_name, clean_prompt, language)
         return preset_to_dict(preset)
 
-    def update_preset(self, preset_id: int, user_id: str, name: str, prompt: str) -> dict[str, Any]:
+    async def update_preset(self, preset_id: int, user_id: str, name: str, prompt: str) -> dict[str, Any]:
         clean_name, clean_prompt = self._validate_name_prompt(name, prompt)
-        self._get_owned(preset_id, user_id)
-        updated = self._repository.update(preset_id, clean_name, clean_prompt)
+        await self._get_owned(preset_id, user_id)
+        updated = await self._repository.update(preset_id, clean_name, clean_prompt)
         if updated is None:
             raise StoryPresetNotFoundError(preset_id)
         return preset_to_dict(updated)
 
-    def delete_preset(self, preset_id: int, user_id: str) -> bool:
-        self._get_owned(preset_id, user_id)
-        return self._repository.delete(preset_id)  # type: ignore[no-any-return]
+    async def delete_preset(self, preset_id: int, user_id: str) -> bool:
+        await self._get_owned(preset_id, user_id)
+        return await self._repository.delete(preset_id)  # type: ignore[no-any-return]
 
-    def _get_owned(self, preset_id: int, user_id: str) -> StoryPreset:
-        preset = self._repository.get_by_id(preset_id)
+    async def _get_owned(self, preset_id: int, user_id: str) -> StoryPreset:
+        preset = await self._repository.get_by_id(preset_id)
         if preset is None:
             raise StoryPresetNotFoundError(preset_id)
         if preset.is_system:

@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from unittest.mock import Mock, AsyncMock, patch
+from unittest.mock import AsyncMock, patch
 from collections.abc import AsyncIterator
 
 from api.v1.routes.language_tutor import stream_chat
@@ -29,9 +29,8 @@ async def collect(generator: AsyncIterator[str]) -> list[str]:
 
 async def test_stream_chat_yields_chunks_and_done_marker() -> None:
     chunks = [make_chunk("Hello"), make_chunk(" world"), make_chunk(None)]
-    conv_service = Mock()
-    card_service = Mock()
-    run_sync = AsyncMock(side_effect=lambda fn, *args: fn(*args))
+    conv_service = AsyncMock()
+    card_service = AsyncMock()
 
     gen = stream_chat(
         AsyncChunkIter(chunks),
@@ -45,19 +44,43 @@ async def test_stream_chat_yields_chunks_and_done_marker() -> None:
         support_language="ru",
     )
 
-    with patch("anyio.to_thread.run_sync", run_sync):
-        events = await collect(gen)
+    events = await collect(gen)
 
     assert events == [
         'data: {"content": "Hello"}\n\n',
         'data: {"content": " world"}\n\n',
         "data: [DONE]\n\n",
     ]
-    conv_service.save_exchange.assert_called_once_with("conv1", "u1", "user text", "Hello world")
-    card_service.collect_from_exchange.assert_called_once_with(
+    conv_service.save_exchange.assert_awaited_once_with("conv1", "u1", "user text", "Hello world")
+    card_service.collect_from_exchange.assert_awaited_once_with(
         "Hello world",
         "u1",
         None,
         "en",
         "ru",
     )
+
+
+async def test_stream_chat_does_not_offload_db_to_threadpool() -> None:
+    chunks = [make_chunk("Hello"), make_chunk(None)]
+    conv_service = AsyncMock()
+    card_service = AsyncMock()
+
+    gen = stream_chat(
+        AsyncChunkIter(chunks),
+        "conv1",
+        "u1",
+        "user text",
+        conv_service,
+        card_service,
+        deck_id=None,
+        language="en",
+        support_language="ru",
+    )
+
+    with patch("anyio.to_thread.run_sync") as run_sync:
+        await collect(gen)
+
+    run_sync.assert_not_called()
+    conv_service.save_exchange.assert_awaited_once_with("conv1", "u1", "user text", "Hello")
+    card_service.collect_from_exchange.assert_awaited_once_with("Hello", "u1", None, "en", "ru")

@@ -48,13 +48,13 @@ class DeckProcessingService:
         limit: int | None = None,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any]:
-        deck = self._deck_repository.get_by_id(deck_id, user_id)
+        deck = await self._deck_repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise DeckNotFoundError(deck_id)
 
         source_language = deck.language or DEFAULT_LEARNING_LANGUAGE
         selected = [op for op in VALID_OPERATIONS if op in operations]
-        all_cards = self._card_repository.fetch_all(deck_id, user_id)
+        all_cards = await self._card_repository.fetch_all(deck_id, user_id)
 
         score_cards = (
             self._select(all_cards, lambda card: card.difficulty is None, overwrite_all, limit)
@@ -118,7 +118,7 @@ class DeckProcessingService:
                 if score is None:
                     failed += 1
                 else:
-                    self._card_repository.update_difficulty(card.id, score)
+                    await self._card_repository.update_difficulty(card.id, score)
                     scored += 1
         return scored, failed
 
@@ -142,7 +142,7 @@ class DeckProcessingService:
                 if translation is None:
                     failed += 1
                 else:
-                    self._card_repository.update_translation(card.id, translation, support_language)
+                    await self._card_repository.update_translation(card.id, translation, support_language)
                     translated += 1
         return translated, failed
 

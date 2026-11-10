@@ -42,29 +42,29 @@ class DeckService:
     def __init__(self, repository: DeckRepository) -> None:
         self._repository = repository
 
-    def create_deck(self, user_id: str, name: str, language: str = DEFAULT_LEARNING_LANGUAGE) -> dict[str, Any]:
+    async def create_deck(self, user_id: str, name: str, language: str = DEFAULT_LEARNING_LANGUAGE) -> dict[str, Any]:
         if not is_registered(language):
             raise UnknownLanguageError(language)
-        deck = self._repository.create(user_id, name, language)
+        deck = await self._repository.create(user_id, name, language)
         result: dict[str, Any] = deck_to_dict(deck)
         return result
 
-    def update_language(self, deck_id: int, user_id: str, language: str) -> dict[str, Any]:
+    async def update_language(self, deck_id: int, user_id: str, language: str) -> dict[str, Any]:
         if not is_registered(language):
             raise UnknownLanguageError(language)
-        deck = self._repository.get_by_id(deck_id, user_id)
+        deck = await self._repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise DeckNotFoundError(deck_id)
-        if self._repository.count_cards(deck_id) > 0:
+        if await self._repository.count_cards(deck_id) > 0:
             raise DeckNotEmptyError(deck_id)
-        self._repository.update_language(deck_id, user_id, language)
-        updated = self._repository.get_by_id(deck_id, user_id)
+        await self._repository.update_language(deck_id, user_id, language)
+        updated = await self._repository.get_by_id(deck_id, user_id)
         if updated is None:
             raise DeckNotFoundError(deck_id)
         result: dict[str, Any] = deck_to_dict(updated)
         return result
 
-    def list_decks(self, user_id: str) -> list[dict[str, Any]]:
+    async def list_decks(self, user_id: str) -> list[dict[str, Any]]:
         now = datetime.now(timezone.utc)
         return [
             deck_to_dict(
@@ -75,23 +75,23 @@ class DeckService:
                 scored_count=scored,
                 unscored_count=unscored,
             )
-            for deck, total, due, avg, scored, unscored in self._repository.fetch_with_stats(user_id, now)
+            for deck, total, due, avg, scored, unscored in await self._repository.fetch_with_stats(user_id, now)
         ]
 
-    def get_deck(self, deck_id: int, user_id: str) -> dict[str, Any] | None:
-        deck = self._repository.get_by_id(deck_id, user_id)
+    async def get_deck(self, deck_id: int, user_id: str) -> dict[str, Any] | None:
+        deck = await self._repository.get_by_id(deck_id, user_id)
         if deck is None:
             return None
         result: dict[str, Any] = deck_to_dict(deck)
         return result
 
-    def rename_deck(self, deck_id: int, user_id: str, name: str) -> bool:
-        return self._repository.rename(deck_id, user_id, name)  # type: ignore[no-any-return]
+    async def rename_deck(self, deck_id: int, user_id: str, name: str) -> bool:
+        return await self._repository.rename(deck_id, user_id, name)  # type: ignore[no-any-return]
 
-    def delete_deck(self, deck_id: int, user_id: str) -> bool:
-        return self._repository.delete(deck_id, user_id)  # type: ignore[no-any-return]
+    async def delete_deck(self, deck_id: int, user_id: str) -> bool:
+        return await self._repository.delete(deck_id, user_id)  # type: ignore[no-any-return]
 
-    def import_apkg(
+    async def import_apkg(
         self,
         deck_id: int,
         user_id: str,
@@ -106,7 +106,7 @@ class DeckService:
         start_time = time.time()
 
         # Check if deck exists
-        deck = self._repository.get_by_id(deck_id, user_id)
+        deck = await self._repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise ValueError(f"Deck with id {deck_id} does not exist")
 
@@ -135,7 +135,7 @@ class DeckService:
 
         for i, apkg_card in enumerate(result.cards):
             try:
-                card_service.create_card(
+                await card_service.create_card(
                     front=apkg_card.front,
                     back=apkg_card.back,
                     deck_id=deck_id,
@@ -173,7 +173,7 @@ class DeckService:
             "error_count": len(errors),
         }
 
-    def import_txt(
+    async def import_txt(
         self,
         deck_id: int,
         user_id: str,
@@ -186,7 +186,7 @@ class DeckService:
 
         start_time = time.time()
 
-        deck = self._repository.get_by_id(deck_id, user_id)
+        deck = await self._repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise ValueError(f"Deck with id {deck_id} does not exist")
 
@@ -208,7 +208,7 @@ class DeckService:
 
         for i, txt_card in enumerate(result.cards):
             try:
-                card_service.create_card(
+                await card_service.create_card(
                     front=txt_card.front,
                     back=txt_card.back,
                     deck_id=deck_id,
@@ -245,7 +245,7 @@ class DeckService:
             "error_count": len(errors),
         }
 
-    def export_deck(
+    async def export_deck(
         self,
         deck_id: int,
         user_id: str,
@@ -254,12 +254,12 @@ class DeckService:
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> tuple[str, dict[str, Any]]:
         """Build native deck file payload and filename. Raises ValueError if deck is missing."""
-        deck = self._repository.get_by_id(deck_id, user_id)
+        deck = await self._repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise ValueError(f"Deck with id {deck_id} does not exist")
 
         try:
-            cards = card_service.list_cards(user_id, deck_id, support_language)
+            cards = await card_service.list_cards(user_id, deck_id, support_language)
         except CardDeckNotFoundError:
             raise ValueError(f"Deck with id {deck_id} does not exist")
 
@@ -291,7 +291,7 @@ class DeckService:
         }
         return build_deck_filename(deck.name), payload
 
-    def import_deck_file(
+    async def import_deck_file(
         self,
         deck_id: int,
         user_id: str,
@@ -305,7 +305,7 @@ class DeckService:
 
         start_time = time.time()
 
-        deck = self._repository.get_by_id(deck_id, user_id)
+        deck = await self._repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise ValueError(f"Deck with id {deck_id} does not exist")
 
@@ -322,7 +322,7 @@ class DeckService:
 
         for i, deck_card in enumerate(result.cards):
             try:
-                card_service.create_card(
+                await card_service.create_card(
                     front=deck_card.front,
                     back=deck_card.back,
                     deck_id=deck_id,

@@ -54,8 +54,8 @@ class StoryService:
         self._generator = generator
         self._card_service = card_service
         self._translator = translator
-        self._gamification_service = gamification_service or GamificationService()
-        self._activity_log_service = activity_log_service or ActivityLogService()
+        self._gamification_service = gamification_service
+        self._activity_log_service = activity_log_service
 
     async def generate(
         self,
@@ -68,23 +68,23 @@ class StoryService:
         genre_custom: str | None = None,
         preset_id: int | None = None,
     ) -> dict[str, Any]:
-        deck = self._deck_repository.get_by_id(deck_id, user_id)
+        deck = await self._deck_repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise StoryDeckNotFoundError(deck_id)
 
         language = deck.language or DEFAULT_LEARNING_LANGUAGE
         preset_instruction = ""
         if preset_id is not None:
-            preset = self._preset_repository.get_by_id_for_user(preset_id, user_id)
+            preset = await self._preset_repository.get_by_id_for_user(preset_id, user_id)
             if preset is None:
                 raise StoryPresetNotFoundError(preset_id)
             if preset.language != language:
                 raise StoryPresetLanguageMismatchError(preset_id)
             preset_instruction = preset.prompt
 
-        cards = self._card_repository.fetch_all(deck_id)
+        cards = await self._card_repository.fetch_all(deck_id)
         target_words = select_target_words(cards, size)
-        recent_titles = self._story_repository.fetch_recent_titles(deck_id, RECENT_TITLES_LIMIT)
+        recent_titles = await self._story_repository.fetch_recent_titles(deck_id, RECENT_TITLES_LIMIT)
         picked_genre, setting, tone = pick_variety()
 
         custom_theme = ""
@@ -111,7 +111,7 @@ class StoryService:
         if generated is None:
             raise StoryGenerationError(deck_id)
 
-        story = self._story_repository.create(
+        story = await self._story_repository.create(
             deck_id=deck_id,
             title=generated.title,
             size=size,
@@ -126,27 +126,31 @@ class StoryService:
         )
         return story_to_dict(story)  # type: ignore[no-any-return]
 
-    def list_stories(self, deck_id: int, user_id: str) -> list[dict[str, Any]]:
-        if self._deck_repository.get_by_id(deck_id, user_id) is None:
+    async def list_stories(self, deck_id: int, user_id: str) -> list[dict[str, Any]]:
+        if await self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise StoryDeckNotFoundError(deck_id)
-        return [story_summary_to_dict(story) for story in self._story_repository.fetch_by_deck(deck_id)]
+        return [story_summary_to_dict(story) for story in await self._story_repository.fetch_by_deck(deck_id)]
 
-    def get_story(self, story_id: str, user_id: str) -> dict[str, Any] | None:
-        story = self._story_repository.get_by_id_for_user(story_id, user_id)
+    async def get_story(self, story_id: str, user_id: str) -> dict[str, Any] | None:
+        story = await self._story_repository.get_by_id_for_user(story_id, user_id)
         if story is None:
             return None
         return story_to_dict(story)  # type: ignore[no-any-return]
 
-    def complete_story(self, story_id: str, user_id: str) -> dict[str, Any] | None:
-        story = self._story_repository.get_by_id_for_user(story_id, user_id)
+    async def complete_story(self, story_id: str, user_id: str) -> dict[str, Any] | None:
+        story = await self._story_repository.get_by_id_for_user(story_id, user_id)
         if story is None:
             return None
-        xp_gained = self._gamification_service.award_story_read(user_id, story.id, story.size)
-        self._activity_log_service.record_story_read(user_id, story.id)
+        if self._gamification_service is None:
+            raise RuntimeError("gamification_service is not configured")
+        if self._activity_log_service is None:
+            raise RuntimeError("activity_log_service is not configured")
+        xp_gained = await self._gamification_service.award_story_read(user_id, story.id, story.size)
+        await self._activity_log_service.record_story_read(user_id, story.id)
         return {"story_id": story.id, "xp_gained": xp_gained}
 
-    def delete_story(self, story_id: str, user_id: str) -> bool:
-        story = self._story_repository.get_by_id_for_user(story_id, user_id)
+    async def delete_story(self, story_id: str, user_id: str) -> bool:
+        story = await self._story_repository.get_by_id_for_user(story_id, user_id)
         if story is None:
             return False
-        return self._story_repository.delete(story_id)  # type: ignore[no-any-return]
+        return await self._story_repository.delete(story_id)  # type: ignore[no-any-return]

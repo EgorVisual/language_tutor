@@ -1,4 +1,7 @@
+from fastapi import Depends
+from core.database import get_async_db
 from core.dependecies.cards import get_card_service
+from sqlalchemy.ext.asyncio import AsyncSession
 from core.dependecies.translation import get_word_translator
 from ai_language_tutor.services.stories.service import StoryService
 from ai_language_tutor.services.activity.service import ActivityLogService
@@ -10,15 +13,15 @@ from ai_language_tutor.domain.repositories.story_preset_repository import StoryP
 from ai_language_tutor.services.stories.generation.openrouter_generator import OpenRouterStoryGenerator
 
 
-def get_story_service() -> StoryService:
+async def get_story_service(db: AsyncSession = Depends(get_async_db)) -> StoryService:  # noqa: B008
     return StoryService(
-        story_repository=StoryRepository(),
-        card_repository=CardRepository(),
-        deck_repository=DeckRepository(),
-        preset_repository=StoryPresetRepository(),
+        story_repository=StoryRepository(db),
+        card_repository=CardRepository(db),
+        deck_repository=DeckRepository(db),
+        preset_repository=StoryPresetRepository(db),
         generator=OpenRouterStoryGenerator(),
-        card_service=get_card_service(),
+        card_service=await get_card_service(db),
         translator=get_word_translator(),
-        gamification_service=GamificationService(),
-        activity_log_service=ActivityLogService(),
+        gamification_service=GamificationService(db),
+        activity_log_service=ActivityLogService(db),
     )

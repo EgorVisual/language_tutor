@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 import pytest
 from ai_language_tutor.services.conversations.service import (
@@ -22,16 +22,16 @@ def make_conversation(language: str = "en", deck_id: int | None = None) -> Mock:
     return conv
 
 
-def test_create_conversation_uses_deck_language() -> None:
-    repository = Mock()
+async def test_create_conversation_uses_deck_language() -> None:
+    repository = AsyncMock()
     repository.create.return_value = make_conversation(language="ja", deck_id=7)
-    deck_repository = Mock()
+    deck_repository = AsyncMock()
     deck_repository.get_by_id.return_value = Mock(id=7, language="ja")
     service = ConversationService(repository, deck_repository)
 
-    result = service.create_conversation("u1", language="en", deck_id=7)
+    result = await service.create_conversation("u1", language="en", deck_id=7)
 
-    repository.create.assert_called_once_with(
+    repository.create.assert_awaited_once_with(
         user_id="u1",
         profile="general",
         blur_enabled=False,
@@ -43,15 +43,15 @@ def test_create_conversation_uses_deck_language() -> None:
     assert result["deck_id"] == 7
 
 
-def test_create_conversation_without_deck_keeps_language() -> None:
-    repository = Mock()
+async def test_create_conversation_without_deck_keeps_language() -> None:
+    repository = AsyncMock()
     repository.create.return_value = make_conversation(language="en")
-    deck_repository = Mock()
+    deck_repository = AsyncMock()
     service = ConversationService(repository, deck_repository)
 
-    result = service.create_conversation("u1", language="en")
+    result = await service.create_conversation("u1", language="en")
 
-    repository.create.assert_called_once_with(
+    repository.create.assert_awaited_once_with(
         user_id="u1",
         profile="general",
         blur_enabled=False,
@@ -63,42 +63,42 @@ def test_create_conversation_without_deck_keeps_language() -> None:
     assert result["deck_id"] is None
 
 
-def test_create_conversation_with_unknown_deck_raises() -> None:
-    repository = Mock()
-    deck_repository = Mock()
+async def test_create_conversation_with_unknown_deck_raises() -> None:
+    repository = AsyncMock()
+    deck_repository = AsyncMock()
     deck_repository.get_by_id.return_value = None
     service = ConversationService(repository, deck_repository)
 
     with pytest.raises(ConversationDeckNotFoundError):
-        service.create_conversation("u1", language="en", deck_id=404)
+        await service.create_conversation("u1", language="en", deck_id=404)
 
     repository.create.assert_not_called()
 
 
-def test_create_conversation_without_deck_repository_rejects_deck() -> None:
-    service = ConversationService(Mock())
+async def test_create_conversation_without_deck_repository_rejects_deck() -> None:
+    service = ConversationService(AsyncMock())
 
     with pytest.raises(ConversationDeckNotFoundError):
-        service.create_conversation("u1", deck_id=1)
+        await service.create_conversation("u1", deck_id=1)
 
 
-def test_ensure_conversation_creates_with_language_when_missing() -> None:
-    repository = Mock()
+async def test_ensure_conversation_creates_with_language_when_missing() -> None:
+    repository = AsyncMock()
     repository.create.return_value = make_conversation(language="de")
     service = ConversationService(repository)
 
-    conv_id = service.ensure_conversation(None, "u1", language="de")
+    conv_id = await service.ensure_conversation(None, "u1", language="de")
 
     assert conv_id == "conv-1"
-    repository.create.assert_called_once_with("u1", language="de", deck_id=None)
+    repository.create.assert_awaited_once_with("u1", language="de", deck_id=None)
 
 
-def test_ensure_conversation_keeps_existing_language() -> None:
-    repository = Mock()
+async def test_ensure_conversation_keeps_existing_language() -> None:
+    repository = AsyncMock()
     repository.get_by_id.return_value = make_conversation(language="en")
     service = ConversationService(repository)
 
-    conv_id = service.ensure_conversation("conv-1", "u1", language="ja")
+    conv_id = await service.ensure_conversation("conv-1", "u1", language="ja")
 
     assert conv_id == "conv-1"
     repository.create.assert_not_called()

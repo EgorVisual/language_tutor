@@ -15,19 +15,19 @@ from ai_language_tutor.services.stories.generation.generator import (
 
 
 def build_service(
-    deck_repo: Mock | None = None,
-    card_repo: Mock | None = None,
-    story_repo: Mock | None = None,
-    preset_repo: Mock | None = None,
+    deck_repo: AsyncMock | None = None,
+    card_repo: AsyncMock | None = None,
+    story_repo: AsyncMock | None = None,
+    preset_repo: AsyncMock | None = None,
     generator: AsyncMock | None = None,
     card_service: Mock | None = None,
     translator: AsyncMock | None = None,
 ) -> StoryService:
     return StoryService(
-        story_repository=story_repo or Mock(),
-        card_repository=card_repo or Mock(),
-        deck_repository=deck_repo or Mock(),
-        preset_repository=preset_repo or Mock(),
+        story_repository=story_repo or AsyncMock(),
+        card_repository=card_repo or AsyncMock(),
+        deck_repository=deck_repo or AsyncMock(),
+        preset_repository=preset_repo or AsyncMock(),
         generator=generator or AsyncMock(),
         card_service=card_service or Mock(),
         translator=translator or AsyncMock(),
@@ -53,7 +53,7 @@ def make_story_mock() -> Mock:
 
 
 async def test_generate_raises_when_deck_missing() -> None:
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = None
     service = build_service(deck_repo=deck_repo)
 
@@ -62,9 +62,9 @@ async def test_generate_raises_when_deck_missing() -> None:
 
 
 async def test_generate_raises_when_generator_returns_none() -> None:
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=1, language="en")
-    card_repo = Mock()
+    card_repo = AsyncMock()
     card_repo.fetch_all.return_value = []
     generator = AsyncMock()
     generator.generate.return_value = None
@@ -75,11 +75,11 @@ async def test_generate_raises_when_generator_returns_none() -> None:
 
 
 async def test_generate_builds_request_and_saves_story() -> None:
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=1, language="en")
-    card_repo = Mock()
+    card_repo = AsyncMock()
     card_repo.fetch_all.return_value = []
-    story_repo = Mock()
+    story_repo = AsyncMock()
     story_repo.fetch_recent_titles.return_value = ["Old Story"]
     story_repo.create.return_value = make_story_mock()
     generator = AsyncMock()
@@ -104,7 +104,7 @@ async def test_generate_builds_request_and_saves_story() -> None:
     assert request.language == "en"
     assert request.translation_language == "ru"
     assert request.genre in GENRE_PROMPTS
-    story_repo.create.assert_called_once_with(
+    story_repo.create.assert_awaited_once_with(
         deck_id=1,
         title="New Story",
         size="medium",
@@ -120,11 +120,11 @@ async def test_generate_builds_request_and_saves_story() -> None:
 
 
 async def test_generate_uses_selected_genre() -> None:
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=1, language="en")
-    card_repo = Mock()
+    card_repo = AsyncMock()
     card_repo.fetch_all.return_value = []
-    story_repo = Mock()
+    story_repo = AsyncMock()
     story_repo.fetch_recent_titles.return_value = []
     story_repo.create.return_value = make_story_mock()
     generator = AsyncMock()
@@ -149,11 +149,11 @@ async def test_generate_uses_selected_genre() -> None:
 
 
 async def test_generate_uses_custom_genre() -> None:
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=1, language="en")
-    card_repo = Mock()
+    card_repo = AsyncMock()
     card_repo.fetch_all.return_value = []
-    story_repo = Mock()
+    story_repo = AsyncMock()
     story_repo.fetch_recent_titles.return_value = []
     story_repo.create.return_value = make_story_mock()
     generator = AsyncMock()
@@ -177,30 +177,30 @@ async def test_generate_uses_custom_genre() -> None:
     assert story_repo.create.call_args.kwargs["genre_custom"] == "pirates"
 
 
-def test_list_stories_returns_summaries() -> None:
-    story_repo = Mock()
+async def test_list_stories_returns_summaries() -> None:
+    story_repo = AsyncMock()
     story = make_story_mock()
     story_repo.fetch_by_deck.return_value = [story]
     service = build_service(story_repo=story_repo)
 
-    summaries = service.list_stories(5, "u1")
+    summaries = await service.list_stories(5, "u1")
 
     assert summaries[0]["id"] == "s1"
     assert "sentences" not in summaries[0]
-    story_repo.fetch_by_deck.assert_called_once_with(5)
+    story_repo.fetch_by_deck.assert_awaited_once_with(5)
 
 
-def test_get_story_returns_none_when_missing() -> None:
-    story_repo = Mock()
+async def test_get_story_returns_none_when_missing() -> None:
+    story_repo = AsyncMock()
     story_repo.get_by_id_for_user.return_value = None
     service = build_service(story_repo=story_repo)
 
-    assert service.get_story("missing", "u1") is None
+    assert await service.get_story("missing", "u1") is None
 
 
-def test_delete_story_delegates() -> None:
-    story_repo = Mock()
+async def test_delete_story_delegates() -> None:
+    story_repo = AsyncMock()
     story_repo.delete.return_value = True
     service = build_service(story_repo=story_repo)
 
-    assert service.delete_story("s1", "u1") is True
+    assert await service.delete_story("s1", "u1") is True

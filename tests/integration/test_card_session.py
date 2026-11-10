@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
+from httpx import AsyncClient, ASGITransport
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from ai_language_tutor.services.cards.service import CardService
@@ -38,59 +38,59 @@ def make_card(
     return card
 
 
-def build_service(repo: Mock) -> CardService:
-    return CardService(repository=repo, deck_repository=Mock())
+def build_service(repo: AsyncMock) -> CardService:
+    return CardService(repository=repo, deck_repository=AsyncMock())
 
 
 def call_ids(result: list[dict]) -> list[int]:
     return [c["id"] for c in result]
 
 
-def test_build_session_splits_new_and_learning() -> None:
-    repo = Mock()
+async def test_build_session_splits_new_and_learning() -> None:
+    repo = AsyncMock()
     repo.get_due_new.return_value = [make_card(i) for i in (1, 2, 3, 4)]
     repo.get_due_learning.return_value = [make_card(i, repetitions=1, interval_minutes=1440) for i in range(10, 26)]
     repo.get_any.return_value = []
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20)
+    result = await service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20)
 
     assert len(result) == 20
-    repo.get_due_new.assert_called_once()
+    repo.get_due_new.assert_awaited_once()
     assert repo.get_due_new.call_args.args[1] == 4
-    repo.get_due_learning.assert_called_once()
+    repo.get_due_learning.assert_awaited_once()
     assert repo.get_due_learning.call_args.args[1] == 16
     assert call_ids(result)[:4] == [1, 2, 3, 4]
 
 
-def test_build_session_new_pct_zero_means_all_learning() -> None:
-    repo = Mock()
+async def test_build_session_new_pct_zero_means_all_learning() -> None:
+    repo = AsyncMock()
     repo.get_due_new.return_value = []
     repo.get_due_learning.return_value = [make_card(i, repetitions=1) for i in range(2, 17)]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, user_id="u1", limit=15, new_pct=0)
+    result = await service.build_session(deck_id=5, user_id="u1", limit=15, new_pct=0)
 
     assert len(result) == 15
     assert repo.get_due_new.call_args.args[1] == 0
     assert repo.get_due_learning.call_args.args[1] == 15
 
 
-def test_build_session_new_pct_100_means_all_new() -> None:
-    repo = Mock()
+async def test_build_session_new_pct_100_means_all_new() -> None:
+    repo = AsyncMock()
     repo.get_due_new.return_value = [make_card(i) for i in range(1, 21)]
     repo.get_due_learning.return_value = []
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=100)
+    result = await service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=100)
 
     assert len(result) == 20
     assert repo.get_due_new.call_args.args[1] == 20
     assert repo.get_due_learning.call_args.args[1] == 0
 
 
-def test_build_session_fills_shortfall_via_any_reserve() -> None:
-    repo = Mock()
+async def test_build_session_fills_shortfall_via_any_reserve() -> None:
+    repo = AsyncMock()
     repo.get_due_new.return_value = [make_card(1)]
     repo.get_due_learning.side_effect = [
         [make_card(i, repetitions=1) for i in range(10, 15)],
@@ -99,7 +99,7 @@ def test_build_session_fills_shortfall_via_any_reserve() -> None:
     repo.get_any.return_value = [make_card(i) for i in range(20, 34)]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20)
+    result = await service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20)
 
     assert len(result) == 20
     assert repo.get_due_new.call_count == 1
@@ -110,8 +110,8 @@ def test_build_session_fills_shortfall_via_any_reserve() -> None:
     assert len(set(call_ids(result))) == 20
 
 
-def test_build_session_tops_up_with_get_any() -> None:
-    repo = Mock()
+async def test_build_session_tops_up_with_get_any() -> None:
+    repo = AsyncMock()
     repo.get_due_new.return_value = [make_card(i) for i in range(1, 5)]
     repo.get_due_learning.side_effect = [
         [make_card(i, repetitions=1) for i in range(10, 15)],
@@ -120,7 +120,7 @@ def test_build_session_tops_up_with_get_any() -> None:
     repo.get_any.return_value = [make_card(i, repetitions=1) for i in range(30, 36)]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20)
+    result = await service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20)
 
     assert len(result) == 15
     any_call = repo.get_any.call_args_list[0]
@@ -128,111 +128,111 @@ def test_build_session_tops_up_with_get_any() -> None:
     assert len(any_call.kwargs["exclude_ids"]) == 9
 
 
-def test_build_session_empty_when_no_cards() -> None:
-    repo = Mock()
+async def test_build_session_empty_when_no_cards() -> None:
+    repo = AsyncMock()
     repo.get_due_new.return_value = []
     repo.get_due_learning.return_value = []
     repo.get_any.return_value = []
     service = build_service(repo)
 
-    assert service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20) == []
+    assert await service.build_session(deck_id=5, user_id="u1", limit=20, new_pct=20) == []
 
 
-def test_build_session_passes_difficulty_focus_to_repository() -> None:
-    repo = Mock()
+async def test_build_session_passes_difficulty_focus_to_repository() -> None:
+    repo = AsyncMock()
     repo.get_due_new.return_value = [make_card(1, difficulty=9)]
     repo.get_due_learning.return_value = [make_card(2, difficulty=5, repetitions=4, interval_minutes=100)]
     service = build_service(repo)
 
-    service.build_session(deck_id=5, user_id="u1", limit=3, new_pct=34, difficulty_focus="hard")
+    await service.build_session(deck_id=5, user_id="u1", limit=3, new_pct=34, difficulty_focus="hard")
 
     assert repo.get_due_new.call_args.kwargs["difficulty_focus"] == "hard"
     assert repo.get_due_learning.call_args.kwargs["difficulty_focus"] == "hard"
 
 
-def test_build_session_hard_focus_orders_same_difficulty_by_again_percent() -> None:
-    repo = Mock()
+async def test_build_session_hard_focus_orders_same_difficulty_by_again_percent() -> None:
+    repo = AsyncMock()
     repo.get_due_new.return_value = []
     high_again = make_card(10, difficulty=9, repetitions=1, interval_minutes=1440, review_count=5, lapses=3)
     low_again = make_card(11, difficulty=9, repetitions=1, interval_minutes=1440, review_count=5, lapses=1)
     repo.get_due_learning.return_value = [low_again, high_again]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, user_id="u1", limit=2, new_pct=0, difficulty_focus="hard")
+    result = await service.build_session(deck_id=5, user_id="u1", limit=2, new_pct=0, difficulty_focus="hard")
 
     assert call_ids(result) == [10, 11]
 
 
-def test_build_session_any_focus_keeps_order() -> None:
-    repo = Mock()
+async def test_build_session_any_focus_keeps_order() -> None:
+    repo = AsyncMock()
     repo.get_due_new.return_value = []
     high_again = make_card(10, difficulty=9, repetitions=1, interval_minutes=1440, review_count=5, lapses=3)
     low_again = make_card(11, difficulty=9, repetitions=1, interval_minutes=1440, review_count=5, lapses=1)
     repo.get_due_learning.return_value = [high_again, low_again]
     service = build_service(repo)
 
-    result = service.build_session(deck_id=5, user_id="u1", limit=2, new_pct=0, difficulty_focus="any")
+    result = await service.build_session(deck_id=5, user_id="u1", limit=2, new_pct=0, difficulty_focus="any")
 
     assert call_ids(result) == [10, 11]
 
 
-def build_client(service_mock: Mock) -> TestClient:
+def build_client(service_mock: AsyncMock) -> AsyncClient:
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_card_service] = lambda: service_mock
     app.dependency_overrides[get_current_user] = lambda: Mock(id="u1", support_language="ru")
-    return TestClient(app)
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")  # type: ignore[arg-type]
 
 
-def test_session_endpoint_delegates_with_defaults() -> None:
-    service = Mock()
+async def test_session_endpoint_delegates_with_defaults() -> None:
+    service = AsyncMock()
     service.build_session.return_value = []
     client = build_client(service)
 
-    response = client.get("/cards/session?deck_id=5")
+    response = await client.get("/cards/session?deck_id=5")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 20, 20, "any", support_language="ru")
+    service.build_session.assert_awaited_once_with(5, "u1", 20, 20, "any", support_language="ru")
 
 
-def test_session_endpoint_passes_settings() -> None:
-    service = Mock()
+async def test_session_endpoint_passes_settings() -> None:
+    service = AsyncMock()
     service.build_session.return_value = []
     client = build_client(service)
 
-    response = client.get("/cards/session?deck_id=5&limit=50&new_pct=100")
+    response = await client.get("/cards/session?deck_id=5&limit=50&new_pct=100")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 50, 100, "any", support_language="ru")
+    service.build_session.assert_awaited_once_with(5, "u1", 50, 100, "any", support_language="ru")
 
 
-def test_session_endpoint_clamps_limit_range() -> None:
-    service = Mock()
+async def test_session_endpoint_clamps_limit_range() -> None:
+    service = AsyncMock()
     service.build_session.return_value = []
     client = build_client(service)
 
-    response = client.get("/cards/session?deck_id=5&limit=999")
+    response = await client.get("/cards/session?deck_id=5&limit=999")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 50, 20, "any", support_language="ru")
+    service.build_session.assert_awaited_once_with(5, "u1", 50, 20, "any", support_language="ru")
 
 
-def test_session_endpoint_passes_difficulty_focus() -> None:
-    service = Mock()
+async def test_session_endpoint_passes_difficulty_focus() -> None:
+    service = AsyncMock()
     service.build_session.return_value = []
     client = build_client(service)
 
-    response = client.get("/cards/session?deck_id=5&difficulty_focus=hard")
+    response = await client.get("/cards/session?deck_id=5&difficulty_focus=hard")
 
     assert response.status_code == 200
-    service.build_session.assert_called_once_with(5, "u1", 20, 20, "hard", support_language="ru")
+    service.build_session.assert_awaited_once_with(5, "u1", 20, 20, "hard", support_language="ru")
 
 
-def test_session_endpoint_rejects_unknown_difficulty_focus() -> None:
-    service = Mock()
+async def test_session_endpoint_rejects_unknown_difficulty_focus() -> None:
+    service = AsyncMock()
     client = build_client(service)
 
-    response = client.get("/cards/session?deck_id=5&difficulty_focus=extreme")
+    response = await client.get("/cards/session?deck_id=5&difficulty_focus=extreme")
 
     assert response.status_code == 422
     service.build_session.assert_not_called()

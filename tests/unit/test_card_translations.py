@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.cards.mappers.card_mapper import card_to_dict
@@ -61,29 +61,29 @@ def test_card_to_dict_again_percent_null_without_reviews() -> None:
     assert result["again_percent"] is None
 
 
-def test_update_card_preserves_other_language_translations() -> None:
+async def test_update_card_preserves_other_language_translations() -> None:
     card = make_card({"ru": "привет", "de": "hallo"})
-    repository = Mock()
+    repository = AsyncMock()
     repository.get_by_id_for_user.return_value = card
     repository.get_by_front.return_value = None
     service = CardService(repository=repository, translator=Mock(), scheduler=Mock())
 
-    result = service.update_card(1, "hello", "hi", "u1", translation="привет!", support_language="ru")
+    result = await service.update_card(1, "hello", "hi", "u1", translation="привет!", support_language="ru")
 
     assert result is not None
     assert result["translations"] == {"ru": "привет!", "de": "hallo"}
     assert card.translations == {"ru": "привет!", "de": "hallo"}
-    repository.save.assert_called_once_with(card)
+    repository.save.assert_awaited_once_with(card)
 
 
-def test_update_card_with_empty_translation_removes_only_support_language() -> None:
+async def test_update_card_with_empty_translation_removes_only_support_language() -> None:
     card = make_card({"ru": "привет", "de": "hallo"})
-    repository = Mock()
+    repository = AsyncMock()
     repository.get_by_id_for_user.return_value = card
     repository.get_by_front.return_value = None
     service = CardService(repository=repository, translator=Mock(), scheduler=Mock())
 
-    result = service.update_card(1, "hello", "hi", "u1", translation=None, support_language="ru")
+    result = await service.update_card(1, "hello", "hi", "u1", translation=None, support_language="ru")
 
     assert result is not None
     assert result["translations"] == {"de": "hallo"}

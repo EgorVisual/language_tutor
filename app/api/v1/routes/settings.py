@@ -18,7 +18,7 @@ async def get_settings(
     settings_service: UserSettingsService = Depends(get_user_settings_service),  # noqa: B008
 ) -> SettingsResponse:
     try:
-        return SettingsResponse(**settings_service.get_settings(current_user.id))
+        return SettingsResponse(**await settings_service.get_settings(current_user.id))
     except UserNotFoundError:
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -30,6 +30,8 @@ async def update_settings(
     settings_service: UserSettingsService = Depends(get_user_settings_service),  # noqa: B008
 ) -> SettingsResponse:
     try:
-        return SettingsResponse(**settings_service.update_support_language(current_user.id, body.support_language))
+        return SettingsResponse(
+            **await settings_service.update_support_language(current_user.id, body.support_language)
+        )
     except UserNotFoundError:
         raise HTTPException(status_code=404, detail="User not found")

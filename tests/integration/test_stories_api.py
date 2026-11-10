@@ -126,15 +126,15 @@ def test_generate_story_rejects_invalid_params() -> None:
 
 
 def test_list_stories_returns_summaries() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.list_stories.return_value = [{"id": "s1"}]
 
     assert _run(list_stories(deck_id=7, current_user=make_user(), story_service=service)) == [{"id": "s1"}]
-    service.list_stories.assert_called_once_with(7, "u1")
+    service.list_stories.assert_awaited_once_with(7, "u1")
 
 
 def test_get_story_missing_returns_404() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.get_story.return_value = None
 
     with pytest.raises(HTTPException) as exc:
@@ -143,14 +143,14 @@ def test_get_story_missing_returns_404() -> None:
 
 
 def test_get_story_returns_full_story() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.get_story.return_value = {"id": "s1", "sentences": []}
 
     assert _run(get_story("s1", make_user(), service)) == {"id": "s1", "sentences": []}
 
 
 def test_delete_story_missing_returns_404() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.delete_story.return_value = False
 
     with pytest.raises(HTTPException) as exc:
@@ -159,7 +159,7 @@ def test_delete_story_missing_returns_404() -> None:
 
 
 def test_delete_story_returns_ok() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.delete_story.return_value = True
 
     assert _run(delete_story("s1", make_user(), service)) == {"ok": True}

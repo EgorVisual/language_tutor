@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 import pytest
 from ai_language_tutor.services.cards.service import CardService, DeckNotFoundError, CardAlreadyExistsError
@@ -7,24 +7,25 @@ from ai_language_tutor.services.cards.utils.scheduler import Grade
 
 
 def build_service(
-    repo: Mock,
-    deck_repo: Mock | None = None,
-    gamification_service: Mock | None = None,
+    repo: AsyncMock,
+    deck_repo: AsyncMock | None = None,
+    gamification_service: AsyncMock | None = None,
 ) -> CardService:
     if gamification_service is None:
-        gamification_service = Mock()
+        gamification_service = AsyncMock()
         gamification_service.award_card_review.return_value = 1
     return CardService(
         repository=repo,
-        deck_repository=deck_repo or Mock(),
+        deck_repository=deck_repo or AsyncMock(),
         gamification_service=gamification_service,
+        activity_log_service=AsyncMock(),
     )
 
 
-def test_collect_from_exchange_creates_card_for_new_word() -> None:
-    repo = Mock()
+async def test_collect_from_exchange_creates_card_for_new_word() -> None:
+    repo = AsyncMock()
     repo.get_by_front.return_value = None
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_or_create_default_for_language.return_value = Mock(id=5)
     service = build_service(repo, deck_repo)
 
@@ -32,12 +33,12 @@ def test_collect_from_exchange_creates_card_for_new_word() -> None:
         "Hello! Nice to meet you.\n---\n**Upgrade:** Try **accommodate** — to provide with a room.\n**Why:** because.\n"
     )
 
-    added = service.collect_from_exchange(raw, "u1")
+    added = await service.collect_from_exchange(raw, "u1")
 
     assert added == 1
-    deck_repo.get_or_create_default_for_language.assert_called_once_with("u1", "en")
-    repo.get_by_front.assert_called_once_with("accommodate", 5, "u1")
-    repo.create.assert_called_once_with(
+    deck_repo.get_or_create_default_for_language.assert_awaited_once_with("u1", "en")
+    repo.get_by_front.assert_awaited_once_with("accommodate", 5, "u1")
+    repo.create.assert_awaited_once_with(
         front="accommodate",
         back="to provide with a room.",
         deck_id=5,
@@ -45,51 +46,51 @@ def test_collect_from_exchange_creates_card_for_new_word() -> None:
     )
 
 
-def test_collect_from_exchange_skips_duplicates_and_headers() -> None:
-    repo = Mock()
+async def test_collect_from_exchange_skips_duplicates_and_headers() -> None:
+    repo = AsyncMock()
     repo.get_by_front.side_effect = [Mock(), None]
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_or_create_default_for_language.return_value = Mock(id=5)
     service = build_service(repo, deck_repo)
 
     raw = "**hello** — greeting.\n---\n**world** — the earth.\n"
 
-    added = service.collect_from_exchange(raw, "u1")
+    added = await service.collect_from_exchange(raw, "u1")
 
     assert added == 1
     assert repo.create.call_count == 1
-    repo.create.assert_called_once_with(front="world", back="the earth.", deck_id=5, translations={"ru": "the earth."})
+    repo.create.assert_awaited_once_with(front="world", back="the earth.", deck_id=5, translations={"ru": "the earth."})
 
 
-def test_collect_from_exchange_returns_zero_for_empty_text() -> None:
-    repo = Mock()
+async def test_collect_from_exchange_returns_zero_for_empty_text() -> None:
+    repo = AsyncMock()
     repo.get_by_front.return_value = None
     service = build_service(repo)
 
-    assert service.collect_from_exchange("Just a casual chat.\n", "u1") == 0
+    assert await service.collect_from_exchange("Just a casual chat.\n", "u1") == 0
     repo.create.assert_not_called()
 
 
-def test_create_card_raises_on_duplicate_front_in_deck() -> None:
-    repo = Mock()
+async def test_create_card_raises_on_duplicate_front_in_deck() -> None:
+    repo = AsyncMock()
     repo.get_by_front.return_value = Mock()
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=3)
     service = build_service(repo, deck_repo)
 
     with pytest.raises(CardAlreadyExistsError):
-        service.create_card("hello", "привет", deck_id=3, user_id="u1")
+        await service.create_card("hello", "привет", deck_id=3, user_id="u1")
     repo.create.assert_not_called()
 
 
-def test_create_card_raises_when_deck_missing() -> None:
-    repo = Mock()
-    deck_repo = Mock()
+async def test_create_card_raises_when_deck_missing() -> None:
+    repo = AsyncMock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = None
     service = build_service(repo, deck_repo)
 
     with pytest.raises(DeckNotFoundError):
-        service.create_card("hello", "привет", deck_id=99, user_id="u1")
+        await service.create_card("hello", "привет", deck_id=99, user_id="u1")
 
 
 def _card_mock(card_id: int = 7, deck_id: int = 1) -> Mock:
@@ -107,63 +108,63 @@ def _card_mock(card_id: int = 7, deck_id: int = 1) -> Mock:
     return card
 
 
-def test_update_card_updates_fields_and_saves() -> None:
+async def test_update_card_updates_fields_and_saves() -> None:
     card = _card_mock()
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
     repo.get_by_front.return_value = None
     service = build_service(repo)
 
-    result = service.update_card(7, "planet", "планета", "u1", example="The Earth is a planet.")
+    result = await service.update_card(7, "planet", "планета", "u1", example="The Earth is a planet.")
 
     assert result is not None
     assert card.front == "planet"
     assert card.back == "планета"
     assert card.example == "The Earth is a planet."
-    repo.save.assert_called_once_with(card)
+    repo.save.assert_awaited_once_with(card)
 
 
-def test_update_card_allows_keeping_own_front() -> None:
+async def test_update_card_allows_keeping_own_front() -> None:
     card = _card_mock()
     existing = Mock()
     existing.id = 7
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
     repo.get_by_front.return_value = existing
     service = build_service(repo)
 
-    result = service.update_card(7, "planet", "планета", "u1")
+    result = await service.update_card(7, "planet", "планета", "u1")
 
     assert result is not None
     assert card.front == "planet"
 
 
-def test_update_card_raises_on_duplicate_front_of_other_card() -> None:
+async def test_update_card_raises_on_duplicate_front_of_other_card() -> None:
     card = Mock()
     card.id = 7
     card.deck_id = 1
     card.translations = {}
     other = Mock()
     other.id = 9
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
     repo.get_by_front.return_value = other
     service = build_service(repo)
 
     with pytest.raises(CardAlreadyExistsError):
-        service.update_card(7, "planet", "планета", "u1")
+        await service.update_card(7, "planet", "планета", "u1")
 
 
-def test_update_card_missing_returns_none() -> None:
-    repo = Mock()
+async def test_update_card_missing_returns_none() -> None:
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = None
     service = build_service(repo)
 
-    assert service.update_card(999, "planet", "планета", "u1") is None
+    assert await service.update_card(999, "planet", "планета", "u1") is None
     repo.save.assert_not_called()
 
 
-def test_review_card_applies_schedule_and_saves() -> None:
+async def test_review_card_applies_schedule_and_saves() -> None:
     card = Mock()
     card.id = 1
     card.repetitions = 0
@@ -171,11 +172,11 @@ def test_review_card_applies_schedule_and_saves() -> None:
     card.interval_minutes = 0
     card.review_count = 0
     card.lapses = 0
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
     service = build_service(repo)
 
-    result = service.review_card(1, "u1", Grade.GOOD)
+    result = await service.review_card(1, "u1", Grade.GOOD)
 
     assert result is not None
     assert result["interval_minutes"] == 1440
@@ -184,10 +185,10 @@ def test_review_card_applies_schedule_and_saves() -> None:
     assert card.interval_minutes == 1440
     assert card.review_count == 1
     assert card.lapses == 0
-    repo.save.assert_called_once_with(card)
+    repo.save.assert_awaited_once_with(card)
 
 
-def test_review_card_again_increments_lapses() -> None:
+async def test_review_card_again_increments_lapses() -> None:
     card = Mock()
     card.id = 1
     card.repetitions = 2
@@ -195,28 +196,28 @@ def test_review_card_again_increments_lapses() -> None:
     card.interval_minutes = 1440
     card.review_count = 3
     card.lapses = 1
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
     service = build_service(repo)
 
-    result = service.review_card(1, "u1", Grade.AGAIN)
+    result = await service.review_card(1, "u1", Grade.AGAIN)
 
     assert result is not None
     assert card.review_count == 4
     assert card.lapses == 2
-    repo.save.assert_called_once_with(card)
+    repo.save.assert_awaited_once_with(card)
 
 
-def test_review_card_missing_returns_none() -> None:
-    repo = Mock()
+async def test_review_card_missing_returns_none() -> None:
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = None
     service = build_service(repo)
 
-    assert service.review_card(999, "u1", Grade.GOOD) is None
+    assert await service.review_card(999, "u1", Grade.GOOD) is None
     repo.save.assert_not_called()
 
 
-def test_review_card_response_uses_interval_minutes_for_format_duration() -> None:
+async def test_review_card_response_uses_interval_minutes_for_format_duration() -> None:
     card = Mock()
     card.id = 42
     card.repetitions = 3
@@ -224,11 +225,11 @@ def test_review_card_response_uses_interval_minutes_for_format_duration() -> Non
     card.interval_minutes = 8640
     card.review_count = 0
     card.lapses = 0
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
     service = build_service(repo)
 
-    result = service.review_card(42, "u1", Grade.GOOD)
+    result = await service.review_card(42, "u1", Grade.GOOD)
 
     assert result is not None
     assert "interval_minutes" in result
@@ -238,13 +239,13 @@ def test_review_card_response_uses_interval_minutes_for_format_duration() -> Non
     assert "due_at" in result
 
 
-def test_delete_card_delegates_to_repository() -> None:
-    repo = Mock()
+async def test_delete_card_delegates_to_repository() -> None:
+    repo = AsyncMock()
     repo.delete.return_value = True
     service = build_service(repo)
 
-    assert service.delete_card(42, "u1") is True
-    repo.delete.assert_called_once_with(42)
+    assert await service.delete_card(42, "u1") is True
+    repo.delete.assert_awaited_once_with(42)
 
 
 def _review_card_with_deck(deck_id: int | None) -> Mock:
@@ -259,60 +260,60 @@ def _review_card_with_deck(deck_id: int | None) -> Mock:
     return card
 
 
-def test_review_card_awards_xp_on_success() -> None:
+async def test_review_card_awards_xp_on_success() -> None:
     card = _review_card_with_deck(deck_id=5)
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
-    gamification_service = Mock()
+    gamification_service = AsyncMock()
     gamification_service.award_card_review.return_value = 1
     service = build_service(repo, gamification_service=gamification_service)
 
-    result = service.review_card(1, "u1", Grade.GOOD)
+    result = await service.review_card(1, "u1", Grade.GOOD)
 
-    gamification_service.award_card_review.assert_called_once_with("u1", "1:1")
+    gamification_service.award_card_review.assert_awaited_once_with("u1", "1:1")
     assert result is not None
     assert result["xp_gained"] == 1
     assert "daily_goal" not in result
 
 
-def test_review_card_again_does_not_award_xp() -> None:
+async def test_review_card_again_does_not_award_xp() -> None:
     card = _review_card_with_deck(deck_id=5)
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
-    gamification_service = Mock()
+    gamification_service = AsyncMock()
     service = build_service(repo, gamification_service=gamification_service)
 
-    result = service.review_card(1, "u1", Grade.AGAIN)
+    result = await service.review_card(1, "u1", Grade.AGAIN)
 
     gamification_service.award_card_review.assert_not_called()
     assert result is not None
     assert result["xp_gained"] == 0
 
 
-def test_review_card_without_deck_still_awards_xp() -> None:
+async def test_review_card_without_deck_still_awards_xp() -> None:
     card = _review_card_with_deck(deck_id=None)
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
-    gamification_service = Mock()
+    gamification_service = AsyncMock()
     gamification_service.award_card_review.return_value = 1
     service = build_service(repo, gamification_service=gamification_service)
 
-    result = service.review_card(1, "u1", Grade.EASY)
+    result = await service.review_card(1, "u1", Grade.EASY)
 
-    gamification_service.award_card_review.assert_called_once_with("u1", "1:1")
+    gamification_service.award_card_review.assert_awaited_once_with("u1", "1:1")
     assert result is not None
     assert result["xp_gained"] == 1
 
 
-def test_review_card_keeps_sm2_fields_and_counters() -> None:
+async def test_review_card_keeps_sm2_fields_and_counters() -> None:
     card = _review_card_with_deck(deck_id=5)
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
-    gamification_service = Mock()
+    gamification_service = AsyncMock()
     gamification_service.award_card_review.return_value = None
     service = build_service(repo, gamification_service=gamification_service)
 
-    result = service.review_card(1, "u1", Grade.GOOD)
+    result = await service.review_card(1, "u1", Grade.GOOD)
 
     assert result is not None
     assert card.repetitions == 1
@@ -320,4 +321,4 @@ def test_review_card_keeps_sm2_fields_and_counters() -> None:
     assert card.review_count == 1
     assert card.lapses == 0
     assert card.ease_factor == pytest.approx(2.45)
-    repo.save.assert_called_once_with(card)
+    repo.save.assert_awaited_once_with(card)

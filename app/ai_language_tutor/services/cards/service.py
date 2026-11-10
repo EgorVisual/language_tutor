@@ -44,12 +44,12 @@ class CardService:
         self._repository = repository
         self._scheduler = scheduler or SM2Scheduler()
         self._parser = parser or TutorResponseParser()
-        self._deck_repository = deck_repository or DeckRepository()
+        self._deck_repository = deck_repository
         self._translator = translator or OpenRouterWordTranslator()
-        self._gamification_service = gamification_service or GamificationService()
-        self._activity_log_service = activity_log_service or ActivityLogService()
+        self._gamification_service = gamification_service
+        self._activity_log_service = activity_log_service
 
-    def collect_from_exchange(
+    async def collect_from_exchange(
         self,
         assistant_raw_text: str,
         user_id: str,
@@ -58,13 +58,13 @@ class CardService:
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> int:
         new_words = extract_new_word_items(assistant_raw_text, self._parser)
-        target_deck = self._resolve_target_deck(user_id, deck_id, language)
+        target_deck = await self._resolve_target_deck(user_id, deck_id, language)
         added = 0
         for item in new_words:
             front = item["word"].strip()
-            if not front or self._repository.get_by_front(front, target_deck.id, user_id) is not None:
+            if not front or await self._repository.get_by_front(front, target_deck.id, user_id) is not None:
                 continue
-            self._repository.create(
+            await self._repository.create(
                 front=front,
                 back=item["meaning"].strip(),
                 deck_id=target_deck.id,
@@ -73,39 +73,46 @@ class CardService:
             added += 1
         return added
 
-    def _resolve_target_deck(self, user_id: str, deck_id: int | None, language: str) -> Any:
+    async def _resolve_target_deck(self, user_id: str, deck_id: int | None, language: str) -> Any:
+        if self._deck_repository is None:
+            raise RuntimeError("deck_repository is not configured")
         if deck_id is not None:
-            deck = self._deck_repository.get_by_id(deck_id, user_id)
+            deck = await self._deck_repository.get_by_id(deck_id, user_id)
             if deck is not None:
                 return deck
-        return self._deck_repository.get_or_create_default_for_language(user_id, language)
+        return await self._deck_repository.get_or_create_default_for_language(user_id, language)
 
-    def list_cards(
+    async def list_cards(
         self,
         user_id: str,
         deck_id: int | None = None,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
         status: CardStatus | None = None,
     ) -> list[dict[str, Any]]:
-        if deck_id is not None and self._deck_repository.get_by_id(deck_id, user_id) is None:
+        if self._deck_repository is None:
+            raise RuntimeError("deck_repository is not configured")
+        if deck_id is not None and await self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
-        cards = self._repository.fetch_all(deck_id, user_id, status, now)
+        cards = await self._repository.fetch_all(deck_id, user_id, status, now)
         return [card_to_dict(card, support_language, now) for card in cards]
 
-    def get_due(
+    async def get_due(
         self,
         deck_id: int,
         user_id: str,
         limit: int = 20,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> list[dict[str, Any]]:
-        if self._deck_repository.get_by_id(deck_id, user_id) is None:
+        if self._deck_repository is None:
+            raise RuntimeError("deck_repository is not configured")
+        if await self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
-        return [card_to_dict(card, support_language, now) for card in self._repository.get_due(deck_id, limit, now)]
+        cards = await self._repository.get_due(deck_id, limit, now)
+        return [card_to_dict(card, support_language, now) for card in cards]
 
-    def build_session(
+    async def build_session(
         self,
         deck_id: int,
         user_id: str,
@@ -114,14 +121,16 @@ class CardService:
         difficulty_focus: str = FOCUS_ANY,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> list[dict[str, Any]]:
-        if self._deck_repository.get_by_id(deck_id, user_id) is None:
+        if self._deck_repository is None:
+            raise RuntimeError("deck_repository is not configured")
+        if await self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
         new_count = limit * new_pct // 100
         learning_count = limit - new_count
 
-        new_cards = self._repository.get_due_new(deck_id, new_count, now, difficulty_focus=difficulty_focus)
-        learning_cards = self._repository.get_due_learning(
+        new_cards = await self._repository.get_due_new(deck_id, new_count, now, difficulty_focus=difficulty_focus)
+        learning_cards = await self._repository.get_due_learning(
             deck_id, learning_count, now, difficulty_focus=difficulty_focus
         )
 
@@ -131,13 +140,13 @@ class CardService:
         extra_any: list[Card] = []
         if len(taken_ids) < limit:
             shortfall = limit - len(taken_ids)
-            extra_learning = self._repository.get_due_learning(
+            extra_learning = await self._repository.get_due_learning(
                 deck_id, shortfall, now, exclude_ids=list(taken_ids), difficulty_focus=difficulty_focus
             )
             taken_ids.extend(c.id for c in extra_learning)
         if len(taken_ids) < limit:
             shortfall = limit - len(taken_ids)
-            extra_any = self._repository.get_any(
+            extra_any = await self._repository.get_any(
                 deck_id, shortfall, now, exclude_ids=list(taken_ids), difficulty_focus=difficulty_focus
             )
 
@@ -145,13 +154,15 @@ class CardService:
         ordered = order_session(cards, difficulty_focus, now)
         return [card_to_dict(card, support_language, now) for card in ordered]
 
-    def stats(self, user_id: str, deck_id: int | None = None) -> dict[str, int]:
-        if deck_id is not None and self._deck_repository.get_by_id(deck_id, user_id) is None:
+    async def stats(self, user_id: str, deck_id: int | None = None) -> dict[str, int]:
+        if self._deck_repository is None:
+            raise RuntimeError("deck_repository is not configured")
+        if deck_id is not None and await self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
-        return self._repository.count_stats(deck_id, now, user_id)  # type: ignore[no-any-return]
+        return await self._repository.count_stats(deck_id, now, user_id)  # type: ignore[no-any-return]
 
-    def create_card(
+    async def create_card(
         self,
         front: str,
         back: str,
@@ -164,12 +175,14 @@ class CardService:
         user_id: str | None = None,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any]:
-        if self._deck_repository.get_by_id(deck_id, user_id) is None:
+        if self._deck_repository is None:
+            raise RuntimeError("deck_repository is not configured")
+        if await self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
-        if self._repository.get_by_front(front, deck_id, user_id) is not None:
+        if await self._repository.get_by_front(front, deck_id, user_id) is not None:
             raise CardAlreadyExistsError(front)
         translations = {support_language: translation} if translation else {}
-        card = self._repository.create(
+        card = await self._repository.create(
             front=front,
             back=back,
             deck_id=deck_id,
@@ -181,7 +194,7 @@ class CardService:
         )
         return card_to_dict(card, support_language)  # type: ignore[no-any-return]
 
-    def update_card(
+    async def update_card(
         self,
         card_id: int,
         front: str,
@@ -194,11 +207,11 @@ class CardService:
         translation: str | None = None,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any] | None:
-        card = self._repository.get_by_id_for_user(card_id, user_id)
+        card = await self._repository.get_by_id_for_user(card_id, user_id)
         if card is None:
             return None
 
-        existing = self._repository.get_by_front(front, card.deck_id or 0, user_id)
+        existing = await self._repository.get_by_front(front, card.deck_id or 0, user_id)
         if existing is not None and existing.id != card_id:
             raise CardAlreadyExistsError(front)
 
@@ -215,7 +228,7 @@ class CardService:
         card.transcription = transcription
         card.difficulty = difficulty
         card.part_of_speech = part_of_speech
-        self._repository.save(card)
+        await self._repository.save(card)
         return card_to_dict(card, support_language)  # type: ignore[no-any-return]
 
     async def create_card_from_selection(
@@ -226,7 +239,9 @@ class CardService:
         user_id: str | None = None,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any]:
-        deck = self._deck_repository.get_by_id(deck_id, user_id)
+        if self._deck_repository is None:
+            raise RuntimeError("deck_repository is not configured")
+        deck = await self._deck_repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise DeckNotFoundError(deck_id)
         translated = await self._translator.translate_batch(
@@ -237,7 +252,7 @@ class CardService:
         if not translated:
             raise TranslationUnavailableError(front)
         translation = translated[0].translation
-        return self.create_card(
+        return await self.create_card(
             front=front,
             back=translation,
             deck_id=deck_id,
@@ -253,15 +268,17 @@ class CardService:
         user_id: str,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> dict[str, Any] | None:
-        card = self._repository.get_by_id_for_user(card_id, user_id)
+        card = await self._repository.get_by_id_for_user(card_id, user_id)
         if card is None:
             return None
 
         translations = dict(card.translations or {})
         if translations.get(support_language):
-            return card_to_dict(card, support_language)  # type: ignore[no-any-return]  # type: ignore[no-any-return]
+            return card_to_dict(card, support_language)  # type: ignore[no-any-return]
 
-        deck = self._deck_repository.get_by_id(card.deck_id, user_id) if card.deck_id else None
+        if self._deck_repository is None:
+            raise RuntimeError("deck_repository is not configured")
+        deck = await self._deck_repository.get_by_id(card.deck_id, user_id) if card.deck_id else None
         source_language = deck.language if deck is not None else DEFAULT_LEARNING_LANGUAGE
 
         translated = await self._translator.translate_batch(
@@ -274,11 +291,11 @@ class CardService:
 
         translations[support_language] = translated[0].translation
         card.translations = translations
-        self._repository.save(card)
+        await self._repository.save(card)
         return card_to_dict(card, support_language)  # type: ignore[no-any-return]
 
-    def review_card(self, card_id: int, user_id: str, grade: Grade) -> dict[str, Any] | None:
-        card = self._repository.get_by_id_for_user(card_id, user_id)
+    async def review_card(self, card_id: int, user_id: str, grade: Grade) -> dict[str, Any] | None:
+        card = await self._repository.get_by_id_for_user(card_id, user_id)
         if card is None:
             return None
 
@@ -295,13 +312,17 @@ class CardService:
         card.review_count = (card.review_count or 0) + 1
         if grade is Grade.AGAIN:
             card.lapses = (card.lapses or 0) + 1
-        self._repository.save(card)
+        await self._repository.save(card)
 
-        self._activity_log_service.record_card_review(user_id, card.id, grade.value)
+        if self._activity_log_service is None:
+            raise RuntimeError("activity_log_service is not configured")
+        await self._activity_log_service.record_card_review(user_id, card.id, grade.value)
 
         xp_gained = 0
         if grade is not Grade.AGAIN:
-            xp_gained = self._gamification_service.award_card_review(
+            if self._gamification_service is None:
+                raise RuntimeError("gamification_service is not configured")
+            xp_gained = await self._gamification_service.award_card_review(
                 user_id,
                 f"{card.id}:{card.review_count}",
             )
@@ -314,8 +335,8 @@ class CardService:
             "xp_gained": xp_gained,
         }
 
-    def delete_card(self, card_id: int, user_id: str) -> bool:
-        card = self._repository.get_by_id_for_user(card_id, user_id)
+    async def delete_card(self, card_id: int, user_id: str) -> bool:
+        card = await self._repository.get_by_id_for_user(card_id, user_id)
         if card is None:
             return False
-        return self._repository.delete(card_id)  # type: ignore[no-any-return]
+        return await self._repository.delete(card_id)  # type: ignore[no-any-return]

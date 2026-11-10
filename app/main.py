@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from fastapi import FastAPI, Request
 import uvicorn as uvicorn
 from core.config import SETTINGS
-from core.database import engine
+from core.database import engine, async_engine
 from core.log_config import LOG_CONFIG
 from fastapi.templating import Jinja2Templates
 from starlette.responses import HTMLResponse
@@ -20,6 +20,7 @@ from api.router import router as api_router
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
     engine.dispose()
+    await async_engine.dispose()
 
 
 app = FastAPI(

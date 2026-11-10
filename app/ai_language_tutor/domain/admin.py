@@ -1,10 +1,11 @@
 from fastapi import FastAPI
 from sqladmin import Admin
 from core.config import SETTINGS
-from core.database import SessionLocal
+from core.database import SessionLocal, async_session_maker
 from sqlalchemy.orm import sessionmaker
 from starlette.requests import Request
 from starlette.responses import Response, RedirectResponse
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqladmin.authentication import AuthenticationBackend
 from ai_language_tutor.domain.card.admin import CardAdmin
 from ai_language_tutor.domain.deck.admin import DeckAdmin
@@ -21,15 +22,17 @@ from ai_language_tutor.domain.repositories.session_repository import SessionRepo
 
 
 class AdminAuth(AuthenticationBackend):
-    def __init__(self, auth_service: AuthService | None = None) -> None:
+    def __init__(self, async_session_factory: async_sessionmaker[AsyncSession] | None = None) -> None:
         self.middlewares: list = []
-        self._auth_service = auth_service or AuthService(UserRepository(), SessionRepository())
+        self._async_session_factory = async_session_factory or async_session_maker
 
-    def _get_user(self, request: Request) -> User | None:
+    async def _get_user(self, request: Request) -> User | None:
         token = request.cookies.get(SETTINGS.SESSION_COOKIE_NAME)
         if not token:
             return None
-        return self._auth_service.get_current_user(token)
+        async with self._async_session_factory() as session:
+            auth_service = AuthService(UserRepository(session), SessionRepository(session))
+            return await auth_service.get_current_user(token)
 
     async def login(self, request: Request) -> bool:
         return False
@@ -38,7 +41,7 @@ class AdminAuth(AuthenticationBackend):
         return False
 
     async def authenticate(self, request: Request) -> Response | bool:
-        user = self._get_user(request)
+        user = await self._get_user(request)
         if user is None:
             return RedirectResponse("/")
         if not user.is_admin:
@@ -49,12 +52,12 @@ class AdminAuth(AuthenticationBackend):
 def setup_admin(
     app: FastAPI,
     session_maker: sessionmaker | None = None,
-    auth_service: AuthService | None = None,
+    async_session_factory: async_sessionmaker[AsyncSession] | None = None,
 ) -> Admin:
     admin = Admin(
         app,
         session_maker=session_maker or SessionLocal,
-        authentication_backend=AdminAuth(auth_service),
+        authentication_backend=AdminAuth(async_session_factory),
         base_url="/admin",
     )
     admin.add_view(UserAdmin)

@@ -34,7 +34,7 @@ async def get_due_cards(
 ) -> list[dict[str, Any]]:
     bounded_limit = min(max(limit, 1), 100)
     try:
-        return card_service.get_due(  # type: ignore[no-any-return]
+        return await card_service.get_due(  # type: ignore[no-any-return]
             deck_id,
             current_user.id,
             bounded_limit,
@@ -61,7 +61,7 @@ async def get_session_cards(
             detail="difficulty_focus must be one of any|hard|medium|low",
         )
     try:
-        return card_service.build_session(  # type: ignore[no-any-return]
+        return await card_service.build_session(  # type: ignore[no-any-return]
             deck_id,
             current_user.id,
             bounded_limit,
@@ -80,7 +80,7 @@ async def get_card_stats(
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, int]:
     try:
-        return card_service.stats(current_user.id, deck_id)  # type: ignore[no-any-return]
+        return await card_service.stats(current_user.id, deck_id)  # type: ignore[no-any-return]
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
 
@@ -102,7 +102,7 @@ async def list_cards(
                 detail="status must be one of new|learning|waiting",
             )
     try:
-        return card_service.list_cards(  # type: ignore[no-any-return]
+        return await card_service.list_cards(  # type: ignore[no-any-return]
             current_user.id,
             deck_id,
             support_language=current_user.support_language,
@@ -121,7 +121,7 @@ async def create_card(
     if body.deck_id is None:
         raise HTTPException(status_code=422, detail="deck_id is required")
     try:
-        return card_service.create_card(  # type: ignore[no-any-return]
+        return await card_service.create_card(  # type: ignore[no-any-return]
             front=body.front,
             back=body.back,
             deck_id=body.deck_id,
@@ -185,7 +185,7 @@ async def review_card(
     current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, Any]:
-    result = card_service.review_card(card_id, current_user.id, body.grade)
+    result = await card_service.review_card(card_id, current_user.id, body.grade)
     if result is None:
         raise HTTPException(status_code=404, detail="Card not found")
     return result  # type: ignore[no-any-return]
@@ -199,7 +199,7 @@ async def update_card(
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, Any]:
     try:
-        result = card_service.update_card(
+        result = await card_service.update_card(
             card_id,
             body.front,
             body.back,
@@ -224,6 +224,6 @@ async def delete_card(
     current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, bool]:
-    if not card_service.delete_card(card_id, current_user.id):
+    if not await card_service.delete_card(card_id, current_user.id):
         raise HTTPException(status_code=404, detail="Card not found")
     return {"ok": True}

@@ -59,7 +59,7 @@ async def list_conversations(
     current_user: User = Depends(get_current_user),  # noqa: B008
     conversation_service: ConversationService = Depends(get_conversation_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
-    return conversation_service.list_conversations(current_user.id)  # type: ignore[no-any-return]
+    return await conversation_service.list_conversations(current_user.id)  # type: ignore[no-any-return]
 
 
 @router.post("/", status_code=HTTPStatus.CREATED)
@@ -72,7 +72,7 @@ async def create_conversation(
         raise HTTPException(status_code=400, detail="Unknown profile")
     request = body or CreateConversationRequest()
     try:
-        return conversation_service.create_conversation(  # type: ignore[no-any-return]
+        return await conversation_service.create_conversation(  # type: ignore[no-any-return]
             user_id=current_user.id,
             profile=request.profile,
             blur_enabled=request.blur_enabled,
@@ -90,10 +90,10 @@ async def get_conversation(
     current_user: User = Depends(get_current_user),  # noqa: B008
     conversation_service: ConversationService = Depends(get_conversation_service),  # noqa: B008
 ) -> dict[str, Any]:
-    conv = conversation_service.get_conversation(conv_id, current_user.id)
+    conv = await conversation_service.get_conversation(conv_id, current_user.id)
     if conv is None:
         raise HTTPException(status_code=404, detail="Conversation not found")
-    messages = conversation_service.get_messages(conv_id, current_user.id)
+    messages = await conversation_service.get_messages(conv_id, current_user.id)
     conv["messages"] = messages
     return conv  # type: ignore[no-any-return]
 
@@ -104,7 +104,7 @@ async def delete_conversation(
     current_user: User = Depends(get_current_user),  # noqa: B008
     conversation_service: ConversationService = Depends(get_conversation_service),  # noqa: B008
 ) -> dict[str, bool]:
-    if not conversation_service.delete_conversation(conv_id, current_user.id):
+    if not await conversation_service.delete_conversation(conv_id, current_user.id):
         raise HTTPException(status_code=404, detail="Conversation not found")
     return {"ok": True}
 
@@ -116,7 +116,7 @@ async def rename_conversation(
     current_user: User = Depends(get_current_user),  # noqa: B008
     conversation_service: ConversationService = Depends(get_conversation_service),  # noqa: B008
 ) -> dict[str, bool]:
-    if not conversation_service.rename_conversation(conv_id, current_user.id, body.title):
+    if not await conversation_service.rename_conversation(conv_id, current_user.id, body.title):
         raise HTTPException(status_code=404, detail="Conversation not found")
     return {"ok": True}
 
@@ -130,13 +130,13 @@ async def update_conversation_settings(
 ) -> dict[str, Any]:
     if body.language is not None:
         raise HTTPException(status_code=422, detail="Conversation language cannot be changed")
-    conv = conversation_service.get_conversation(conv_id, current_user.id)
+    conv = await conversation_service.get_conversation(conv_id, current_user.id)
     if conv is None:
         raise HTTPException(status_code=404, detail="Conversation not found")
-    conversation_service.update_settings(
+    await conversation_service.update_settings(
         conv_id,
         current_user.id,
         blur_enabled=body.blur_enabled,
         pronunciation_enabled=body.pronunciation_enabled,
     )
-    return conversation_service.get_conversation(conv_id, current_user.id)  # type: ignore[no-any-return]
+    return await conversation_service.get_conversation(conv_id, current_user.id)  # type: ignore[no-any-return]

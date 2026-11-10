@@ -19,6 +19,10 @@ class DBSettings(BaseSettings):
     def database_url(self) -> str:
         return f"postgresql://{self.USER}:{self.PASSWORD}@{self.HOSTNAME}:{self.PORT}/{self.NAME}"
 
+    @property
+    def database_url_async(self) -> str:
+        return f"postgresql+asyncpg://{self.USER}:{self.PASSWORD}@{self.HOSTNAME}:{self.PORT}/{self.NAME}"
+
 
 class OpenRouterSettings(BaseSettings):
     API_KEY: str = Field("", env="OPENROUTER_API_KEY")

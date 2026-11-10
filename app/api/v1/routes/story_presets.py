@@ -29,7 +29,7 @@ async def list_presets(
     current_user: User = Depends(get_current_user),  # noqa: B008
     preset_service: StoryPresetService = Depends(get_story_preset_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
-    return preset_service.list_presets(language, current_user.id)  # type: ignore[no-any-return]
+    return await preset_service.list_presets(language, current_user.id)  # type: ignore[no-any-return]
 
 
 @router.post("/", status_code=HTTPStatus.CREATED, response_model=StoryPresetResponse)
@@ -39,7 +39,7 @@ async def create_preset(
     preset_service: StoryPresetService = Depends(get_story_preset_service),  # noqa: B008
 ) -> dict[str, Any]:
     try:
-        return preset_service.create_preset(current_user.id, body.name, body.prompt, body.language)  # type: ignore[no-any-return]
+        return await preset_service.create_preset(current_user.id, body.name, body.prompt, body.language)  # type: ignore[no-any-return]
     except StoryPresetValidationError:
         raise HTTPException(status_code=422, detail="Name and prompt must not be empty")
     except StoryPresetLanguageError:
@@ -54,7 +54,7 @@ async def update_preset(
     preset_service: StoryPresetService = Depends(get_story_preset_service),  # noqa: B008
 ) -> dict[str, Any]:
     try:
-        return preset_service.update_preset(preset_id, current_user.id, body.name, body.prompt)  # type: ignore[no-any-return]
+        return await preset_service.update_preset(preset_id, current_user.id, body.name, body.prompt)  # type: ignore[no-any-return]
     except StoryPresetNotFoundError:
         raise HTTPException(status_code=404, detail="Preset not found")
     except SystemPresetModificationError:
@@ -70,7 +70,7 @@ async def delete_preset(
     preset_service: StoryPresetService = Depends(get_story_preset_service),  # noqa: B008
 ) -> dict[str, bool]:
     try:
-        if not preset_service.delete_preset(preset_id, current_user.id):
+        if not await preset_service.delete_preset(preset_id, current_user.id):
             raise HTTPException(status_code=404, detail="Preset not found")
     except StoryPresetNotFoundError:
         raise HTTPException(status_code=404, detail="Preset not found")

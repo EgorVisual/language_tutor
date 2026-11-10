@@ -41,7 +41,7 @@ async def list_decks(
     current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
-    return deck_service.list_decks(current_user.id)  # type: ignore[no-any-return]
+    return await deck_service.list_decks(current_user.id)  # type: ignore[no-any-return]
 
 
 @router.post("/", status_code=HTTPStatus.CREATED)
@@ -50,7 +50,7 @@ async def create_deck(
     current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> dict[str, Any]:
-    return deck_service.create_deck(current_user.id, body.name, body.language)  # type: ignore[no-any-return]
+    return await deck_service.create_deck(current_user.id, body.name, body.language)  # type: ignore[no-any-return]
 
 
 @router.patch("/{deck_id}", status_code=HTTPStatus.OK)
@@ -61,7 +61,7 @@ async def update_deck_language(
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> dict[str, Any]:
     try:
-        return deck_service.update_language(deck_id, current_user.id, body.language)  # type: ignore[no-any-return]
+        return await deck_service.update_language(deck_id, current_user.id, body.language)  # type: ignore[no-any-return]
     except DeckServiceNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
     except DeckNotEmptyError:
@@ -77,7 +77,7 @@ async def rename_deck(
     current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> dict[str, Any]:
-    if not deck_service.rename_deck(deck_id, current_user.id, body.name):
+    if not await deck_service.rename_deck(deck_id, current_user.id, body.name):
         raise HTTPException(status_code=404, detail="Deck not found")
     return {"ok": True}
 
@@ -88,7 +88,7 @@ async def delete_deck(
     current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> dict[str, bool]:
-    if not deck_service.delete_deck(deck_id, current_user.id):
+    if not await deck_service.delete_deck(deck_id, current_user.id):
         raise HTTPException(status_code=404, detail="Deck not found")
     return {"ok": True}
 
@@ -146,7 +146,7 @@ async def import_apkg(
             raise HTTPException(status_code=400, detail="File is not a valid ZIP archive")
 
         # Import APKG
-        result = deck_service.import_apkg(
+        result = await deck_service.import_apkg(
             deck_id=deck_id,
             user_id=current_user.id,
             file_content=content,
@@ -199,7 +199,7 @@ async def import_txt(
         if "#separator:" not in text_preview:
             raise HTTPException(status_code=400, detail="Invalid TXT file: missing #separator directive")
 
-        result = deck_service.import_txt(
+        result = await deck_service.import_txt(
             deck_id=deck_id,
             user_id=current_user.id,
             file_content=content,
@@ -235,7 +235,7 @@ async def export_deck(
 ) -> Response:
     """Export a deck to a native .deck.json file."""
     try:
-        filename, payload = deck_service.export_deck(
+        filename, payload = await deck_service.export_deck(
             deck_id=deck_id,
             user_id=current_user.id,
             fields=list(body.fields),
@@ -276,7 +276,7 @@ async def import_deck(
         if len(content) > max_size:
             raise HTTPException(status_code=400, detail="File size exceeds maximum limit of 50MB")
 
-        result = deck_service.import_deck_file(
+        result = await deck_service.import_deck_file(
             deck_id=deck_id,
             user_id=current_user.id,
             file_content=content,

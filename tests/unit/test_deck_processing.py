@@ -27,10 +27,10 @@ def build_service(
     cards: list[Mock],
     scorer: AsyncMock | None = None,
     translator: AsyncMock | None = None,
-) -> tuple[DeckProcessingService, Mock, AsyncMock, AsyncMock]:
-    card_repo = Mock()
+) -> tuple[DeckProcessingService, AsyncMock, AsyncMock, AsyncMock]:
+    card_repo = AsyncMock()
     card_repo.fetch_all.return_value = cards
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=1, language="en")
     scorer = scorer or AsyncMock()
     translator = translator or AsyncMock()
@@ -39,8 +39,8 @@ def build_service(
 
 
 async def test_raises_when_deck_missing() -> None:
-    card_repo = Mock()
-    deck_repo = Mock()
+    card_repo = AsyncMock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = None
     service = DeckProcessingService(card_repo, deck_repo, AsyncMock(), AsyncMock())
 
@@ -58,7 +58,7 @@ async def test_score_operation_only_touches_unscored_cards() -> None:
     result = await service.process_deck(1, "u1", ["score"])
 
     assert result == {"scored": 1, "translated": 0, "failed": 0, "total": 1, "overwrite_all": False}
-    card_repo.update_difficulty.assert_called_once_with(1, 3)
+    card_repo.update_difficulty.assert_awaited_once_with(1, 3)
     card_repo.update_translation.assert_not_called()
     translator.translate_batch.assert_not_awaited()
 
@@ -73,7 +73,7 @@ async def test_translate_operation_only_touches_untranslated_cards() -> None:
     result = await service.process_deck(1, "u1", ["translate"])
 
     assert result == {"scored": 0, "translated": 1, "failed": 0, "total": 1, "overwrite_all": False}
-    card_repo.update_translation.assert_called_once_with(1, "альфа", "ru")
+    card_repo.update_translation.assert_awaited_once_with(1, "альфа", "ru")
     card_repo.update_difficulty.assert_not_called()
     scorer.score_batch.assert_not_awaited()
 
@@ -89,8 +89,8 @@ async def test_combined_operations_apply_both() -> None:
     result = await service.process_deck(1, "u1", ["score", "translate"])
 
     assert result == {"scored": 1, "translated": 1, "failed": 0, "total": 1, "overwrite_all": False}
-    card_repo.update_difficulty.assert_called_once_with(1, 7)
-    card_repo.update_translation.assert_called_once_with(1, "альфа", "ru")
+    card_repo.update_difficulty.assert_awaited_once_with(1, 7)
+    card_repo.update_translation.assert_awaited_once_with(1, "альфа", "ru")
 
 
 async def test_overwrite_all_processes_every_card() -> None:
@@ -116,7 +116,7 @@ async def test_counts_unparsed_cards_as_failed() -> None:
     result = await service.process_deck(1, "u1", ["score"])
 
     assert result == {"scored": 1, "translated": 0, "failed": 1, "total": 2, "overwrite_all": False}
-    card_repo.update_difficulty.assert_called_once_with(1, 4)
+    card_repo.update_difficulty.assert_awaited_once_with(1, 4)
 
 
 async def test_limit_caps_processed_cards() -> None:

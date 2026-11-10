@@ -18,14 +18,14 @@ router = APIRouter()
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED, response_model=UserResponse)
-def register(
+async def register(
     request: Request,
     payload: AuthRegisterRequest,
     response: Response,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> UserResponse:
     try:
-        user, token = auth_service.register(payload.email, payload.password, request.headers.get("user-agent"))
+        user, token = await auth_service.register(payload.email, payload.password, request.headers.get("user-agent"))
     except EmailAlreadyRegisteredError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
     set_session_cookie(response, token)
@@ -33,14 +33,14 @@ def register(
 
 
 @router.post("/login", response_model=UserResponse)
-def login(
+async def login(
     request: Request,
     payload: AuthLoginRequest,
     response: Response,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> UserResponse:
     try:
-        user, token = auth_service.login(payload.email, payload.password, request.headers.get("user-agent"))
+        user, token = await auth_service.login(payload.email, payload.password, request.headers.get("user-agent"))
     except InvalidCredentialsError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     set_session_cookie(response, token)
@@ -48,13 +48,13 @@ def login(
 
 
 @router.post("/logout")
-def logout(
+async def logout(
     request: Request,
     response: Response,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> dict[str, str]:
     token = request.cookies.get(SETTINGS.SESSION_COOKIE_NAME)
-    auth_service.logout(token or "")
+    await auth_service.logout(token or "")
     clear_session_cookie(response)
     return {"status": "ok"}
 

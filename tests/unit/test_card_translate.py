@@ -9,8 +9,8 @@ from ai_language_tutor.services.cards.service import (
 from ai_language_tutor.services.decks.translation.translator import TranslatedWord
 
 
-def build_service(repo: Mock, translator: AsyncMock) -> CardService:
-    return CardService(repository=repo, deck_repository=Mock(), translator=translator)
+def build_service(repo: AsyncMock, translator: AsyncMock) -> CardService:
+    return CardService(repository=repo, deck_repository=AsyncMock(), translator=translator)
 
 
 def make_card(translations: dict[str, str] | None) -> Mock:
@@ -36,7 +36,7 @@ def make_card(translations: dict[str, str] | None) -> Mock:
 
 async def test_translate_card_returns_cached_translation_without_llm() -> None:
     card = make_card({"ru": "привет"})
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
     translator = AsyncMock()
     service = build_service(repo, translator)
@@ -52,11 +52,11 @@ async def test_translate_card_returns_cached_translation_without_llm() -> None:
 
 async def test_translate_card_fetches_and_saves() -> None:
     card = make_card(None)
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
     deck = Mock()
     deck.language = "en"
-    repo_decks = Mock()
+    repo_decks = AsyncMock()
     repo_decks.get_by_id.return_value = deck
     translator = AsyncMock()
     translator.translate_batch.return_value = [TranslatedWord(word="hello", translation="привет")]
@@ -71,11 +71,11 @@ async def test_translate_card_fetches_and_saves() -> None:
         source_language="en",
         target_language="ru",
     )
-    repo.save.assert_called_once_with(card)
+    repo.save.assert_awaited_once_with(card)
 
 
 async def test_translate_card_missing_returns_none() -> None:
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = None
     translator = AsyncMock()
     service = build_service(repo, translator)
@@ -86,7 +86,7 @@ async def test_translate_card_missing_returns_none() -> None:
 
 async def test_translate_card_llm_failure_raises_and_keeps_field() -> None:
     card = make_card(None)
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
     translator = AsyncMock()
     translator.translate_batch.return_value = []

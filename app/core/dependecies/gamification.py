@@ -1,5 +1,8 @@
+from fastapi import Depends
+from core.database import get_async_db
+from sqlalchemy.ext.asyncio import AsyncSession
 from ai_language_tutor.services.gamification.service import GamificationService
 
 
-def get_gamification_service() -> GamificationService:
-    return GamificationService()
+async def get_gamification_service(db: AsyncSession = Depends(get_async_db)) -> GamificationService:  # noqa: B008
+    return GamificationService(db)

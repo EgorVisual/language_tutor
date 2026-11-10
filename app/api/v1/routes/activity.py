@@ -23,7 +23,7 @@ async def list_activity(
     current_user: User = Depends(get_current_user),  # noqa: B008
     activity_log_service: ActivityLogService = Depends(get_activity_log_service),  # noqa: B008
 ) -> list[ActivityEventResponse]:
-    events = activity_log_service.list_events(
+    events = await activity_log_service.list_events(
         current_user.id,
         event_type=event_type,
         msk_date_from=msk_date_from,

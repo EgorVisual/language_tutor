@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 import pytest
 from ai_language_tutor.services.stories.presets.service import (
@@ -28,90 +28,90 @@ def make_preset(**overrides: object) -> Mock:
     return preset
 
 
-def test_create_rejects_empty_name() -> None:
-    service = StoryPresetService(repository=Mock())
+async def test_create_rejects_empty_name() -> None:
+    service = StoryPresetService(repository=AsyncMock())
 
     with pytest.raises(StoryPresetValidationError):
-        service.create_preset("u1", "  ", "Use past tenses.", "en")
+        await service.create_preset("u1", "  ", "Use past tenses.", "en")
 
 
-def test_create_rejects_empty_prompt() -> None:
-    service = StoryPresetService(repository=Mock())
+async def test_create_rejects_empty_prompt() -> None:
+    service = StoryPresetService(repository=AsyncMock())
 
     with pytest.raises(StoryPresetValidationError):
-        service.create_preset("u1", "Past tenses", "   ", "en")
+        await service.create_preset("u1", "Past tenses", "   ", "en")
 
 
-def test_create_rejects_unknown_language() -> None:
-    service = StoryPresetService(repository=Mock())
+async def test_create_rejects_unknown_language() -> None:
+    service = StoryPresetService(repository=AsyncMock())
 
     with pytest.raises(StoryPresetLanguageError):
-        service.create_preset("u1", "Past tenses", "Use past tenses.", "xx")
+        await service.create_preset("u1", "Past tenses", "Use past tenses.", "xx")
 
 
-def test_create_strips_and_delegates() -> None:
-    repository = Mock()
+async def test_create_strips_and_delegates() -> None:
+    repository = AsyncMock()
     repository.create.return_value = make_preset()
     service = StoryPresetService(repository=repository)
 
-    service.create_preset("u1", "  Past tenses  ", "  Use past tenses.  ", "en")
+    await service.create_preset("u1", "  Past tenses  ", "  Use past tenses.  ", "en")
 
-    repository.create.assert_called_once_with("u1", "Past tenses", "Use past tenses.", "en")
+    repository.create.assert_awaited_once_with("u1", "Past tenses", "Use past tenses.", "en")
 
 
-def test_update_forbidden_for_system_preset() -> None:
-    repository = Mock()
+async def test_update_forbidden_for_system_preset() -> None:
+    repository = AsyncMock()
     repository.get_by_id.return_value = make_preset(is_system=True, user_id=None)
     service = StoryPresetService(repository=repository)
 
     with pytest.raises(SystemPresetModificationError):
-        service.update_preset(1, "u1", "New name", "New prompt")
+        await service.update_preset(1, "u1", "New name", "New prompt")
 
 
-def test_delete_forbidden_for_system_preset() -> None:
-    repository = Mock()
+async def test_delete_forbidden_for_system_preset() -> None:
+    repository = AsyncMock()
     repository.get_by_id.return_value = make_preset(is_system=True, user_id=None)
     service = StoryPresetService(repository=repository)
 
     with pytest.raises(SystemPresetModificationError):
-        service.delete_preset(1, "u1")
+        await service.delete_preset(1, "u1")
 
 
-def test_update_foreign_preset_returns_not_found() -> None:
-    repository = Mock()
+async def test_update_foreign_preset_returns_not_found() -> None:
+    repository = AsyncMock()
     repository.get_by_id.return_value = make_preset(user_id="other-user")
     service = StoryPresetService(repository=repository)
 
     with pytest.raises(StoryPresetNotFoundError):
-        service.update_preset(1, "u1", "New name", "New prompt")
+        await service.update_preset(1, "u1", "New name", "New prompt")
 
 
-def test_delete_foreign_preset_returns_not_found() -> None:
-    repository = Mock()
+async def test_delete_foreign_preset_returns_not_found() -> None:
+    repository = AsyncMock()
     repository.get_by_id.return_value = make_preset(user_id="other-user")
     service = StoryPresetService(repository=repository)
 
     with pytest.raises(StoryPresetNotFoundError):
-        service.delete_preset(1, "u1")
+        await service.delete_preset(1, "u1")
 
 
-def test_update_missing_preset_returns_not_found() -> None:
-    repository = Mock()
+async def test_update_missing_preset_returns_not_found() -> None:
+    repository = AsyncMock()
     repository.get_by_id.return_value = None
     service = StoryPresetService(repository=repository)
 
     with pytest.raises(StoryPresetNotFoundError):
-        service.update_preset(999, "u1", "New name", "New prompt")
+        await service.update_preset(999, "u1", "New name", "New prompt")
 
 
-def test_list_presets_returns_serialized_dicts() -> None:
-    repository = Mock()
+async def test_list_presets_returns_serialized_dicts() -> None:
+    repository = AsyncMock()
     repository.fetch_for_language.return_value = [make_preset()]
     service = StoryPresetService(repository=repository)
 
-    result = service.list_presets("en", "u1")
+    result = await service.list_presets("en", "u1")
 
-    repository.fetch_for_language.assert_called_once_with("en", "u1")
+    repository.fetch_for_language.assert_awaited_once_with("en", "u1")
     assert result[0]["id"] == 1
     assert result[0]["is_system"] is False
     assert result[0]["user_id"] == "u1"

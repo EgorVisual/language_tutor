@@ -1,10 +1,8 @@
 from typing import Any
 from datetime import datetime, timezone
 
-from sqlalchemy import case, func
-from core.database import engine
-from sqlalchemy.orm import Session
-from sqlalchemy.engine import Engine
+from sqlalchemy import case, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..card import Card
 from ..deck import Deck
@@ -27,10 +25,10 @@ def status_predicate(status: CardStatus, now: datetime) -> Any:
 
 
 class CardRepository:
-    def __init__(self, db_engine: Engine | None = None) -> None:
-        self._engine = db_engine or engine
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
 
-    def create(
+    async def create(
         self,
         front: str,
         back: str,
@@ -41,189 +39,171 @@ class CardRepository:
         part_of_speech: str | None = None,
         translations: dict[str, str] | None = None,
     ) -> Card:
-        with Session(self._engine) as session:
-            card = Card(
-                front=front,
-                back=back,
-                translations=dict(translations or {}),
-                example=example,
-                deck_id=deck_id,
-                transcription=transcription,
-                difficulty=difficulty,
-                part_of_speech=part_of_speech,
-            )
-            session.add(card)
-            session.commit()
-            session.refresh(card)
-            return card
+        card = Card(
+            front=front,
+            back=back,
+            translations=dict(translations or {}),
+            example=example,
+            deck_id=deck_id,
+            transcription=transcription,
+            difficulty=difficulty,
+            part_of_speech=part_of_speech,
+        )
+        self._session.add(card)
+        await self._session.commit()
+        await self._session.refresh(card)
+        return card
 
-    def get_by_front(self, front: str, deck_id: int, user_id: str | None = None) -> Card | None:
-        with Session(self._engine) as session:
-            query = session.query(Card).filter(Card.deck_id == deck_id, func.lower(Card.front) == front.lower())
-            if user_id is not None:
-                deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
-                if deck is None:
-                    return None
-            return query.first()
-
-    def get_by_id(self, card_id: int) -> Card | None:
-        with Session(self._engine) as session:
-            return session.query(Card).filter(Card.id == card_id).first()
-
-    def get_by_id_for_user(self, card_id: int, user_id: str) -> Card | None:
-        with Session(self._engine) as session:
-            return (
-                session.query(Card)
-                .join(Deck, Card.deck_id == Deck.id)
-                .filter(Card.id == card_id, Deck.user_id == user_id)
+    async def get_by_front(self, front: str, deck_id: int, user_id: str | None = None) -> Card | None:
+        if user_id is not None:
+            deck = (
+                (await self._session.execute(select(Deck).where(Deck.id == deck_id, Deck.user_id == user_id)))
+                .scalars()
                 .first()
             )
+            if deck is None:
+                return None
+        result = await self._session.execute(
+            select(Card).where(Card.deck_id == deck_id, func.lower(Card.front) == front.lower())
+        )
+        return result.scalars().first()
 
-    def fetch_all(
+    async def get_by_id(self, card_id: int) -> Card | None:
+        result = await self._session.execute(select(Card).where(Card.id == card_id))
+        return result.scalars().first()
+
+    async def get_by_id_for_user(self, card_id: int, user_id: str) -> Card | None:
+        result = await self._session.execute(
+            select(Card).join(Deck, Card.deck_id == Deck.id).where(Card.id == card_id, Deck.user_id == user_id)
+        )
+        return result.scalars().first()
+
+    async def fetch_all(
         self,
         deck_id: int | None = None,
         user_id: str | None = None,
         status: CardStatus | None = None,
         now: datetime | None = None,
     ) -> list[Card]:
-        with Session(self._engine) as session:
-            query = session.query(Card)
-            if deck_id is not None:
-                query = query.filter(Card.deck_id == deck_id)
+        query = select(Card)
+        if deck_id is not None:
+            query = query.where(Card.deck_id == deck_id)
+        if user_id is not None:
+            query = query.join(Deck, Card.deck_id == Deck.id).where(Deck.user_id == user_id)
+        if status is not None:
+            current = now or datetime.now(timezone.utc)
+            query = query.where(status_predicate(status, current))
+        result = await self._session.execute(query.order_by(Card.due_at.asc()))
+        return list(result.scalars().all())
+
+    async def fetch_unscored(self, deck_id: int) -> list[Card]:
+        result = await self._session.execute(
+            select(Card).where(Card.deck_id == deck_id, Card.difficulty.is_(None)).order_by(Card.due_at.asc())
+        )
+        return list(result.scalars().all())
+
+    async def get_due(self, deck_id: int, limit: int, now: datetime) -> list[Card]:
+        result = await self._session.execute(
+            select(Card).where(Card.deck_id == deck_id, Card.due_at <= now).order_by(Card.due_at).limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def get_due_new(
+        self,
+        deck_id: int,
+        limit: int,
+        now: datetime,
+        exclude_ids: list[int] | None = None,
+        difficulty_focus: str = FOCUS_ANY,
+    ) -> list[Card]:
+        filters = [
+            Card.deck_id == deck_id,
+            Card.due_at <= now,
+            sql_is_new(),
+        ]
+        if exclude_ids:
+            filters.append(Card.id.notin_(exclude_ids))
+        query = select(Card).where(*filters).order_by(*_focus_order(difficulty_focus), Card.due_at).limit(limit)
+        result = await self._session.execute(query)
+        return list(result.scalars().all())
+
+    async def get_due_learning(
+        self,
+        deck_id: int,
+        limit: int,
+        now: datetime,
+        exclude_ids: list[int] | None = None,
+        difficulty_focus: str = FOCUS_ANY,
+    ) -> list[Card]:
+        filters = [
+            Card.deck_id == deck_id,
+            sql_is_learning(now),
+        ]
+        if exclude_ids:
+            filters.append(Card.id.notin_(exclude_ids))
+        query = select(Card).where(*filters).order_by(*_focus_order(difficulty_focus), Card.due_at).limit(limit)
+        result = await self._session.execute(query)
+        return list(result.scalars().all())
+
+    async def get_any(
+        self,
+        deck_id: int,
+        limit: int,
+        now: datetime,
+        exclude_ids: list[int] | None = None,
+        difficulty_focus: str = FOCUS_ANY,
+    ) -> list[Card]:
+        filters = [Card.deck_id == deck_id, Card.due_at <= now]
+        if exclude_ids:
+            filters.append(Card.id.notin_(exclude_ids))
+        priority = case((sql_is_learning(now), 0), (sql_is_seen(), 1), else_=2)
+        query = (
+            select(Card).where(*filters).order_by(*_focus_order(difficulty_focus), priority, Card.due_at).limit(limit)
+        )
+        result = await self._session.execute(query)
+        return list(result.scalars().all())
+
+    async def count_stats(self, deck_id: int | None, now: datetime, user_id: str | None = None) -> dict[str, int]:
+        def base() -> Any:
+            query = select(func.count()).select_from(Card)
             if user_id is not None:
-                query = query.join(Deck, Card.deck_id == Deck.id).filter(Deck.user_id == user_id)
-            if status is not None:
-                current = now or datetime.now(timezone.utc)
-                query = query.filter(status_predicate(status, current))
-            cards = query.order_by(Card.due_at.asc()).all()
-            return cards
-
-    def fetch_unscored(self, deck_id: int) -> list[Card]:
-        with Session(self._engine) as session:
-            cards = (
-                session.query(Card)
-                .filter(Card.deck_id == deck_id, Card.difficulty.is_(None))
-                .order_by(Card.due_at.asc())
-                .all()
-            )
-            return cards
-
-    def get_due(self, deck_id: int, limit: int, now: datetime) -> list[Card]:
-        with Session(self._engine) as session:
-            cards = (
-                session.query(Card)
-                .filter(Card.deck_id == deck_id, Card.due_at <= now)
-                .order_by(Card.due_at)
-                .limit(limit)
-                .all()
-            )
-            return cards
-
-    def get_due_new(
-        self,
-        deck_id: int,
-        limit: int,
-        now: datetime,
-        exclude_ids: list[int] | None = None,
-        difficulty_focus: str = FOCUS_ANY,
-    ) -> list[Card]:
-        with Session(self._engine) as session:
-            filters = [
-                Card.deck_id == deck_id,
-                Card.due_at <= now,
-                sql_is_new(),
-            ]
-            if exclude_ids:
-                filters.append(Card.id.notin_(exclude_ids))
-            query = (
-                session.query(Card).filter(*filters).order_by(*_focus_order(difficulty_focus), Card.due_at).limit(limit)
-            )
-            return query.all()
-
-    def get_due_learning(
-        self,
-        deck_id: int,
-        limit: int,
-        now: datetime,
-        exclude_ids: list[int] | None = None,
-        difficulty_focus: str = FOCUS_ANY,
-    ) -> list[Card]:
-        with Session(self._engine) as session:
-            filters = [
-                Card.deck_id == deck_id,
-                sql_is_learning(now),
-            ]
-            if exclude_ids:
-                filters.append(Card.id.notin_(exclude_ids))
-            query = (
-                session.query(Card).filter(*filters).order_by(*_focus_order(difficulty_focus), Card.due_at).limit(limit)
-            )
-            return query.all()
-
-    def get_any(
-        self,
-        deck_id: int,
-        limit: int,
-        now: datetime,
-        exclude_ids: list[int] | None = None,
-        difficulty_focus: str = FOCUS_ANY,
-    ) -> list[Card]:
-        with Session(self._engine) as session:
-            filters = [Card.deck_id == deck_id, Card.due_at <= now]
-            if exclude_ids:
-                filters.append(Card.id.notin_(exclude_ids))
-            priority = case((sql_is_learning(now), 0), (sql_is_seen(), 1), else_=2)
-            query = (
-                session.query(Card)
-                .filter(*filters)
-                .order_by(*_focus_order(difficulty_focus), priority, Card.due_at)
-                .limit(limit)
-            )
-            return query.all()
-
-    def count_stats(self, deck_id: int | None, now: datetime, user_id: str | None = None) -> dict[str, int]:
-        with Session(self._engine) as session:
-            query = session.query(Card)
-            if user_id is not None:
-                query = query.join(Deck, Card.deck_id == Deck.id).filter(Deck.user_id == user_id)
+                query = query.join(Deck, Card.deck_id == Deck.id).where(Deck.user_id == user_id)
             if deck_id is not None:
-                query = query.filter(Card.deck_id == deck_id)
-            total = query.count()
-            new_count = query.filter(sql_is_new()).count()
-            learning = query.filter(sql_is_seen()).count()
-            due = query.filter(Card.due_at <= now).count()
-            return {"total": total, "new": new_count, "learning": learning, "due": due}
+                query = query.where(Card.deck_id == deck_id)
+            return query
 
-    def save(self, card: Card) -> None:
-        with Session(self._engine) as session:
-            session.merge(card)
-            session.commit()
+        total = int((await self._session.execute(base())).scalar_one())
+        new_count = int((await self._session.execute(base().where(sql_is_new()))).scalar_one())
+        learning = int((await self._session.execute(base().where(sql_is_seen()))).scalar_one())
+        due = int((await self._session.execute(base().where(Card.due_at <= now))).scalar_one())
+        return {"total": total, "new": new_count, "learning": learning, "due": due}
 
-    def update_difficulty(self, card_id: int, value: int) -> bool:
-        with Session(self._engine) as session:
-            card = session.query(Card).filter(Card.id == card_id).first()
-            if card is None:
-                return False
-            card.difficulty = value  # type: ignore[assignment]
-            session.commit()
-            return True
+    async def save(self, card: Card) -> None:
+        await self._session.merge(card)
+        await self._session.commit()
 
-    def update_translation(self, card_id: int, value: str, language: str) -> bool:
-        with Session(self._engine) as session:
-            card = session.query(Card).filter(Card.id == card_id).first()
-            if card is None:
-                return False
-            translations = dict(card.translations or {})
-            translations[language] = value
-            card.translations = translations  # type: ignore[assignment]
-            session.commit()
-            return True
+    async def update_difficulty(self, card_id: int, value: int) -> bool:
+        card = (await self._session.execute(select(Card).where(Card.id == card_id))).scalars().first()
+        if card is None:
+            return False
+        card.difficulty = value  # type: ignore[assignment]
+        await self._session.commit()
+        return True
 
-    def delete(self, card_id: int) -> bool:
-        with Session(self._engine) as session:
-            card = session.query(Card).filter(Card.id == card_id).first()
-            if card is None:
-                return False
-            session.delete(card)
-            session.commit()
-            return True
+    async def update_translation(self, card_id: int, value: str, language: str) -> bool:
+        card = (await self._session.execute(select(Card).where(Card.id == card_id))).scalars().first()
+        if card is None:
+            return False
+        translations = dict(card.translations or {})
+        translations[language] = value
+        card.translations = translations  # type: ignore[assignment]
+        await self._session.commit()
+        return True
+
+    async def delete(self, card_id: int) -> bool:
+        card = (await self._session.execute(select(Card).where(Card.id == card_id))).scalars().first()
+        if card is None:
+            return False
+        await self._session.delete(card)
+        await self._session.commit()
+        return True

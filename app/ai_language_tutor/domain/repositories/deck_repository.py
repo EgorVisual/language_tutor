@@ -1,10 +1,8 @@
 from typing import Any
 from datetime import datetime
 
-from sqlalchemy import func
-from core.database import engine
-from sqlalchemy.orm import Session
-from sqlalchemy.engine import Engine
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..card import Card
 from ..deck import (
@@ -15,88 +13,123 @@ from ..deck import (
 
 
 class DeckRepository:
-    def __init__(self, db_engine: Engine | None = None) -> None:
-        self._engine = db_engine or engine
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
 
-    def _get_or_create(self, session: Session, user_id: str, name: str, language: str) -> Deck:
-        deck = session.query(Deck).filter(Deck.user_id == user_id, Deck.name == name, Deck.language == language).first()
+    async def _get_or_create(self, user_id: str, name: str, language: str) -> Deck:
+        deck = (
+            (
+                await self._session.execute(
+                    select(Deck).where(Deck.user_id == user_id, Deck.name == name, Deck.language == language)
+                )
+            )
+            .scalars()
+            .first()
+        )
         if deck is None:
             deck = Deck(user_id=user_id, name=name, language=language)
-            session.add(deck)
-            session.commit()
-            session.refresh(deck)
+            self._session.add(deck)
+            await self._session.commit()
+            await self._session.refresh(deck)
         return deck
 
-    def get_or_create_default_for_language(self, user_id: str, language: str) -> Deck:
-        with Session(self._engine) as session:
-            return self._get_or_create(session, user_id, DEFAULT_DECK_NAME, language)
+    async def get_or_create_default_for_language(self, user_id: str, language: str) -> Deck:
+        return await self._get_or_create(user_id, DEFAULT_DECK_NAME, language)
 
-    def get_or_create_default(self, user_id: str) -> Deck:
-        return self.get_or_create_default_for_language(user_id, DEFAULT_DECK_LANGUAGE)
+    async def get_or_create_default(self, user_id: str) -> Deck:
+        return await self.get_or_create_default_for_language(user_id, DEFAULT_DECK_LANGUAGE)
 
-    def create(self, user_id: str, name: str, language: str = DEFAULT_DECK_LANGUAGE) -> Deck:
-        with Session(self._engine) as session:
-            deck = Deck(user_id=user_id, name=name, language=language)
-            session.add(deck)
-            session.commit()
-            session.refresh(deck)
-            return deck
+    async def create(self, user_id: str, name: str, language: str = DEFAULT_DECK_LANGUAGE) -> Deck:
+        deck = Deck(user_id=user_id, name=name, language=language)
+        self._session.add(deck)
+        await self._session.commit()
+        await self._session.refresh(deck)
+        return deck
 
-    def get_by_id(self, deck_id: int, user_id: str | None = None) -> Deck | None:
-        with Session(self._engine) as session:
-            query = session.query(Deck).filter(Deck.id == deck_id)
-            if user_id is not None:
-                query = query.filter(Deck.user_id == user_id)
-            return query.first()
+    async def get_by_id(self, deck_id: int, user_id: str | None = None) -> Deck | None:
+        query = select(Deck).where(Deck.id == deck_id)
+        if user_id is not None:
+            query = query.where(Deck.user_id == user_id)
+        return (await self._session.execute(query)).scalars().first()
 
-    def fetch_all(self, user_id: str) -> list[Deck]:
-        with Session(self._engine) as session:
-            decks = session.query(Deck).filter(Deck.user_id == user_id).order_by(Deck.created_at).all()
-            return decks
+    async def fetch_all(self, user_id: str) -> list[Deck]:
+        result = await self._session.execute(select(Deck).where(Deck.user_id == user_id).order_by(Deck.created_at))
+        return list(result.scalars().all())
 
-    def fetch_with_stats(self, user_id: str, now: datetime) -> list[tuple[Deck, int, int, Any, int, int]]:
-        with Session(self._engine) as session:
-            result: list[tuple[Deck, int, int, Any, int, int]] = []
-            for deck in session.query(Deck).filter(Deck.user_id == user_id).order_by(Deck.created_at).all():
-                total = session.query(Card).filter(Card.deck_id == deck.id).count()
-                due = session.query(Card).filter(Card.deck_id == deck.id, Card.due_at <= now).count()
-                avg_difficulty = (
-                    session.query(func.avg(Card.difficulty))
-                    .filter(Card.deck_id == deck.id, Card.difficulty.isnot(None))
-                    .scalar()
+    async def fetch_with_stats(self, user_id: str, now: datetime) -> list[tuple[Deck, int, int, Any, int, int]]:
+        result: list[tuple[Deck, int, int, Any, int, int]] = []
+        decks = (
+            (await self._session.execute(select(Deck).where(Deck.user_id == user_id).order_by(Deck.created_at)))
+            .scalars()
+            .all()
+        )
+        for deck in decks:
+            total = int(
+                (
+                    await self._session.execute(select(func.count()).select_from(Card).where(Card.deck_id == deck.id))
+                ).scalar_one()
+            )
+            due = int(
+                (
+                    await self._session.execute(
+                        select(func.count()).select_from(Card).where(Card.deck_id == deck.id, Card.due_at <= now)
+                    )
+                ).scalar_one()
+            )
+            avg_difficulty = (
+                await self._session.execute(
+                    select(func.avg(Card.difficulty)).where(Card.deck_id == deck.id, Card.difficulty.isnot(None))
                 )
-                scored = session.query(Card).filter(Card.deck_id == deck.id, Card.difficulty.isnot(None)).count()
-                unscored = total - scored
-                result.append((deck, total, due, avg_difficulty, scored, unscored))
-            return result
+            ).scalar()
+            scored = int(
+                (
+                    await self._session.execute(
+                        select(func.count())
+                        .select_from(Card)
+                        .where(Card.deck_id == deck.id, Card.difficulty.isnot(None))
+                    )
+                ).scalar_one()
+            )
+            unscored = total - scored
+            result.append((deck, total, due, avg_difficulty, scored, unscored))
+        return result
 
-    def rename(self, deck_id: int, user_id: str, name: str) -> bool:
-        with Session(self._engine) as session:
-            deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
-            if deck is None:
-                return False
-            deck.name = name  # type: ignore[assignment]
-            session.commit()
-            return True
+    async def rename(self, deck_id: int, user_id: str, name: str) -> bool:
+        deck = (
+            (await self._session.execute(select(Deck).where(Deck.id == deck_id, Deck.user_id == user_id)))
+            .scalars()
+            .first()
+        )
+        if deck is None:
+            return False
+        deck.name = name  # type: ignore[assignment]
+        await self._session.commit()
+        return True
 
-    def count_cards(self, deck_id: int) -> int:
-        with Session(self._engine) as session:
-            return session.query(Card).filter(Card.deck_id == deck_id).count()
+    async def count_cards(self, deck_id: int) -> int:
+        result = await self._session.execute(select(func.count()).select_from(Card).where(Card.deck_id == deck_id))
+        return int(result.scalar_one())
 
-    def update_language(self, deck_id: int, user_id: str, language: str) -> bool:
-        with Session(self._engine) as session:
-            deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
-            if deck is None:
-                return False
-            deck.language = language  # type: ignore[assignment]
-            session.commit()
-            return True
+    async def update_language(self, deck_id: int, user_id: str, language: str) -> bool:
+        deck = (
+            (await self._session.execute(select(Deck).where(Deck.id == deck_id, Deck.user_id == user_id)))
+            .scalars()
+            .first()
+        )
+        if deck is None:
+            return False
+        deck.language = language  # type: ignore[assignment]
+        await self._session.commit()
+        return True
 
-    def delete(self, deck_id: int, user_id: str) -> bool:
-        with Session(self._engine) as session:
-            deck = session.query(Deck).filter(Deck.id == deck_id, Deck.user_id == user_id).first()
-            if deck is None:
-                return False
-            session.delete(deck)
-            session.commit()
-            return True
+    async def delete(self, deck_id: int, user_id: str) -> bool:
+        deck = (
+            (await self._session.execute(select(Deck).where(Deck.id == deck_id, Deck.user_id == user_id)))
+            .scalars()
+            .first()
+        )
+        if deck is None:
+            return False
+        await self._session.delete(deck)
+        await self._session.commit()
+        return True

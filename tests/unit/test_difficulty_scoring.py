@@ -32,9 +32,9 @@ async def test_processing_passes_languages_to_scorer() -> None:
     card.difficulty = None
     card.translations = {}
 
-    card_repository = Mock()
+    card_repository = AsyncMock()
     card_repository.fetch_all.return_value = [card]
-    deck_repository = Mock()
+    deck_repository = AsyncMock()
     deck_repository.get_by_id.return_value = Mock(id=1, language="ja")
     scorer = AsyncMock()
     scorer.score_batch.return_value = [ScoredWord(word="ねこ", score=4)]
@@ -58,4 +58,4 @@ async def test_processing_passes_languages_to_scorer() -> None:
         learning_language="ja",
         support_language="de",
     )
-    card_repository.update_difficulty.assert_called_once_with(1, 4)
+    card_repository.update_difficulty.assert_awaited_once_with(1, 4)

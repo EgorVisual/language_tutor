@@ -17,7 +17,7 @@ async def get_gamification_summary(
     current_user: User = Depends(get_current_user),  # noqa: B008
     gamification_service: GamificationService = Depends(get_gamification_service),  # noqa: B008
 ) -> GamificationSummary:
-    summary = gamification_service.get_summary(current_user.id)
+    summary = await gamification_service.get_summary(current_user.id)
     if summary is None:
         raise HTTPException(status_code=404, detail="User not found")
     return GamificationSummary(**summary)
@@ -29,7 +29,7 @@ async def set_daily_goal(
     current_user: User = Depends(get_current_user),  # noqa: B008
     gamification_service: GamificationService = Depends(get_gamification_service),  # noqa: B008
 ) -> GamificationSummary:
-    summary = gamification_service.set_daily_goal(current_user.id, body.daily_goal)
+    summary = await gamification_service.set_daily_goal(current_user.id, body.daily_goal)
     if summary is None:
         raise HTTPException(status_code=404, detail="User not found")
     return GamificationSummary(**summary)

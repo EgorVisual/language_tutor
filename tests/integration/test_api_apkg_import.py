@@ -18,7 +18,7 @@ class TestAPKGImportAPI:
     async def test_import_apkg_success(self, fake_user: SimpleNamespace) -> None:
         """Test successful APKG import"""
         # Mock dependencies
-        mock_deck_service = Mock(spec=DeckService)
+        mock_deck_service = AsyncMock(spec=DeckService)
         mock_card_service = Mock(spec=CardService)
 
         # Mock successful import
@@ -59,12 +59,12 @@ class TestAPKGImportAPI:
         assert result.duplicate_skipped == 15
         assert result.total_attempted == 120
         assert result.success_rate == 83.33
-        mock_deck_service.import_apkg.assert_called_once()
+        mock_deck_service.import_apkg.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_import_apkg_invalid_extension(self, fake_user: SimpleNamespace) -> None:
         """Test import with invalid file extension"""
-        mock_deck_service = Mock(spec=DeckService)
+        mock_deck_service = AsyncMock(spec=DeckService)
         mock_card_service = Mock(spec=CardService)
 
         mock_file = AsyncMock(spec=UploadFile)
@@ -85,7 +85,7 @@ class TestAPKGImportAPI:
     @pytest.mark.asyncio
     async def test_import_apkg_file_too_large(self, fake_user: SimpleNamespace) -> None:
         """Test import with file exceeding size limit"""
-        mock_deck_service = Mock(spec=DeckService)
+        mock_deck_service = AsyncMock(spec=DeckService)
         mock_card_service = Mock(spec=CardService)
 
         mock_file = AsyncMock(spec=UploadFile)
@@ -109,7 +109,7 @@ class TestAPKGImportAPI:
     @pytest.mark.asyncio
     async def test_import_apkg_invalid_zip(self, fake_user: SimpleNamespace) -> None:
         """Test import with invalid ZIP file"""
-        mock_deck_service = Mock(spec=DeckService)
+        mock_deck_service = AsyncMock(spec=DeckService)
         mock_card_service = Mock(spec=CardService)
 
         mock_file = AsyncMock(spec=UploadFile)
@@ -131,7 +131,7 @@ class TestAPKGImportAPI:
     @pytest.mark.asyncio
     async def test_import_apkg_deck_service_error(self, fake_user: SimpleNamespace) -> None:
         """Test import when deck service raises ValueError"""
-        mock_deck_service = Mock(spec=DeckService)
+        mock_deck_service = AsyncMock(spec=DeckService)
         mock_card_service = Mock(spec=CardService)
 
         mock_file = AsyncMock(spec=UploadFile)
@@ -157,7 +157,7 @@ class TestAPKGImportAPI:
     @pytest.mark.asyncio
     async def test_import_apkg_unexpected_error(self, fake_user: SimpleNamespace) -> None:
         """Test import with unexpected error"""
-        mock_deck_service = Mock(spec=DeckService)
+        mock_deck_service = AsyncMock(spec=DeckService)
         mock_card_service = Mock(spec=CardService)
 
         mock_file = AsyncMock(spec=UploadFile)
@@ -184,7 +184,7 @@ class TestAPKGImportAPI:
     @pytest.mark.asyncio
     async def test_import_apkg_no_filename(self, fake_user: SimpleNamespace) -> None:
         """Test import with no filename"""
-        mock_deck_service = Mock(spec=DeckService)
+        mock_deck_service = AsyncMock(spec=DeckService)
         mock_card_service = Mock(spec=CardService)
 
         mock_file = AsyncMock(spec=UploadFile)

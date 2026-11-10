@@ -34,40 +34,40 @@ class AuthService:
     def _is_admin_email(self, email: str) -> bool:
         return email in SETTINGS.admin_emails
 
-    def register(self, email: str, password: str, user_agent: str | None) -> tuple[User, str]:
+    async def register(self, email: str, password: str, user_agent: str | None) -> tuple[User, str]:
         normalized = email.lower().strip()
-        user = self._users.create(normalized, hash_password(password), is_admin=self._is_admin_email(normalized))
+        user = await self._users.create(normalized, hash_password(password), is_admin=self._is_admin_email(normalized))
         if user is None:
             raise EmailAlreadyRegisteredError
-        token = self._create_session(user, user_agent)
+        token = await self._create_session(user, user_agent)
         return user, token
 
-    def login(self, email: str, password: str, user_agent: str | None) -> tuple[User, str]:
+    async def login(self, email: str, password: str, user_agent: str | None) -> tuple[User, str]:
         normalized = email.lower().strip()
-        user = self._users.get_by_email(normalized)
+        user = await self._users.get_by_email(normalized)
         if user is None or not verify_password(password, user.password_hash):
             raise InvalidCredentialsError
         if self._is_admin_email(normalized) and not user.is_admin:
-            user = self._users.set_is_admin(user.id, is_admin=True) or user
-        token = self._create_session(user, user_agent)
+            user = await self._users.set_is_admin(user.id, is_admin=True) or user
+        token = await self._create_session(user, user_agent)
         return user, token
 
-    def logout(self, token: str) -> None:
+    async def logout(self, token: str) -> None:
         if not token:
             return
-        self._sessions.delete_by_token(hash_session_token(token))
+        await self._sessions.delete_by_token(hash_session_token(token))
 
-    def _create_session(self, user: User, user_agent: str | None) -> str:
+    async def _create_session(self, user: User, user_agent: str | None) -> str:
         token = generate_session_token()
         expires_at = _utcnow() + timedelta(days=SETTINGS.SESSION_TTL_DAYS)
-        self._sessions.create(hash_session_token(token), user.id, expires_at, user_agent)
+        await self._sessions.create(hash_session_token(token), user.id, expires_at, user_agent)
         return token  # type: ignore[no-any-return]
 
-    def get_current_user(self, token: str) -> User | None:
+    async def get_current_user(self, token: str) -> User | None:
         if not token:
             return None
-        session = self._sessions.get_valid_by_token(hash_session_token(token), _utcnow())
+        session = await self._sessions.get_valid_by_token(hash_session_token(token), _utcnow())
         if session is None:
             return None
-        user = self._users.get_by_id(session.user_id)
+        user = await self._users.get_by_id(session.user_id)
         return user if user and user.is_active else None

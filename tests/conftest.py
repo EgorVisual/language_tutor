@@ -5,37 +5,39 @@ from types import SimpleNamespace
 import sqlite3
 import zipfile
 import tempfile
-from unittest.mock import Mock
-from collections.abc import Callable, Iterator, Generator
+from collections.abc import Callable, Iterator, AsyncIterator
 
+from httpx import AsyncClient, ASGITransport
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import create_engine
 from core.database import Base
 from sqlalchemy.pool import StaticPool
-from sqlalchemy.engine import Engine
 from core.dependecies.auth import get_current_user
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 import ai_language_tutor.domain  # noqa: F401  (register ORM models on Base.metadata)
-from ai_language_tutor.services.cards.service import CardService
-from ai_language_tutor.services.decks.service import DeckService
 
 
 @pytest.fixture
-def db_engine() -> Generator[Engine, None, None]:
-    """In-memory SQLite engine with the full ORM schema created.
-
-    Uses a single shared connection so the schema survives across the worker
-    thread used by ``TestClient``.
-    """
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(engine)
+async def db_engine() -> AsyncIterator[AsyncEngine]:
+    """In-memory async SQLite engine with the full ORM schema created."""
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
     yield engine
-    Base.metadata.drop_all(engine)
-    engine.dispose()
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+    await engine.dispose()
+
+
+@pytest.fixture
+def session_maker(db_engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(db_engine, expire_on_commit=False)
+
+
+@pytest.fixture
+async def db_session(session_maker: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:
+    async with session_maker() as session:
+        yield session
 
 
 @pytest.fixture
@@ -45,13 +47,12 @@ def fake_user() -> SimpleNamespace:
 
 
 @pytest.fixture
-def auth_client_factory(fake_user: SimpleNamespace) -> Callable[[FastAPI], object]:
-    """Return a factory that builds a TestClient with auth dependency overridden."""
-    from fastapi.testclient import TestClient
+def async_client_factory(fake_user: SimpleNamespace) -> Callable[[FastAPI], AsyncClient]:
+    """Return a factory that builds an AsyncClient with auth dependency overridden."""
 
-    def build(app: FastAPI) -> TestClient:
+    def build(app: FastAPI) -> AsyncClient:
         app.dependency_overrides[get_current_user] = lambda: fake_user
-        return TestClient(app)
+        return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")  # type: ignore[arg-type]
 
     return build
 
@@ -59,14 +60,11 @@ def auth_client_factory(fake_user: SimpleNamespace) -> Callable[[FastAPI], objec
 @pytest.fixture
 def sample_apkg_content() -> Iterator[bytes]:
     """Create sample APKG file content for testing"""
-    # Create a temporary directory
     with tempfile.TemporaryDirectory() as tmpdir:
-        # Create SQLite database
         db_path = os.path.join(tmpdir, "collection.anki2")
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
 
-        # Create tables
         cursor.execute("""
             CREATE TABLE notes (
                 id INTEGER PRIMARY KEY,
@@ -88,15 +86,13 @@ def sample_apkg_content() -> Iterator[bytes]:
             )
         """)
 
-        # Insert test data
-        # TOEFL format: 15 fields
         fields = [
-            "word",  # 0: front
-            "[pronunciation]",  # 1: pronunciation
-            "[sound:sound.mp3]",  # 2: sound
-            "definition",  # 3: back/definition
-            "example sentence",  # 4: example
-            "translation",  # 5: translation
+            "word",
+            "[pronunciation]",
+            "[sound:sound.mp3]",
+            "definition",
+            "example sentence",
+            "translation",
             "",
             "",
             "",
@@ -105,7 +101,8 @@ def sample_apkg_content() -> Iterator[bytes]:
             "",
             "",
             "",
-            "",  # remaining empty fields
+            "",
+            "",
         ]
         flds = "\x1f".join(fields)
 
@@ -116,46 +113,12 @@ def sample_apkg_content() -> Iterator[bytes]:
         conn.commit()
         conn.close()
 
-        # Create ZIP file
         apkg_path = os.path.join(tmpdir, "test.apkg")
         with zipfile.ZipFile(apkg_path, "w") as z:
             z.write(db_path, "collection.anki2")
             z.writestr("media", "{}")
 
-        # Read content
         with open(apkg_path, "rb") as f:
             content = f.read()
 
         yield content
-
-
-@pytest.fixture
-def mock_deck_service() -> Mock:
-    """Mock DeckService for testing"""
-    service = Mock(spec=DeckService)
-    service.list_decks.return_value = []
-    service.create_deck.return_value = {"id": 1, "name": "Test Deck"}
-    service.rename_deck.return_value = True
-    service.delete_deck.return_value = True
-    return service
-
-
-@pytest.fixture
-def mock_card_service() -> Mock:
-    """Mock CardService for testing"""
-    service = Mock(spec=CardService)
-    service.create_card.return_value = {"id": 1}
-    service.update_card.return_value = True
-    service.delete_card.return_value = True
-    service.get_due_cards.return_value = []
-    service.record_review.return_value = {"success": True}
-    return service
-
-
-@pytest.fixture
-def mock_apkg_parser() -> Mock:
-    """Mock APKGParser for testing"""
-    parser = Mock()
-    parser.parse.return_value = [Mock(front="word", back="definition", example="example sentence", raw_fields=[])]
-    parser.get_apkg_info.return_value = {"is_valid": True, "has_media": False, "file_count": 2}
-    return parser

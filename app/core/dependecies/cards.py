@@ -1,3 +1,6 @@
+from fastapi import Depends
+from core.database import get_async_db
+from sqlalchemy.ext.asyncio import AsyncSession
 from core.dependecies.translation import get_word_translator
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.activity.service import ActivityLogService
@@ -6,13 +9,11 @@ from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 
 
-def get_card_service() -> CardService:
-    card_repository = CardRepository()
-    deck_repository = DeckRepository()
+async def get_card_service(db: AsyncSession = Depends(get_async_db)) -> CardService:  # noqa: B008
     return CardService(
-        card_repository,
-        deck_repository=deck_repository,
+        CardRepository(db),
+        deck_repository=DeckRepository(db),
         translator=get_word_translator(),
-        gamification_service=GamificationService(),
-        activity_log_service=ActivityLogService(),
+        gamification_service=GamificationService(db),
+        activity_log_service=ActivityLogService(db),
     )

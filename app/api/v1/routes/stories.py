@@ -60,7 +60,7 @@ async def list_stories(
     story_service: StoryService = Depends(get_story_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
     try:
-        return story_service.list_stories(deck_id, current_user.id)  # type: ignore[no-any-return]
+        return await story_service.list_stories(deck_id, current_user.id)  # type: ignore[no-any-return]
     except StoryDeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
 
@@ -71,7 +71,7 @@ async def get_story(
     current_user: User = Depends(get_current_user),  # noqa: B008
     story_service: StoryService = Depends(get_story_service),  # noqa: B008
 ) -> dict[str, Any]:
-    story: dict[str, Any] | None = story_service.get_story(story_id, current_user.id)
+    story: dict[str, Any] | None = await story_service.get_story(story_id, current_user.id)
     if story is None:
         raise HTTPException(status_code=404, detail="Story not found")
     return story
@@ -83,7 +83,7 @@ async def complete_story(
     current_user: User = Depends(get_current_user),  # noqa: B008
     story_service: StoryService = Depends(get_story_service),  # noqa: B008
 ) -> dict[str, Any]:
-    result: dict[str, Any] | None = story_service.complete_story(story_id, current_user.id)
+    result: dict[str, Any] | None = await story_service.complete_story(story_id, current_user.id)
     if result is None:
         raise HTTPException(status_code=404, detail="Story not found")
     return result
@@ -95,7 +95,7 @@ async def delete_story(
     current_user: User = Depends(get_current_user),  # noqa: B008
     story_service: StoryService = Depends(get_story_service),  # noqa: B008
 ) -> dict[str, bool]:
-    if not story_service.delete_story(story_id, current_user.id):
+    if not await story_service.delete_story(story_id, current_user.id):
         raise HTTPException(status_code=404, detail="Story not found")
     return {"ok": True}
 

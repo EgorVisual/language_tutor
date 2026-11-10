@@ -1,9 +1,9 @@
 from datetime import datetime, timezone
 from unittest.mock import Mock, AsyncMock
 
+from httpx import AsyncClient, ASGITransport
 import pytest
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from ai_language_tutor.services.cards.service import (
@@ -38,15 +38,15 @@ def make_card(translations: dict[str, str] | None) -> Mock:
     return card
 
 
-def build_service(repo: Mock, deck_repo: Mock, translator: AsyncMock) -> CardService:
+def build_service(repo: AsyncMock, deck_repo: AsyncMock, translator: AsyncMock) -> CardService:
     return CardService(repository=repo, deck_repository=deck_repo, translator=translator)
 
 
 async def test_create_card_from_selection_translates_and_creates() -> None:
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_front.return_value = None
     repo.create.return_value = make_card({"ru": "банк"})
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=5, language="en")
     translator = AsyncMock()
     translator.translate_batch.return_value = [TranslatedWord(word="bank", translation="банк")]
@@ -64,7 +64,7 @@ async def test_create_card_from_selection_translates_and_creates() -> None:
         source_language="en",
         target_language="ru",
     )
-    repo.create.assert_called_once_with(
+    repo.create.assert_awaited_once_with(
         front="bank",
         back="банк",
         deck_id=5,
@@ -77,10 +77,10 @@ async def test_create_card_from_selection_translates_and_creates() -> None:
 
 
 async def test_create_card_from_selection_without_sentence() -> None:
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_front.return_value = None
     repo.create.return_value = make_card({"ru": "банк"})
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=5, language="en")
     translator = AsyncMock()
     translator.translate_batch.return_value = [TranslatedWord(word="bank", translation="банк")]
@@ -93,7 +93,7 @@ async def test_create_card_from_selection_without_sentence() -> None:
         source_language="en",
         target_language="ru",
     )
-    repo.create.assert_called_once_with(
+    repo.create.assert_awaited_once_with(
         front="bank",
         back="банк",
         deck_id=5,
@@ -106,8 +106,8 @@ async def test_create_card_from_selection_without_sentence() -> None:
 
 
 async def test_create_card_from_selection_raises_when_deck_missing() -> None:
-    repo = Mock()
-    deck_repo = Mock()
+    repo = AsyncMock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = None
     translator = AsyncMock()
     service = build_service(repo, deck_repo, translator)
@@ -119,8 +119,8 @@ async def test_create_card_from_selection_raises_when_deck_missing() -> None:
 
 
 async def test_create_card_from_selection_raises_when_translation_fails() -> None:
-    repo = Mock()
-    deck_repo = Mock()
+    repo = AsyncMock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=5, language="en")
     translator = AsyncMock()
     translator.translate_batch.return_value = []
@@ -133,9 +133,9 @@ async def test_create_card_from_selection_raises_when_translation_fails() -> Non
 
 
 async def test_create_card_from_selection_raises_on_duplicate() -> None:
-    repo = Mock()
+    repo = AsyncMock()
     repo.get_by_front.return_value = Mock()
-    deck_repo = Mock()
+    deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=5, language="en")
     translator = AsyncMock()
     translator.translate_batch.return_value = [TranslatedWord(word="bank", translation="банк")]
@@ -147,20 +147,20 @@ async def test_create_card_from_selection_raises_on_duplicate() -> None:
     repo.create.assert_not_called()
 
 
-def build_client(service_mock: AsyncMock) -> TestClient:
+def build_client(service_mock: AsyncMock) -> AsyncClient:
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_card_service] = lambda: service_mock
     app.dependency_overrides[get_current_user] = lambda: Mock(id="u1", support_language="ru")
-    return TestClient(app)
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")  # type: ignore[arg-type]
 
 
-def test_from_selection_endpoint_delegates() -> None:
+async def test_from_selection_endpoint_delegates() -> None:
     service = AsyncMock()
     service.create_card_from_selection.return_value = {"id": 9}
     client = build_client(service)
 
-    response = client.post(
+    response = await client.post(
         "/cards/from-selection",
         json={"front": "bank", "sentence": "I go to the bank.", "deck_id": 5},
     )
@@ -176,31 +176,31 @@ def test_from_selection_endpoint_delegates() -> None:
     )
 
 
-def test_from_selection_endpoint_duplicate_returns_409() -> None:
+async def test_from_selection_endpoint_duplicate_returns_409() -> None:
     service = AsyncMock()
     service.create_card_from_selection.side_effect = CardAlreadyExistsError("bank")
     client = build_client(service)
 
-    response = client.post("/cards/from-selection", json={"front": "bank", "deck_id": 5})
+    response = await client.post("/cards/from-selection", json={"front": "bank", "deck_id": 5})
 
     assert response.status_code == 409
 
 
-def test_from_selection_endpoint_deck_missing_returns_404() -> None:
+async def test_from_selection_endpoint_deck_missing_returns_404() -> None:
     service = AsyncMock()
     service.create_card_from_selection.side_effect = DeckNotFoundError(99)
     client = build_client(service)
 
-    response = client.post("/cards/from-selection", json={"front": "bank", "deck_id": 99})
+    response = await client.post("/cards/from-selection", json={"front": "bank", "deck_id": 99})
 
     assert response.status_code == 404
 
 
-def test_from_selection_endpoint_translation_failure_returns_502() -> None:
+async def test_from_selection_endpoint_translation_failure_returns_502() -> None:
     service = AsyncMock()
     service.create_card_from_selection.side_effect = TranslationUnavailableError("bank")
     client = build_client(service)
 
-    response = client.post("/cards/from-selection", json={"front": "bank", "deck_id": 5})
+    response = await client.post("/cards/from-selection", json={"front": "bank", "deck_id": 5})
 
     assert response.status_code == 502

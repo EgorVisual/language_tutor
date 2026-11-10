@@ -1,7 +1,8 @@
+from httpx import AsyncClient, ASGITransport
 from fastapi import FastAPI
-from sqlalchemy.engine import Engine
 from fastapi.testclient import TestClient
 from core.dependecies.auth import get_current_user
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from core.dependecies.settings import get_user_settings_service
 from ai_language_tutor.domain.user import User
 from ai_language_tutor.services.settings.service import UserSettingsService
@@ -11,70 +12,76 @@ from api.v1.routes.settings import router as settings_router
 from api.v1.routes.languages import router as languages_router
 
 
-def _make_user(engine: Engine, email: str) -> User:
-    user = UserRepository(engine).create(email, "hash")
+async def _make_user(session: AsyncSession, email: str) -> User:
+    user = await UserRepository(session).create(email, "hash")
     assert user is not None
     return user
 
 
-def _build_client(engine: Engine, user: User) -> TestClient:
+def _build_client(session: AsyncSession, user: User) -> AsyncClient:
     app = FastAPI()
     app.include_router(settings_router)
-    service = UserSettingsService(UserRepository(engine))
+    service = UserSettingsService(UserRepository(session))
     app.dependency_overrides[get_current_user] = lambda: user
     app.dependency_overrides[get_user_settings_service] = lambda: service
-    return TestClient(app)
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")  # type: ignore[arg-type]
 
 
-def test_get_settings_returns_support_language_and_languages(db_engine: Engine) -> None:
-    user = _make_user(db_engine, "alice@example.com")
-    client = _build_client(db_engine, user)
+async def test_get_settings_returns_support_language_and_languages(
+    session_maker: async_sessionmaker[AsyncSession],
+) -> None:
+    async with session_maker() as session:
+        user = await _make_user(session, "alice@example.com")
+        client = _build_client(session, user)
 
-    response = client.get("/settings/")
+        response = await client.get("/settings/")
 
-    assert response.status_code == 200
-    body = response.json()
-    assert body["support_language"] == "ru"
-    assert {item["code"] for item in body["available_languages"]} == {
-        "de",
-        "en",
-        "es",
-        "fr",
-        "it",
-        "ja",
-        "ru",
-    }
-
-
-def test_patch_settings_updates_support_language(db_engine: Engine) -> None:
-    user = _make_user(db_engine, "alice@example.com")
-    client = _build_client(db_engine, user)
-
-    response = client.patch("/settings/", json={"support_language": "de"})
-
-    assert response.status_code == 200
-    assert response.json()["support_language"] == "de"
-    assert client.get("/settings/").json()["support_language"] == "de"
+        assert response.status_code == 200
+        body = response.json()
+        assert body["support_language"] == "ru"
+        assert {item["code"] for item in body["available_languages"]} == {
+            "de",
+            "en",
+            "es",
+            "fr",
+            "it",
+            "ja",
+            "ru",
+        }
 
 
-def test_patch_settings_rejects_unknown_language(db_engine: Engine) -> None:
-    user = _make_user(db_engine, "alice@example.com")
-    client = _build_client(db_engine, user)
+async def test_patch_settings_updates_support_language(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        user = await _make_user(session, "alice@example.com")
+        client = _build_client(session, user)
 
-    response = client.patch("/settings/", json={"support_language": "xx"})
+        response = await client.patch("/settings/", json={"support_language": "de"})
 
-    assert response.status_code == 422
+        assert response.status_code == 200
+        assert response.json()["support_language"] == "de"
+        assert (await client.get("/settings/")).json()["support_language"] == "de"
 
 
-def test_support_language_is_isolated_between_users(db_engine: Engine) -> None:
-    alice = _make_user(db_engine, "alice@example.com")
-    bob = _make_user(db_engine, "bob@example.com")
-    repository = UserRepository(db_engine)
+async def test_patch_settings_rejects_unknown_language(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        user = await _make_user(session, "alice@example.com")
+        client = _build_client(session, user)
 
-    repository.update_support_language(alice.id, "ja")
+        response = await client.patch("/settings/", json={"support_language": "xx"})
 
-    assert UserSettingsService(repository).get_settings(alice.id)["support_language"] == "ja"
-    assert UserSettingsService(repository).get_settings(bob.id)["support_language"] == "ru"
+        assert response.status_code == 422
+
+
+async def test_support_language_is_isolated_between_users(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        alice = await _make_user(session, "alice@example.com")
+        bob = await _make_user(session, "bob@example.com")
+        repository = UserRepository(session)
+
+        await repository.update_support_language(alice.id, "ja")
+
+        assert (await UserSettingsService(repository).get_settings(alice.id))["support_language"] == "ja"
+        assert (await UserSettingsService(repository).get_settings(bob.id))["support_language"] == "ru"
 
 
 def test_languages_endpoint_lists_available_languages() -> None:
