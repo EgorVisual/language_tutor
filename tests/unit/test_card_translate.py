@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 import pytest
 from ai_language_tutor.services.cards.service import (
@@ -9,7 +9,7 @@ from ai_language_tutor.services.cards.service import (
 from ai_language_tutor.services.decks.translation.translator import TranslatedWord
 
 
-def build_service(repo: Mock, translator: Mock) -> CardService:
+def build_service(repo: Mock, translator: AsyncMock) -> CardService:
     return CardService(repository=repo, deck_repository=Mock(), translator=translator)
 
 
@@ -34,23 +34,23 @@ def make_card(translations: dict[str, str] | None) -> Mock:
     return card
 
 
-def test_translate_card_returns_cached_translation_without_llm() -> None:
+async def test_translate_card_returns_cached_translation_without_llm() -> None:
     card = make_card({"ru": "привет"})
     repo = Mock()
     repo.get_by_id_for_user.return_value = card
-    translator = Mock()
+    translator = AsyncMock()
     service = build_service(repo, translator)
 
-    result = service.translate_card(1, "u1")
+    result = await service.translate_card(1, "u1")
 
     assert result is not None
     assert result["translation"] == "привет"
     assert result["translations"] == {"ru": "привет"}
-    translator.translate_batch.assert_not_called()
+    translator.translate_batch.assert_not_awaited()
     repo.save.assert_not_called()
 
 
-def test_translate_card_fetches_and_saves() -> None:
+async def test_translate_card_fetches_and_saves() -> None:
     card = make_card(None)
     repo = Mock()
     repo.get_by_id_for_user.return_value = card
@@ -58,15 +58,15 @@ def test_translate_card_fetches_and_saves() -> None:
     deck.language = "en"
     repo_decks = Mock()
     repo_decks.get_by_id.return_value = deck
-    translator = Mock()
+    translator = AsyncMock()
     translator.translate_batch.return_value = [TranslatedWord(word="hello", translation="привет")]
     service = CardService(repository=repo, deck_repository=repo_decks, translator=translator)
 
-    result = service.translate_card(1, "u1")
+    result = await service.translate_card(1, "u1")
 
     assert result is not None
     assert result["translation"] == "привет"
-    translator.translate_batch.assert_called_once_with(
+    translator.translate_batch.assert_awaited_once_with(
         [("hello", "приветствие")],
         source_language="en",
         target_language="ru",
@@ -74,26 +74,26 @@ def test_translate_card_fetches_and_saves() -> None:
     repo.save.assert_called_once_with(card)
 
 
-def test_translate_card_missing_returns_none() -> None:
+async def test_translate_card_missing_returns_none() -> None:
     repo = Mock()
     repo.get_by_id_for_user.return_value = None
-    translator = Mock()
+    translator = AsyncMock()
     service = build_service(repo, translator)
 
-    assert service.translate_card(999, "u1") is None
-    translator.translate_batch.assert_not_called()
+    assert await service.translate_card(999, "u1") is None
+    translator.translate_batch.assert_not_awaited()
 
 
-def test_translate_card_llm_failure_raises_and_keeps_field() -> None:
+async def test_translate_card_llm_failure_raises_and_keeps_field() -> None:
     card = make_card(None)
     repo = Mock()
     repo.get_by_id_for_user.return_value = card
-    translator = Mock()
+    translator = AsyncMock()
     translator.translate_batch.return_value = []
     service = build_service(repo, translator)
 
     with pytest.raises(TranslationUnavailableError):
-        service.translate_card(1, "u1")
+        await service.translate_card(1, "u1")
 
     assert card.translations == {}
     repo.save.assert_not_called()

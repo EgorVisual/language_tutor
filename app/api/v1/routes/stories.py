@@ -33,7 +33,7 @@ async def generate_story(
     story_service: StoryService = Depends(get_story_service),  # noqa: B008
 ) -> dict[str, Any]:
     try:
-        return story_service.generate(  # type: ignore[no-any-return]
+        return await story_service.generate(  # type: ignore[no-any-return]
             body.deck_id,
             current_user.id,
             body.size,
@@ -106,7 +106,7 @@ async def translate_text(
     current_user: User = Depends(get_current_user),  # noqa: B008
     translator: WordTranslator = Depends(get_word_translator),  # noqa: B008
 ) -> TranslateResponse:
-    translated = translator.translate_batch(
+    translated = await translator.translate_batch(
         [(body.text, "")],
         source_language=body.language or DEFAULT_LEARNING_LANGUAGE,
         target_language=current_user.support_language,

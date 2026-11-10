@@ -2,8 +2,9 @@ from http import HTTPStatus
 import json
 from typing import Any
 from http.client import HTTPException
-from collections.abc import Generator
+from collections.abc import AsyncGenerator
 
+import anyio
 from fastapi import Depends, APIRouter
 from ai_language_tutor import AILanguageTutor
 from fastapi.responses import StreamingResponse
@@ -28,7 +29,7 @@ from api.v1.scheme import TutorChatResponse, TutorChatRequestPayload
 router = APIRouter(prefix="/language_tutor")
 
 
-def stream_chat(
+async def stream_chat(
     chat_completion: Any,
     conv_id: str,
     user_id: str,
@@ -38,17 +39,22 @@ def stream_chat(
     deck_id: int | None,
     language: str,
     support_language: str,
-) -> Generator[str, Any, None]:
+) -> AsyncGenerator[str, None]:
     raw_parts: list[str] = []
-    for chunk in chat_completion:
+    async for chunk in chat_completion:
         delta_content = chunk.choices[0].delta.content
         if delta_content is not None:
             raw_parts.append(delta_content)
             yield f"data: {json.dumps({'content': delta_content}, ensure_ascii=False)}\n\n"
     raw_text = "".join(raw_parts)
-    conv_service.save_exchange(conv_id, user_id, user_content, raw_text)
-    card_service.collect_from_exchange(
-        raw_text, user_id, deck_id=deck_id, language=language, support_language=support_language
+    await anyio.to_thread.run_sync(conv_service.save_exchange, conv_id, user_id, user_content, raw_text)
+    await anyio.to_thread.run_sync(
+        card_service.collect_from_exchange,
+        raw_text,
+        user_id,
+        deck_id,
+        language,
+        support_language,
     )
     yield "data: [DONE]\n\n"
 
@@ -67,20 +73,21 @@ async def get_tutor_chat_by_text(
     conv_service: ConversationService = Depends(get_conversation_service),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> TutorChatResponse | StreamingResponse:
-    conv_id = conv_service.ensure_conversation(
+    conv_id = await anyio.to_thread.run_sync(
+        conv_service.ensure_conversation,
         request.conversation_id,
         current_user.id,
-        language=request.language or DEFAULT_LEARNING_LANGUAGE,
+        request.language or DEFAULT_LEARNING_LANGUAGE,
     )
 
-    conv = conv_service.get_conversation(conv_id, current_user.id) or {}
+    conv = await anyio.to_thread.run_sync(conv_service.get_conversation, conv_id, current_user.id) or {}
     profile_key = conv.get("profile") or DEFAULT_PROFILE
     language = conv.get("language") or DEFAULT_LEARNING_LANGUAGE
     deck_id = conv.get("deck_id")
     prompt_text = build_profile_prompt(profile_key, language, current_user.support_language)
 
     chat_payload = ChatPayload(**request.model_dump())
-    answer = language_tutor.generate_answer(chat_payload, prompt_text)
+    answer = await language_tutor.generate_answer(chat_payload, prompt_text)
 
     if not answer:
         raise HTTPException("Возникла ошибка при обращении к модели, повторите ваш запрос позже")
@@ -109,13 +116,20 @@ async def get_tutor_chat_by_text(
 
     user_messages = [m for m in request.messages if m.role == "user"]
     if user_messages:
-        conv_service.save_exchange(conv_id, current_user.id, user_messages[-1].content, raw_text)
-    card_service.collect_from_exchange(
+        await anyio.to_thread.run_sync(
+            conv_service.save_exchange,
+            conv_id,
+            current_user.id,
+            user_messages[-1].content,
+            raw_text,
+        )
+    await anyio.to_thread.run_sync(
+        card_service.collect_from_exchange,
         raw_text,
         current_user.id,
-        deck_id=deck_id,
-        language=language,
-        support_language=current_user.support_language,
+        deck_id,
+        language,
+        current_user.support_language,
     )
 
     return TutorChatResponse(**parsed)

@@ -14,7 +14,7 @@ class OpenRouterWordTranslator(WordTranslator):
     def __init__(self, model: str | None = None) -> None:
         self._model = model or (SETTINGS.OPENROUTER.DEFAULT_MODEL or "openrouter/free")
 
-    def translate_batch(
+    async def translate_batch(
         self,
         words: list[tuple[str, str]],
         source_language: str = DEFAULT_LEARNING_LANGUAGE,
@@ -24,7 +24,7 @@ class OpenRouterWordTranslator(WordTranslator):
             return []
         prompt = build_translation_prompt(words, source_language, target_language)
         try:
-            completion = openrouter_client.chat.completions.create(
+            completion = await openrouter_client.chat.completions.create(
                 model=self._model,
                 messages=[
                     {"role": "system", "content": "You are a precise JSON-returning translator."},

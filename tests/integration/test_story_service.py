@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 import pytest
 from ai_language_tutor.services.stories.service import (
@@ -19,18 +19,18 @@ def build_service(
     card_repo: Mock | None = None,
     story_repo: Mock | None = None,
     preset_repo: Mock | None = None,
-    generator: Mock | None = None,
+    generator: AsyncMock | None = None,
     card_service: Mock | None = None,
-    translator: Mock | None = None,
+    translator: AsyncMock | None = None,
 ) -> StoryService:
     return StoryService(
         story_repository=story_repo or Mock(),
         card_repository=card_repo or Mock(),
         deck_repository=deck_repo or Mock(),
         preset_repository=preset_repo or Mock(),
-        generator=generator or Mock(),
+        generator=generator or AsyncMock(),
         card_service=card_service or Mock(),
-        translator=translator or Mock(),
+        translator=translator or AsyncMock(),
     )
 
 
@@ -52,29 +52,29 @@ def make_story_mock() -> Mock:
     return story
 
 
-def test_generate_raises_when_deck_missing() -> None:
+async def test_generate_raises_when_deck_missing() -> None:
     deck_repo = Mock()
     deck_repo.get_by_id.return_value = None
     service = build_service(deck_repo=deck_repo)
 
     with pytest.raises(StoryDeckNotFoundError):
-        service.generate(99, "u1", "medium", 3, "ru")
+        await service.generate(99, "u1", "medium", 3, "ru")
 
 
-def test_generate_raises_when_generator_returns_none() -> None:
+async def test_generate_raises_when_generator_returns_none() -> None:
     deck_repo = Mock()
     deck_repo.get_by_id.return_value = Mock(id=1, language="en")
     card_repo = Mock()
     card_repo.fetch_all.return_value = []
-    generator = Mock()
+    generator = AsyncMock()
     generator.generate.return_value = None
     service = build_service(deck_repo=deck_repo, card_repo=card_repo, generator=generator)
 
     with pytest.raises(StoryGenerationError):
-        service.generate(1, "u1", "medium", 3, "ru")
+        await service.generate(1, "u1", "medium", 3, "ru")
 
 
-def test_generate_builds_request_and_saves_story() -> None:
+async def test_generate_builds_request_and_saves_story() -> None:
     deck_repo = Mock()
     deck_repo.get_by_id.return_value = Mock(id=1, language="en")
     card_repo = Mock()
@@ -82,7 +82,7 @@ def test_generate_builds_request_and_saves_story() -> None:
     story_repo = Mock()
     story_repo.fetch_recent_titles.return_value = ["Old Story"]
     story_repo.create.return_value = make_story_mock()
-    generator = Mock()
+    generator = AsyncMock()
     generator.generate.return_value = GeneratedStory(
         title="New Story",
         sentences=[GeneratedSentence(text="Hi.", translation="Привет.")],
@@ -94,7 +94,7 @@ def test_generate_builds_request_and_saves_story() -> None:
         generator=generator,
     )
 
-    result = service.generate(1, "u1", "medium", 3, "ru")
+    result = await service.generate(1, "u1", "medium", 3, "ru")
 
     assert result["id"] == "s1"
     request = generator.generate.call_args.args[0]
@@ -119,7 +119,7 @@ def test_generate_builds_request_and_saves_story() -> None:
     )
 
 
-def test_generate_uses_selected_genre() -> None:
+async def test_generate_uses_selected_genre() -> None:
     deck_repo = Mock()
     deck_repo.get_by_id.return_value = Mock(id=1, language="en")
     card_repo = Mock()
@@ -127,7 +127,7 @@ def test_generate_uses_selected_genre() -> None:
     story_repo = Mock()
     story_repo.fetch_recent_titles.return_value = []
     story_repo.create.return_value = make_story_mock()
-    generator = Mock()
+    generator = AsyncMock()
     generator.generate.return_value = GeneratedStory(
         title="New Story",
         sentences=[GeneratedSentence(text="Hi.", translation="Привет.")],
@@ -139,7 +139,7 @@ def test_generate_uses_selected_genre() -> None:
         generator=generator,
     )
 
-    service.generate(1, "u1", "medium", 3, "ru", genre="horror")
+    await service.generate(1, "u1", "medium", 3, "ru", genre="horror")
 
     request = generator.generate.call_args.args[0]
     assert request.genre == "horror"
@@ -148,7 +148,7 @@ def test_generate_uses_selected_genre() -> None:
     assert story_repo.create.call_args.kwargs["genre_custom"] is None
 
 
-def test_generate_uses_custom_genre() -> None:
+async def test_generate_uses_custom_genre() -> None:
     deck_repo = Mock()
     deck_repo.get_by_id.return_value = Mock(id=1, language="en")
     card_repo = Mock()
@@ -156,7 +156,7 @@ def test_generate_uses_custom_genre() -> None:
     story_repo = Mock()
     story_repo.fetch_recent_titles.return_value = []
     story_repo.create.return_value = make_story_mock()
-    generator = Mock()
+    generator = AsyncMock()
     generator.generate.return_value = GeneratedStory(
         title="New Story",
         sentences=[GeneratedSentence(text="Hi.", translation="Привет.")],
@@ -168,7 +168,7 @@ def test_generate_uses_custom_genre() -> None:
         generator=generator,
     )
 
-    service.generate(1, "u1", "medium", 3, "ru", genre="custom", genre_custom="  pirates  ")
+    await service.generate(1, "u1", "medium", 3, "ru", genre="custom", genre_custom="  pirates  ")
 
     request = generator.generate.call_args.args[0]
     assert request.genre == "custom"

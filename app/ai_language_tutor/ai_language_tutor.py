@@ -11,10 +11,10 @@ class AILanguageTutor:
     def __init__(self, chat_generator: ChatGenerator) -> None:
         self.__chat_generator = chat_generator
 
-    def generate_answer(self, chat_payload: ChatPayload, prompt_text: str | None = None) -> Any | None:
+    async def generate_answer(self, chat_payload: ChatPayload, prompt_text: str | None = None) -> Any | None:
         payload = OpenRouterChatPayload(**chat_payload.model_dump())
         payload_with_prompt = self.__set_prompt(payload, prompt_text)
-        answer = self.__chat_generator.generate_dialogue(payload_with_prompt)
+        answer = await self.__chat_generator.generate_dialogue(payload_with_prompt)
         return answer
 
     def __set_prompt(self, payload: OpenRouterChatPayload, prompt_text: str | None = None) -> OpenRouterChatPayload:

@@ -1,6 +1,6 @@
 from typing import Any
 import asyncio
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 from collections.abc import Coroutine
 
 import pytest
@@ -31,43 +31,43 @@ def make_user() -> Mock:
 
 
 def test_generate_story_returns_story() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.generate.return_value = {"id": "s1", "title": "Story"}
     body = GenerateStoryRequest(deck_id=1, size="medium", level=3)
 
     assert _run(generate_story(body, make_user(), service)) == {"id": "s1", "title": "Story"}
-    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", None, None, None)
+    service.generate.assert_awaited_once_with(1, "u1", "medium", 3, "ru", None, None, None)
 
 
 def test_generate_story_passes_preset_genre() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.generate.return_value = {"id": "s1", "title": "Story"}
     body = GenerateStoryRequest(deck_id=1, genre="fantasy")
 
     _run(generate_story(body, make_user(), service))
 
-    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", "fantasy", None, None)
+    service.generate.assert_awaited_once_with(1, "u1", "medium", 3, "ru", "fantasy", None, None)
 
 
 def test_generate_story_passes_custom_genre() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.generate.return_value = {"id": "s1", "title": "Story"}
     body = GenerateStoryRequest(deck_id=1, genre="custom", genre_custom="  pirates  ")
 
     _run(generate_story(body, make_user(), service))
 
     assert body.genre_custom == "pirates"
-    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", "custom", "pirates", None)
+    service.generate.assert_awaited_once_with(1, "u1", "medium", 3, "ru", "custom", "pirates", None)
 
 
 def test_generate_story_passes_preset_id() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.generate.return_value = {"id": "s1", "title": "Story"}
     body = GenerateStoryRequest(deck_id=1, preset_id=7)
 
     _run(generate_story(body, make_user(), service))
 
-    service.generate.assert_called_once_with(1, "u1", "medium", 3, "ru", None, None, 7)
+    service.generate.assert_awaited_once_with(1, "u1", "medium", 3, "ru", None, None, 7)
 
 
 def test_generate_story_rejects_unknown_genre() -> None:
@@ -94,7 +94,7 @@ def test_generate_story_ignores_custom_text_without_custom_genre() -> None:
 
 
 def test_generate_story_deck_not_found_returns_404() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.generate.side_effect = StoryDeckNotFoundError(1)
 
     with pytest.raises(HTTPException) as exc:
@@ -103,7 +103,7 @@ def test_generate_story_deck_not_found_returns_404() -> None:
 
 
 def test_generate_story_generation_failure_returns_502() -> None:
-    service = Mock()
+    service = AsyncMock()
     service.generate.side_effect = StoryGenerationError(1)
 
     with pytest.raises(HTTPException) as exc:
@@ -166,17 +166,17 @@ def test_delete_story_returns_ok() -> None:
 
 
 def test_translate_text_returns_translation() -> None:
-    translator = Mock()
+    translator = AsyncMock()
     translator.translate_batch.return_value = [TranslatedWord(word="bank", translation="банк")]
 
     response = _run(translate_text(TranslateRequest(text="bank"), make_user(), translator))
 
     assert response.translation == "банк"
-    translator.translate_batch.assert_called_once_with([("bank", "")], source_language="en", target_language="ru")
+    translator.translate_batch.assert_awaited_once_with([("bank", "")], source_language="en", target_language="ru")
 
 
 def test_translate_text_failure_returns_502() -> None:
-    translator = Mock()
+    translator = AsyncMock()
     translator.translate_batch.return_value = []
 
     with pytest.raises(HTTPException) as exc:

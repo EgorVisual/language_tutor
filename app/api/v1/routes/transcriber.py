@@ -36,5 +36,5 @@ async def get_audio_transcribation(
     if language is not None and not is_registered(language):
         raise HTTPException(status_code=422, detail="Unknown language code")
     audio = await audio_file.read()
-    transcription = transcriber.transcribe(audio, language=language)
+    transcription = await transcriber.transcribe(audio, language=language)
     return transcription  # type: ignore[no-any-return]

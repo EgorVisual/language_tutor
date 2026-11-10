@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 from ai_language_tutor.services.decks.processing.service import DeckProcessingService
 from ai_language_tutor.services.decks.difficulty_scoring.prompt import build_difficulty_prompt
@@ -24,7 +24,7 @@ def test_difficulty_prompt_defaults_to_english_and_russian() -> None:
     assert "Russian-speaking English learners" in prompt
 
 
-def test_processing_passes_languages_to_scorer() -> None:
+async def test_processing_passes_languages_to_scorer() -> None:
     card = Mock()
     card.id = 1
     card.front = "ねこ"
@@ -36,16 +36,16 @@ def test_processing_passes_languages_to_scorer() -> None:
     card_repository.fetch_all.return_value = [card]
     deck_repository = Mock()
     deck_repository.get_by_id.return_value = Mock(id=1, language="ja")
-    scorer = Mock()
+    scorer = AsyncMock()
     scorer.score_batch.return_value = [ScoredWord(word="ねこ", score=4)]
     service = DeckProcessingService(
         card_repository=card_repository,
         deck_repository=deck_repository,
         scorer=scorer,
-        translator=Mock(),
+        translator=AsyncMock(),
     )
 
-    result = service.process_deck(
+    result = await service.process_deck(
         1,
         "u1",
         ["score"],
@@ -53,7 +53,7 @@ def test_processing_passes_languages_to_scorer() -> None:
     )
 
     assert result["scored"] == 1
-    scorer.score_batch.assert_called_once_with(
+    scorer.score_batch.assert_awaited_once_with(
         [("ねこ", "cat")],
         learning_language="ja",
         support_language="de",

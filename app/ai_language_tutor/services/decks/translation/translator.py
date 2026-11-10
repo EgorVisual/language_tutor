@@ -12,7 +12,7 @@ class TranslatedWord:
 
 class WordTranslator(ABC):
     @abstractmethod
-    def translate_batch(
+    async def translate_batch(
         self,
         words: list[tuple[str, str]],
         source_language: str = DEFAULT_LEARNING_LANGUAGE,

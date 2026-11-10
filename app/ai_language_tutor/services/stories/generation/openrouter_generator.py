@@ -21,17 +21,17 @@ class OpenRouterStoryGenerator(StoryGenerator):
         self._model = model or (SETTINGS.OPENROUTER.DEFAULT_MODEL or "openrouter/free")
         self._max_attempts = max_attempts
 
-    def generate(self, request: StoryRequest) -> GeneratedStory | None:
+    async def generate(self, request: StoryRequest) -> GeneratedStory | None:
         prompt = build_story_prompt(request)
         for _attempt in range(self._max_attempts):
-            story = self._generate_once(prompt, request.language)
+            story = await self._generate_once(prompt, request.language)
             if story is not None:
                 return story
         return None
 
-    def _generate_once(self, prompt: str, language: str) -> GeneratedStory | None:
+    async def _generate_once(self, prompt: str, language: str) -> GeneratedStory | None:
         try:
-            completion = openrouter_client.chat.completions.create(
+            completion = await openrouter_client.chat.completions.create(
                 model=self._model,
                 messages=[
                     {

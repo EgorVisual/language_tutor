@@ -101,7 +101,7 @@ async def process_deck(
     processing_service: DeckProcessingService = Depends(get_deck_processing_service),  # noqa: B008
 ) -> ProcessDeckResponse:
     try:
-        result = processing_service.process_deck(
+        result = await processing_service.process_deck(
             deck_id,
             current_user.id,
             operations=list(body.operations),

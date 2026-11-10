@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 import pytest
 from sqlalchemy import text
@@ -45,12 +45,12 @@ def _create_preset(
         return preset
 
 
-def _build_service(db_engine: Engine, deck_id: int, deck_language: str = "en") -> tuple[StoryService, Mock]:
+def _build_service(db_engine: Engine, deck_id: int, deck_language: str = "en") -> tuple[StoryService, AsyncMock]:
     deck_repo = Mock()
     deck_repo.get_by_id.return_value = Mock(id=deck_id, language=deck_language)
     card_repo = Mock()
     card_repo.fetch_all.return_value = []
-    generator = Mock()
+    generator = AsyncMock()
     generator.generate.return_value = GeneratedStory(
         title="The Lighthouse",
         sentences=[GeneratedSentence(text="A storm came.", translation="Пришла буря.")],
@@ -62,50 +62,50 @@ def _build_service(db_engine: Engine, deck_id: int, deck_language: str = "en") -
         preset_repository=StoryPresetRepository(db_engine),
         generator=generator,
         card_service=Mock(),
-        translator=Mock(),
+        translator=AsyncMock(),
     )
     return service, generator
 
 
-def test_generate_with_preset_applies_instruction_and_saves_id(db_engine: Engine) -> None:
+async def test_generate_with_preset_applies_instruction_and_saves_id(db_engine: Engine) -> None:
     deck_id = _create_deck(db_engine)
     preset = _create_preset(db_engine, "Past tenses", "Use past tenses everywhere.")
     service, generator = _build_service(db_engine, deck_id)
 
-    result = service.generate(deck_id, "u1", "medium", 3, "ru", preset_id=preset.id)
+    result = await service.generate(deck_id, "u1", "medium", 3, "ru", preset_id=preset.id)
 
     request = generator.generate.call_args.args[0]
     assert request.preset_instruction == "Use past tenses everywhere."
     assert result["preset_id"] == preset.id
 
 
-def test_generate_with_unknown_preset_returns_404(db_engine: Engine) -> None:
+async def test_generate_with_unknown_preset_returns_404(db_engine: Engine) -> None:
     deck_id = _create_deck(db_engine)
     service, _ = _build_service(db_engine, deck_id)
 
     with pytest.raises(StoryPresetNotFoundError):
-        service.generate(deck_id, "u1", "medium", 3, "ru", preset_id=999)
+        await service.generate(deck_id, "u1", "medium", 3, "ru", preset_id=999)
 
 
-def test_generate_with_foreign_preset_returns_404(db_engine: Engine) -> None:
+async def test_generate_with_foreign_preset_returns_404(db_engine: Engine) -> None:
     deck_id = _create_deck(db_engine)
     preset = _create_preset(db_engine, "Foreign", "Prompt.", user_id="other-user")
     service, _ = _build_service(db_engine, deck_id)
 
     with pytest.raises(StoryPresetNotFoundError):
-        service.generate(deck_id, "u1", "medium", 3, "ru", preset_id=preset.id)
+        await service.generate(deck_id, "u1", "medium", 3, "ru", preset_id=preset.id)
 
 
-def test_generate_with_preset_of_other_language_returns_422(db_engine: Engine) -> None:
+async def test_generate_with_preset_of_other_language_returns_422(db_engine: Engine) -> None:
     deck_id = _create_deck(db_engine)
     preset = _create_preset(db_engine, "Spanish focus", "Use subjunctive.", language="es")
     service, _ = _build_service(db_engine, deck_id, deck_language="en")
 
     with pytest.raises(StoryPresetLanguageMismatchError):
-        service.generate(deck_id, "u1", "medium", 3, "ru", preset_id=preset.id)
+        await service.generate(deck_id, "u1", "medium", 3, "ru", preset_id=preset.id)
 
 
-def test_deleting_preset_nulls_story_reference(db_engine: Engine) -> None:
+async def test_deleting_preset_nulls_story_reference(db_engine: Engine) -> None:
     with db_engine.connect() as conn:
         conn.execute(text("PRAGMA foreign_keys = ON"))
     with db_engine.begin() as conn:
@@ -116,7 +116,7 @@ def test_deleting_preset_nulls_story_reference(db_engine: Engine) -> None:
     preset = _create_preset(db_engine, "Past tenses", "Use past tenses.")
     service, _ = _build_service(db_engine, deck_id)
 
-    generated = service.generate(deck_id, "u1", "medium", 3, "ru", preset_id=preset.id)
+    generated = await service.generate(deck_id, "u1", "medium", 3, "ru", preset_id=preset.id)
     story_id = generated["id"]
 
     repository = StoryPresetRepository(db_engine)

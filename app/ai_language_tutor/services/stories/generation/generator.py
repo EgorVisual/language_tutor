@@ -36,7 +36,7 @@ class StoryRequest:
 
 class StoryGenerator(ABC):
     @abstractmethod
-    def generate(self, request: StoryRequest) -> GeneratedStory | None:
+    async def generate(self, request: StoryRequest) -> GeneratedStory | None:
         """Генерирует историю по параметрам запроса.
 
         Возвращает None, если получить валидную историю не удалось.

@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 from sqlalchemy.engine import Engine
 from ai_language_tutor.domain.deck import Deck
@@ -16,7 +16,7 @@ def build_service(db_engine: Engine, deck_id: int) -> StoryService:
     deck_repo.get_by_id.return_value = Mock(id=deck_id, language="en")
     card_repo = Mock()
     card_repo.fetch_all.return_value = []
-    generator = Mock()
+    generator = AsyncMock()
     generator.generate.return_value = GeneratedStory(
         title="The Lighthouse",
         sentences=[GeneratedSentence(text="A storm came.", translation="Пришла буря.")],
@@ -28,7 +28,7 @@ def build_service(db_engine: Engine, deck_id: int) -> StoryService:
         preset_repository=StoryPresetRepository(db_engine),
         generator=generator,
         card_service=Mock(),
-        translator=Mock(),
+        translator=AsyncMock(),
     )
 
 
@@ -38,11 +38,11 @@ def create_deck(db_engine: Engine) -> int:
         return int(result.inserted_primary_key[0])
 
 
-def test_generated_genre_is_saved_listed_and_returned(db_engine: Engine) -> None:
+async def test_generated_genre_is_saved_listed_and_returned(db_engine: Engine) -> None:
     deck_id = create_deck(db_engine)
     service = build_service(db_engine, deck_id)
 
-    generated = service.generate(deck_id, "u1", "medium", 3, "ru", genre="fantasy")
+    generated = await service.generate(deck_id, "u1", "medium", 3, "ru", genre="fantasy")
     story_id = generated["id"]
 
     assert generated["genre"] == "fantasy"
@@ -53,11 +53,11 @@ def test_generated_genre_is_saved_listed_and_returned(db_engine: Engine) -> None
     assert fetched["genre"] == "fantasy"
 
 
-def test_custom_genre_is_saved_with_its_text(db_engine: Engine) -> None:
+async def test_custom_genre_is_saved_with_its_text(db_engine: Engine) -> None:
     deck_id = create_deck(db_engine)
     service = build_service(db_engine, deck_id)
 
-    generated = service.generate(deck_id, "u1", "medium", 3, "ru", genre="custom", genre_custom="pirates")
+    generated = await service.generate(deck_id, "u1", "medium", 3, "ru", genre="custom", genre_custom="pirates")
 
     assert generated["genre"] == "custom"
     assert generated["genre_custom"] == "pirates"

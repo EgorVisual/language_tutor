@@ -39,7 +39,7 @@ class DeckProcessingService:
         self._translator = translator
         self._batch_size = batch_size
 
-    def process_deck(
+    async def process_deck(
         self,
         deck_id: int,
         user_id: str,
@@ -72,8 +72,8 @@ class DeckProcessingService:
             else []
         )
 
-        scored, score_failed = self._score_cards(score_cards, source_language, support_language)
-        translated, translate_failed = self._translate_cards(translate_cards, source_language, support_language)
+        scored, score_failed = await self._score_cards(score_cards, source_language, support_language)
+        translated, translate_failed = await self._translate_cards(translate_cards, source_language, support_language)
 
         total = len({card.id for card in score_cards} | {card.id for card in translate_cards})
         return {
@@ -98,7 +98,7 @@ class DeckProcessingService:
             selected = selected[:limit]
         return selected
 
-    def _score_cards(
+    async def _score_cards(
         self,
         cards: list[Card],
         learning_language: str,
@@ -107,7 +107,7 @@ class DeckProcessingService:
         scored = 0
         failed = 0
         for batch in self._batches(cards):
-            results = self._scorer.score_batch(
+            results = await self._scorer.score_batch(
                 [(card.front, card.back) for card in batch],
                 learning_language=learning_language,
                 support_language=support_language,
@@ -122,7 +122,7 @@ class DeckProcessingService:
                     scored += 1
         return scored, failed
 
-    def _translate_cards(
+    async def _translate_cards(
         self,
         cards: list[Card],
         source_language: str,
@@ -131,7 +131,7 @@ class DeckProcessingService:
         translated = 0
         failed = 0
         for batch in self._batches(cards):
-            results = self._translator.translate_batch(
+            results = await self._translator.translate_batch(
                 [(card.front, card.back) for card in batch],
                 source_language=source_language,
                 target_language=support_language,

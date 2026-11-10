@@ -57,7 +57,7 @@ class StoryService:
         self._gamification_service = gamification_service or GamificationService()
         self._activity_log_service = activity_log_service or ActivityLogService()
 
-    def generate(
+    async def generate(
         self,
         deck_id: int,
         user_id: str,
@@ -107,7 +107,7 @@ class StoryService:
             language=language,
             translation_language=support_language,
         )
-        generated = self._generator.generate(request)
+        generated = await self._generator.generate(request)
         if generated is None:
             raise StoryGenerationError(deck_id)
 

@@ -21,7 +21,7 @@ class OpenRouterDifficultyScorer(DifficultyScorer):
     def __init__(self, model: str | None = None) -> None:
         self._model = model or (SETTINGS.OPENROUTER.DEFAULT_MODEL or "openrouter/free")
 
-    def score_batch(
+    async def score_batch(
         self,
         words: list[tuple[str, str]],
         learning_language: str = DEFAULT_LEARNING_LANGUAGE,
@@ -31,7 +31,7 @@ class OpenRouterDifficultyScorer(DifficultyScorer):
             return []
         prompt = build_difficulty_prompt(words, learning_language, support_language)
         try:
-            completion = openrouter_client.chat.completions.create(
+            completion = await openrouter_client.chat.completions.create(
                 model=self._model,
                 messages=[
                     {"role": "system", "content": "You are a precise JSON-returning assistant."},

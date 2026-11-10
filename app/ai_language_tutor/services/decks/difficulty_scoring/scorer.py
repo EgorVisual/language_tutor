@@ -15,7 +15,7 @@ class ScoredWord:
 
 class DifficultyScorer(ABC):
     @abstractmethod
-    def score_batch(
+    async def score_batch(
         self,
         words: list[tuple[str, str]],
         learning_language: str = DEFAULT_LEARNING_LANGUAGE,

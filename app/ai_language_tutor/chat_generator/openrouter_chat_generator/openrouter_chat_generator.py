@@ -12,9 +12,9 @@ class OpenRouterChatGenerator(ChatGenerator):
 
         self.__logger = logger
 
-    def generate_dialogue(self, chat_payload: OpenRouterChatPayload) -> ChatCompletion | None:
+    async def generate_dialogue(self, chat_payload: OpenRouterChatPayload) -> ChatCompletion | None:
         try:
-            completion = openrouter_client.chat.completions.create(
+            completion = await openrouter_client.chat.completions.create(
                 model=chat_payload.model_name,
                 messages=chat_payload.messages,
                 stream=chat_payload.streaming,
