@@ -8,6 +8,7 @@ from api.v1.routes import (
     activity,
     settings,
     languages,
+    statistics,
     transcriber,
     gamification,
     conversations,
@@ -29,3 +30,4 @@ router.include_router(stories.router)
 router.include_router(story_presets.router)
 router.include_router(gamification.router)
 router.include_router(activity.router)
+router.include_router(statistics.router)

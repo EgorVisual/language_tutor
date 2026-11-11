@@ -2460,6 +2460,135 @@
             min-height: 0;
         }
 
+        .stats-view {
+            flex: 1;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .stats-modules {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .stats-module {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px;
+        }
+
+        .stats-module-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .stats-module-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .stats-chart {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px;
+        }
+
+        .stats-chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .stats-chart-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .stats-period-switcher {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .stats-period-btn {
+            padding: 4px 9px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-full);
+            background: var(--bg);
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .stats-period-btn.active {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+
+        .stats-chart-body {
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 150px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+
+        .stats-bar-wrap {
+            flex: 1 0 auto;
+            min-width: 12px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+        }
+
+        .stats-bar {
+            width: 100%;
+            max-width: 18px;
+            background: var(--primary);
+            border-radius: 3px 3px 0 0;
+        }
+
+        .stats-bar-label {
+            font-size: 9px;
+            color: var(--text-muted);
+            line-height: 1;
+        }
+
+        .stats-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 28px 16px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        body.stats-active .sidebar {
+            display: none !important;
+        }
+
         .deck-chip-bar {
             display: flex;
             gap: 8px;
@@ -3984,6 +4113,10 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="16" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v14"/></svg>
                         <span class="tab-label" data-i18n="nav.decks">Decks</span>
                     </button>
+                    <button class="tab" data-tab="stats" role="tab" aria-selected="false" aria-controls="stats-view" data-i18n-title="nav.stats" data-i18n-aria-label="nav.stats" title="Stats" aria-label="Stats">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 15l4-6 4 3 4-7"/></svg>
+                        <span class="tab-label" data-i18n="nav.stats">Stats</span>
+                    </button>
                 </nav>
                 <div class="header-actions">
                     <button class="xp-gauge" id="xp-gauge" type="button" title="Daily XP goal" hidden>
@@ -4192,6 +4325,23 @@
                         </div>
                     </div>
                     <div class="story-list" id="stories-list"></div>
+                </div>
+            </div>
+
+            <div class="stats-view" id="stats-view" role="tabpanel" hidden>
+                <div class="gam-stats">
+                    <span class="gam-stat"><strong id="stats-level">1</strong><span class="gam-stat-label">Уровень</span></span>
+                    <span class="gam-stat"><strong id="stats-xp">0</strong><span class="gam-stat-label">XP</span></span>
+                    <span class="gam-stat"><strong id="stats-streak">0</strong><span class="gam-stat-label">Серия</span></span>
+                    <span class="gam-stat"><strong id="stats-freezes">0</strong><span class="gam-stat-label">Заморозки</span></span>
+                </div>
+                <div class="stats-modules" id="stats-modules"></div>
+                <div class="stats-chart">
+                    <div class="stats-chart-header">
+                        <span class="stats-chart-title">Активность</span>
+                        <div class="stats-period-switcher" id="stats-period-switcher"></div>
+                    </div>
+                    <div class="stats-chart-body" id="stats-chart-body"></div>
                 </div>
             </div>
         </div>
@@ -4635,6 +4785,15 @@
         const xpGaugeValue = document.getElementById('xp-gauge-value');
         const gamificationModal = document.getElementById('gamification-modal');
         const gamificationClose = document.getElementById('gamification-close');
+
+        const statsView = document.getElementById('stats-view');
+        const statsLevel = document.getElementById('stats-level');
+        const statsXp = document.getElementById('stats-xp');
+        const statsStreak = document.getElementById('stats-streak');
+        const statsFreezes = document.getElementById('stats-freezes');
+        const statsModules = document.getElementById('stats-modules');
+        const statsPeriodSwitcher = document.getElementById('stats-period-switcher');
+        const statsChartBody = document.getElementById('stats-chart-body');
 
         var authMode = 'login';
         var currentUser = null;
@@ -6106,6 +6265,131 @@
             xpGauge.title = goal != null ? xpToday + ' / ' + goal + ' XP' : 'Set daily XP goal';
         }
 
+        var STATS_PERIODS = [
+            ['7d', '7 дней'],
+            ['30d', '30 дней'],
+            ['90d', '90 дней'],
+            ['365d', '365 дней'],
+            ['all', 'Всё время']
+        ];
+
+        function buildPeriodSwitcher() {
+            statsPeriodSwitcher.innerHTML = '';
+            STATS_PERIODS.forEach(function(entry) {
+                var btn = document.createElement('button');
+                btn.className = 'stats-period-btn' + (entry[0] === '7d' ? ' active' : '');
+                btn.textContent = entry[1];
+                btn.dataset.period = entry[0];
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.stats-period-btn').forEach(function(b) {
+                        b.classList.remove('active');
+                    });
+                    btn.classList.add('active');
+                    loadStatisticsActivity(entry[0]);
+                });
+                statsPeriodSwitcher.appendChild(btn);
+            });
+        }
+
+        function loadStatistics() {
+            fetch('/api/v1/statistics/')
+                .then(function(r) {
+                    if (!r.ok) throw new Error('statistics fetch failed');
+                    return r.json();
+                })
+                .then(function(data) { renderStatisticsSummary(data); })
+                .catch(function(err) { console.error('Failed to load statistics:', err); });
+            loadStatisticsActivity('7d');
+        }
+
+        function renderStatisticsSummary(data) {
+            if (!data) return;
+            statsLevel.textContent = data.level != null ? data.level : 1;
+            statsXp.textContent = data.total_xp != null ? data.total_xp : 0;
+            statsStreak.textContent = data.current_streak != null ? data.current_streak : 0;
+            statsFreezes.textContent = data.freezes_available != null ? data.freezes_available : 0;
+            renderStatsModules(data);
+        }
+
+        function renderStatsModules(data) {
+            statsModules.innerHTML = '';
+            var modules = [
+                { title: 'Чат', items: [['Диалоги', data.chat.dialogues], ['Сообщения', data.chat.messages]] },
+                {
+                    title: 'Карточки',
+                    items: [
+                        ['Всего', data.cards.total],
+                        ['Новые', data.cards.new],
+                        ['Изученные', data.cards.learning],
+                        ['Просроченные', data.cards.due],
+                        ['Повторения', data.cards.reviews]
+                    ]
+                },
+                { title: 'Истории', items: [['Прочитано', data.stories.read]] }
+            ];
+            modules.forEach(function(module) {
+                var block = document.createElement('div');
+                block.className = 'stats-module';
+                var title = document.createElement('div');
+                title.className = 'stats-module-title';
+                title.textContent = module.title;
+                block.appendChild(title);
+                var grid = document.createElement('div');
+                grid.className = 'stats-module-grid';
+                module.items.forEach(function(item) {
+                    var chip = document.createElement('span');
+                    chip.className = 'stat-chip';
+                    chip.textContent = item[0] + ': ' + item[1];
+                    grid.appendChild(chip);
+                });
+                block.appendChild(grid);
+                statsModules.appendChild(block);
+            });
+        }
+
+        function loadStatisticsActivity(period) {
+            fetch('/api/v1/statistics/activity?period=' + encodeURIComponent(period))
+                .then(function(r) {
+                    if (!r.ok) throw new Error('activity fetch failed');
+                    return r.json();
+                })
+                .then(function(data) { renderActivityChart(data.points); })
+                .catch(function(err) { console.error('Failed to load activity:', err); });
+        }
+
+        function renderActivityChart(points) {
+            statsChartBody.innerHTML = '';
+            if (!points || !points.length) {
+                var empty = document.createElement('div');
+                empty.className = 'stats-empty';
+                empty.textContent = 'Пока нет данных';
+                statsChartBody.appendChild(empty);
+                return;
+            }
+            var maxXp = 0;
+            points.forEach(function(p) { if (p.xp > maxXp) maxXp = p.xp; });
+            points.forEach(function(p) {
+                var wrap = document.createElement('div');
+                wrap.className = 'stats-bar-wrap';
+                var bar = document.createElement('div');
+                bar.className = 'stats-bar';
+                bar.style.height = (maxXp > 0 ? Math.round((p.xp / maxXp) * 100) : 0) + '%';
+                if (p.xp > 0) bar.title = p.date + ': ' + p.xp + ' XP';
+                var label = document.createElement('span');
+                label.className = 'stats-bar-label';
+                label.textContent = dayOfMonth(p.date);
+                wrap.appendChild(bar);
+                wrap.appendChild(label);
+                statsChartBody.appendChild(wrap);
+            });
+        }
+
+        function dayOfMonth(iso) {
+            var parts = String(iso).split('-');
+            if (parts.length !== 3) return iso;
+            return String(parseInt(parts[2], 10));
+        }
+
         function saveGamificationGoal(value) {
             fetch('/api/v1/gamification/daily-goal', {
                 method: 'PUT',
@@ -6440,24 +6724,34 @@
 
         function switchTab(tab) {
             var isChat = tab === 'chat';
+            var isDeck = tab === 'deck';
+            var isStats = tab === 'stats';
             document.querySelectorAll('.tab').forEach(function(btn) {
                 var selected = btn.dataset.tab === tab;
                 btn.classList.toggle('active', selected);
                 btn.setAttribute('aria-selected', String(selected));
             });
             document.getElementById('chat-view').hidden = !isChat;
-            deckView.hidden = isChat;
-            document.body.classList.toggle('deck-active', !isChat);
-            if (isChat) closeDeckPanel();
-            if (!isChat) {
+            deckView.hidden = !isDeck;
+            statsView.hidden = !isStats;
+            document.body.classList.toggle('deck-active', isDeck);
+            document.body.classList.toggle('stats-active', isStats);
+            if (isChat) {
+                closeDeckPanel();
+                stopDeckRefreshTimer();
+            } else {
                 closeSidebar();
+                stopDeckRefreshTimer();
+            }
+            if (isDeck) {
                 decksModule.hidden = false;
                 cardsModule.hidden = true;
                 storiesModule.hidden = true;
                 loadDecks();
                 startDeckRefreshTimer();
-            } else {
-                stopDeckRefreshTimer();
+            }
+            if (isStats) {
+                loadStatistics();
             }
         }
 
@@ -9143,6 +9437,7 @@
 
         bindCompositionSlider();
         bindDifficultyFocus();
+        buildPeriodSwitcher();
 
         uiReady.then(checkAuth);
     </script>
