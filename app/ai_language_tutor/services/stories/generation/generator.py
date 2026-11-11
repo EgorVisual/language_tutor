@@ -14,9 +14,17 @@ class GeneratedSentence:
 
 
 @dataclass(frozen=True)
+class GeneratedQuestion:
+    question: str
+    options: list[str]
+    answer_index: int
+
+
+@dataclass(frozen=True)
 class GeneratedStory:
     title: str
     sentences: list[GeneratedSentence]
+    questions: list[GeneratedQuestion] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -32,6 +40,7 @@ class StoryRequest:
     preset_instruction: str = ""
     language: str = DEFAULT_LEARNING_LANGUAGE
     translation_language: str = DEFAULT_SUPPORT_LANGUAGE
+    question_count: int = 0
 
 
 class StoryGenerator(ABC):

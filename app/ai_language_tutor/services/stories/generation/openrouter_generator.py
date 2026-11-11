@@ -1,3 +1,5 @@
+import random
+
 from core.config import SETTINGS
 from core.log_config import logger
 from core.openrouter import openrouter_client
@@ -8,6 +10,7 @@ from ai_language_tutor.services.stories.generation.generator import (
     StoryRequest,
     GeneratedStory,
     StoryGenerator,
+    GeneratedQuestion,
     GeneratedSentence,
 )
 
@@ -24,12 +27,12 @@ class OpenRouterStoryGenerator(StoryGenerator):
     async def generate(self, request: StoryRequest) -> GeneratedStory | None:
         prompt = build_story_prompt(request)
         for _attempt in range(self._max_attempts):
-            story = await self._generate_once(prompt, request.language)
+            story = await self._generate_once(prompt, request.language, request.question_count)
             if story is not None:
                 return story
         return None
 
-    async def _generate_once(self, prompt: str, language: str) -> GeneratedStory | None:
+    async def _generate_once(self, prompt: str, language: str, question_count: int) -> GeneratedStory | None:
         try:
             completion = await openrouter_client.chat.completions.create(
                 model=self._model,
@@ -50,10 +53,10 @@ class OpenRouterStoryGenerator(StoryGenerator):
             return None
 
         raw = completion.choices[0].message.content if completion.choices else None
-        return self._parse(raw or "")
+        return self._parse(raw or "", question_count)
 
     @staticmethod
-    def _parse(raw: str) -> GeneratedStory | None:
+    def _parse(raw: str, question_count: int) -> GeneratedStory | None:
         payload = parse_json_object(raw)
         title = str(payload.get("title", "")).strip()
         if not title:
@@ -70,4 +73,44 @@ class OpenRouterStoryGenerator(StoryGenerator):
             if not text or not translation:
                 return None
             sentences.append(GeneratedSentence(text=text, translation=translation))
-        return GeneratedStory(title=title, sentences=sentences)
+
+        questions = OpenRouterStoryGenerator._parse_questions(payload.get("questions"), question_count)
+        if questions is None:
+            return None
+        return GeneratedStory(title=title, sentences=sentences, questions=questions)
+
+    @staticmethod
+    def _parse_questions(raw_questions: object, question_count: int) -> list[GeneratedQuestion] | None:
+        if question_count <= 0:
+            return []
+        if not isinstance(raw_questions, list) or len(raw_questions) != question_count:
+            return None
+        questions: list[GeneratedQuestion] = []
+        for item in raw_questions:
+            if not isinstance(item, dict):
+                return None
+            question = str(item.get("question", "")).strip()
+            options = item.get("options")
+            if not question or not isinstance(options, list) or len(options) != 4:
+                return None
+            cleaned_options = [str(option).strip() for option in options]
+            if any(not option for option in cleaned_options):
+                return None
+            answer_index = item.get("answer_index")
+            if not isinstance(answer_index, int) or answer_index not in (0, 1, 2, 3):
+                return None
+            shuffled_options, shuffled_index = OpenRouterStoryGenerator._shuffle_options(cleaned_options, answer_index)
+            questions.append(
+                GeneratedQuestion(question=question, options=shuffled_options, answer_index=shuffled_index)
+            )
+        return questions
+
+    @staticmethod
+    def _shuffle_options(options: list[str], answer_index: int) -> tuple[list[str], int]:
+        correct = options[answer_index]
+        distractors = [option for index, option in enumerate(options) if index != answer_index]
+        random.shuffle(distractors)
+        position = random.randint(0, len(options) - 1)  # noqa: S311
+        shuffled = distractors.copy()
+        shuffled.insert(position, correct)
+        return shuffled, position

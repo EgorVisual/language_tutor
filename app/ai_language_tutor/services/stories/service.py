@@ -1,5 +1,6 @@
 from typing import Any
 
+from ai_language_tutor.domain.story.model import StoryStatus
 from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.activity.service import ActivityLogService
@@ -13,6 +14,7 @@ from ai_language_tutor.services.decks.translation.translator import WordTranslat
 from ai_language_tutor.services.stories.generation.generator import StoryRequest, StoryGenerator
 from ai_language_tutor.services.stories.mappers.story_mapper import story_to_dict, story_summary_to_dict
 from ai_language_tutor.domain.repositories.story_preset_repository import StoryPresetRepository
+from ai_language_tutor.domain.repositories.story_quiz_question_count_repository import StoryQuizQuestionCountRepository
 
 
 RECENT_TITLES_LIMIT = 5
@@ -34,6 +36,10 @@ class StoryPresetLanguageMismatchError(Exception):
     pass
 
 
+class StoryQuizNotAvailableError(Exception):
+    pass
+
+
 class StoryService:
     def __init__(
         self,
@@ -46,6 +52,7 @@ class StoryService:
         translator: WordTranslator,
         gamification_service: GamificationService | None = None,
         activity_log_service: ActivityLogService | None = None,
+        quiz_question_count_repository: StoryQuizQuestionCountRepository | None = None,
     ) -> None:
         self._story_repository = story_repository
         self._card_repository = card_repository
@@ -56,6 +63,7 @@ class StoryService:
         self._translator = translator
         self._gamification_service = gamification_service
         self._activity_log_service = activity_log_service
+        self._quiz_question_count_repository = quiz_question_count_repository
 
     async def generate(
         self,
@@ -87,6 +95,10 @@ class StoryService:
         recent_titles = await self._story_repository.fetch_recent_titles(deck_id, RECENT_TITLES_LIMIT)
         picked_genre, setting, tone = pick_variety()
 
+        question_count = 0
+        if self._quiz_question_count_repository is not None:
+            question_count = await self._quiz_question_count_repository.get_count(size)
+
         custom_theme = ""
         if genre == "custom" and genre_custom and genre_custom.strip():
             picked_genre = "custom"
@@ -106,6 +118,7 @@ class StoryService:
             preset_instruction=preset_instruction,
             language=language,
             translation_language=support_language,
+            question_count=question_count,
         )
         generated = await self._generator.generate(request)
         if generated is None:
@@ -118,6 +131,10 @@ class StoryService:
             level=level,
             sentences=[{"text": s.text, "translation": s.translation} for s in generated.sentences],
             target_words=target_words,
+            questions=[
+                {"question": q.question, "options": q.options, "answer_index": q.answer_index}
+                for q in generated.questions
+            ],
             language=language,
             translation_language=support_language,
             genre=picked_genre,
@@ -141,13 +158,56 @@ class StoryService:
         story = await self._story_repository.get_by_id_for_user(story_id, user_id)
         if story is None:
             return None
-        if self._gamification_service is None:
-            raise RuntimeError("gamification_service is not configured")
         if self._activity_log_service is None:
             raise RuntimeError("activity_log_service is not configured")
-        xp_gained = await self._gamification_service.award_story_read(user_id, story.id, story.size)
         await self._activity_log_service.record_story_read(user_id, story.id)
-        return {"story_id": story.id, "xp_gained": xp_gained}
+        return {"story_id": story.id, "xp_gained": 0}
+
+    async def submit_quiz(
+        self,
+        story_id: str,
+        user_id: str,
+        answers: list[dict[str, int]],
+    ) -> dict[str, Any] | None:
+        story = await self._story_repository.get_by_id_for_user(story_id, user_id)
+        if story is None:
+            return None
+        questions = story.questions or []
+        if not questions:
+            raise StoryQuizNotAvailableError(story_id)
+
+        answer_map: dict[int, int] = {}
+        for answer in answers:
+            question_index = answer.get("question_index")
+            option_index = answer.get("option_index")
+            if isinstance(question_index, int) and isinstance(option_index, int):
+                answer_map[question_index] = option_index
+
+        errors = 0
+        for index, question in enumerate(questions):
+            correct_index = question.get("answer_index")
+            if index not in answer_map or answer_map[index] != correct_index:
+                errors += 1
+
+        passed = errors <= 1
+        story_status = StoryStatus.PASSED if passed else StoryStatus.LEARNING
+        story.status = story_status.value
+
+        xp_gained = 0
+        if passed:
+            if self._gamification_service is None:
+                raise RuntimeError("gamification_service is not configured")
+            xp_gained = await self._gamification_service.award_story_read(user_id, story.id, story.size)
+        else:
+            await self._story_repository.save(story)
+
+        return {
+            "story_id": story.id,
+            "passed": passed,
+            "status": story_status.value,
+            "errors": errors,
+            "xp_gained": xp_gained,
+        }
 
     async def delete_story(self, story_id: str, user_id: str) -> bool:
         story = await self._story_repository.get_by_id_for_user(story_id, user_id)

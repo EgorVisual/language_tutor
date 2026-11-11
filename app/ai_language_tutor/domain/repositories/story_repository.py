@@ -22,6 +22,7 @@ class StoryRepository:
         genre: str | None = None,
         genre_custom: str | None = None,
         preset_id: int | None = None,
+        questions: list[dict[str, object]] | None = None,
     ) -> Story:
         story = Story(
             deck_id=deck_id,
@@ -30,6 +31,7 @@ class StoryRepository:
             level=level,
             sentences=sentences,
             target_words=target_words,
+            questions=questions or [],
             language=language,
             translation_language=translation_language,
             genre=genre,
@@ -76,3 +78,9 @@ class StoryRepository:
         await self._session.delete(story)
         await self._session.commit()
         return True
+
+    async def save(self, story: Story) -> Story:
+        self._session.add(story)
+        await self._session.commit()
+        await self._session.refresh(story)
+        return story

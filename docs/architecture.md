@@ -112,6 +112,18 @@ Blur блюрит ТОЛЬКО новые сообщения при включё
 - `Difficulty` остаётся одним числом; при смене `support_language` оценки не пересчитываются — только явный `process` с `overwrite_all=true`.
 - Alembic-ревизия `c7e2b4a91d38` (поверх `4b2cf6d78b86`) добавляет языковые поля и конвертирует legacy-данные; логика конвертации — `ai_language_tutor/domain/data_migrations.py` + `tests/unit/test_data_migrations.py`.
 
+## Истории и квиз на понимание
+
+После прочтения AI-истории пользователь проходит квиз: вопросы с 4 вариантами ответа, один верный. Вопросы формируются в том же LLM-запросе, что и текст истории, и сохраняются вместе с ней.
+
+- `Story.questions` — JSONB `[{"question", "options": [4], "answer_index": 0..3}]`. Вопросы неизменны после генерации; `answer_index` не отдаётся клиенту при чтении (`GET /stories/{id}` возвращает только `question` + `options`).
+- `Story.status` — `new` (по умолчанию для новых историй) / `passed` / `learning`; для историй, созданных до внедрения квиза, `status = null`, вопросов нет, квиз недоступен.
+- Оценка: `POST /stories/{id}/quiz/submit` с `{answers: [{question_index, option_index}]}`. ≤ 1 ошибки → `passed` + XP за размер истории (15/25/40); ≥ 2 ошибок → `learning`, ответы на фронте сбрасываются, повтор без ограничений.
+- XP за историю начисляется однократно и только за успешное прохождение квиза (идемпотентность по `dedup_key = story_id` через `XpEvent`). `complete_story` больше не начисляет XP — только пишет активность `story_read` (`ActivityLogService.record_story_read`).
+- Количество вопросов настраивается в админке (`StoryQuizQuestionCount`, таблица `story_quiz_question_count`, key по `size` → N). Дефолты: `small = 5`, `medium = 10`, `large = 15`. Настройка влияет только на новые генерации.
+- Генерация: промпт (`prompt.py`) требует ровно N вопросов; парсер (`openrouter_generator.py`) валидирует структуру (ровно N, 4 варианта, `answer_index` в 0–3) в общем цикле до 3 попыток; при невалидном ответе история не сохраняется.
+
+
 ## Аутентификация и изоляция данных
 
 Открытый self-signup по email/паролю (bcrypt). Сессия — HttpOnly-cookie `session_id` + серверная таблица `sessions` (хранится хеш токена, TTL 30 дней). Пароли хешируются `bcrypt`, токены — `secrets.token_urlsafe(32)`, в БД только SHA-256.

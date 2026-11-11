@@ -11,6 +11,7 @@ from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from ai_language_tutor.domain.repositories.story_repository import StoryRepository
 from ai_language_tutor.domain.repositories.story_preset_repository import StoryPresetRepository
 from ai_language_tutor.services.stories.generation.openrouter_generator import OpenRouterStoryGenerator
+from ai_language_tutor.domain.repositories.story_quiz_question_count_repository import StoryQuizQuestionCountRepository
 
 
 async def get_story_service(db: AsyncSession = Depends(get_async_db)) -> StoryService:  # noqa: B008
@@ -24,4 +25,5 @@ async def get_story_service(db: AsyncSession = Depends(get_async_db)) -> StorySe
         translator=get_word_translator(),
         gamification_service=GamificationService(db),
         activity_log_service=ActivityLogService(db),
+        quiz_question_count_repository=StoryQuizQuestionCountRepository(db),
     )

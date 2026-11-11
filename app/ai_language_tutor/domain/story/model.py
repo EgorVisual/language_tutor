@@ -1,3 +1,4 @@
+from enum import StrEnum
 import uuid
 from datetime import datetime, timezone
 
@@ -18,6 +19,19 @@ def _uuid() -> str:
 _JSON_TYPE = JSON().with_variant(JSONB, "postgresql")
 
 
+class StoryStatus(StrEnum):
+    NEW = "new"
+    PASSED = "passed"
+    LEARNING = "learning"
+
+
+DEFAULT_QUIZ_QUESTION_COUNTS: dict[str, int] = {
+    "small": 5,
+    "medium": 10,
+    "large": 15,
+}
+
+
 class Story(Base):
     __tablename__ = "stories"
 
@@ -33,7 +47,16 @@ class Story(Base):
     preset_id = Column(Integer, ForeignKey("story_presets.id", ondelete="SET NULL"), nullable=True)
     sentences = Column(_JSON_TYPE, nullable=False, default=list)
     target_words = Column(_JSON_TYPE, nullable=False, default=list)
+    questions = Column(_JSON_TYPE, nullable=False, default=list)
+    status = Column(String, nullable=True, default=StoryStatus.NEW.value)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=_now, onupdate=_now)
 
     deck = relationship("Deck")
+
+
+class StoryQuizQuestionCount(Base):
+    __tablename__ = "story_quiz_question_count"
+
+    size = Column(String, primary_key=True)
+    value = Column(Integer, nullable=False, default=1)

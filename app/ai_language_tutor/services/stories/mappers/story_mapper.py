@@ -3,6 +3,12 @@ from typing import Any
 from ai_language_tutor.domain.story import Story
 
 
+def _public_questions(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {"question": question.get("question", ""), "options": question.get("options", [])} for question in questions
+    ]
+
+
 class StoryMapper:
     @staticmethod
     def to_summary(story: Story) -> dict[str, Any]:
@@ -17,6 +23,7 @@ class StoryMapper:
             "genre": story.genre,
             "genre_custom": story.genre_custom,
             "preset_id": story.preset_id,
+            "status": story.status,
             "created_at": story.created_at.isoformat(),
         }
 
@@ -35,6 +42,8 @@ class StoryMapper:
             "preset_id": story.preset_id,
             "sentences": story.sentences or [],
             "target_words": story.target_words or [],
+            "questions": _public_questions(story.questions or []),
+            "status": story.status,
             "created_at": story.created_at.isoformat(),
         }
 

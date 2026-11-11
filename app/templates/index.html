@@ -3122,6 +3122,85 @@
             user-select: text;
         }
 
+        .story-questions {
+            margin-top: 8px;
+            border-top: 1px solid var(--assistant-border);
+            padding-top: 16px;
+        }
+
+        .story-questions-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 14px;
+        }
+
+        .story-questions-question {
+            margin-bottom: 20px;
+        }
+
+        .story-questions-question-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .story-questions-option {
+            display: block;
+            width: 100%;
+            text-align: left;
+            border: 1px solid var(--assistant-border);
+            background: var(--bg);
+            color: var(--text-primary);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .story-questions-option.selected {
+            border-color: var(--accent, #4f8cff);
+            background: rgba(79, 140, 255, 0.12);
+        }
+
+        .story-questions-result {
+            font-size: 15px;
+            color: var(--text-primary);
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--bg);
+            margin-bottom: 10px;
+        }
+
+        .story-questions-result.passed {
+            color: #1d9a4b;
+        }
+
+        .story-questions-result.learning {
+            color: var(--text-secondary);
+        }
+
+        .story-questions-finish {
+            border: none;
+            background: var(--accent, #4f8cff);
+            color: #fff;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .story-questions-finish:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+
         .frag-panel {
             position: fixed;
             z-index: 130;
@@ -4515,7 +4594,15 @@
             </div>
             <button class="story-reader-close" id="story-reader-close" data-i18n="decks.close">Close</button>
         </div>
-        <div class="story-reader-body" id="story-reader-body"></div>
+        <div class="story-reader-body" id="story-reader-body">
+            <div class="story-sentences" id="story-sentences"></div>
+            <div class="story-questions" id="story-questions" hidden>
+                <div class="story-questions-title" data-i18n="story.questions.title">Questions about the story</div>
+                <div class="story-questions-list" id="story-questions-list"></div>
+                <div class="story-questions-result" id="story-questions-result" hidden></div>
+                <button class="story-questions-finish" id="story-questions-finish" data-i18n="story.questions.finish">Finish</button>
+            </div>
+        </div>
     </div>
 
     <div class="frag-panel" id="frag-panel">
@@ -8918,6 +9005,11 @@
         var storyReaderMeta = document.getElementById('story-reader-meta');
         var storyReaderBody = document.getElementById('story-reader-body');
         var storyReaderClose = document.getElementById('story-reader-close');
+        var storySentences = document.getElementById('story-sentences');
+        var storyQuestions = document.getElementById('story-questions');
+        var storyQuestionsList = document.getElementById('story-questions-list');
+        var storyQuestionsFinish = document.getElementById('story-questions-finish');
+        var storyQuestionsResult = document.getElementById('story-questions-result');
 
         function storySizeLabel(size) {
             var label = t('story.' + size);
@@ -8931,6 +9023,8 @@
         var storyGenerating = false;
         var storyPresets = [];
         var editingPresetId = null;
+        var quizAnswers = [];
+        var quizSubmitting = false;
 
         function openStoryModal() {
             if (!currentDeckId) {
@@ -9360,17 +9454,24 @@
         function openStoryReader(story) {
             storyReader.hidden = false;
             currentStory = story;
+            quizAnswers = [];
+            quizSubmitting = false;
             storyReaderTitle.textContent = story.title || '';
             storyReaderMeta.textContent = formatStoryMeta(story);
             updateStoryLanguageBadge();
             renderStorySentences(story.sentences || []);
+            var hasQuestions = story.questions && story.questions.length > 0;
+            storyQuestions.hidden = !hasQuestions;
+            if (hasQuestions) {
+                renderStoryQuestions(story.questions);
+            }
             hideFragPanel();
             storyReader.classList.add('open');
             storyReaderBody.scrollTop = 0;
         }
 
         function renderStorySentences(sentences) {
-            storyReaderBody.innerHTML = '';
+            storySentences.innerHTML = '';
             sentences.forEach(function(sentence) {
                 var wrap = document.createElement('div');
                 wrap.className = 'story-sentence';
@@ -9405,25 +9506,113 @@
                     ru.classList.toggle('revealed');
                 });
 
-                storyReaderBody.appendChild(wrap);
+                storySentences.appendChild(wrap);
             });
         }
 
         function closeStoryReader() {
-            var storyId = currentStory ? currentStory.id : null;
+            var story = currentStory;
             storyReader.classList.remove('open');
             hideFragPanel();
             currentStory = null;
-            if (storyId) {
-                fetch("/api/v1/stories/" + storyId + "/complete", { method: 'POST' })
-                    .then(function() { loadGamification(); })
-                    .catch(function(err) {
-                        console.error('Failed to complete story:', err);
+            if (!story) return;
+            fetch("/api/v1/stories/" + story.id + "/complete", { method: 'POST' })
+                .catch(function(err) {
+                    console.error('Failed to complete story:', err);
+                });
+        }
+
+        function renderStoryQuestions(questions) {
+            storyQuestionsList.innerHTML = '';
+            storyQuestionsResult.hidden = true;
+            storyQuestionsResult.className = 'story-questions-result';
+            storyQuestionsResult.textContent = '';
+            storyQuestionsFinish.disabled = false;
+            questions.forEach(function(question, index) {
+                var block = document.createElement('div');
+                block.className = 'story-questions-question';
+
+                var text = document.createElement('div');
+                text.className = 'story-questions-question-text';
+                text.textContent = (index + 1) + '. ' + (question.question || '');
+                block.appendChild(text);
+
+                (question.options || []).forEach(function(option, optionIndex) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'story-questions-option';
+                    btn.textContent = option;
+                    btn.addEventListener('click', function() {
+                        quizAnswers[index] = optionIndex;
+                        Array.prototype.forEach.call(block.querySelectorAll('.story-questions-option'), function(o, oi) {
+                            o.classList.toggle('selected', oi === optionIndex);
+                        });
                     });
+                    block.appendChild(btn);
+                });
+
+                storyQuestionsList.appendChild(block);
+            });
+        }
+
+        function submitStoryQuestions() {
+            if (quizSubmitting) return;
+            if (!currentStory || !currentStory.questions || currentStory.questions.length === 0) return;
+            for (var i = 0; i < currentStory.questions.length; i++) {
+                if (quizAnswers[i] === undefined || quizAnswers[i] === null) {
+                    storyQuestionsResult.hidden = false;
+                    storyQuestionsResult.className = 'story-questions-result learning';
+                    storyQuestionsResult.textContent = t('story.questions.answer_all');
+                    return;
+                }
+            }
+            quizSubmitting = true;
+            storyQuestionsFinish.disabled = true;
+            var payload = currentStory.questions.map(function(_, index) {
+                return { question_index: index, option_index: quizAnswers[index] };
+            });
+            fetch("/api/v1/stories/" + currentStory.id + "/quiz/submit", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ answers: payload })
+            })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('Quiz submit failed');
+                    return r.json();
+                })
+                .then(function(result) { showQuestionsResult(result); })
+                .catch(function(err) {
+                    console.error('Quiz submit failed:', err);
+                    quizSubmitting = false;
+                    storyQuestionsFinish.disabled = false;
+                });
+        }
+
+        function showQuestionsResult(result) {
+            if (result.passed) {
+                storyQuestionsResult.className = 'story-questions-result passed';
+                storyQuestionsResult.textContent = t('story.questions.result_passed', { xp: result.xp_gained });
+                storyQuestionsResult.hidden = false;
+                storyQuestionsFinish.disabled = true;
+                quizSubmitting = false;
+                loadGamification();
+                setTimeout(function() {
+                    closeStoryReader();
+                    loadStoryList();
+                }, 1500);
+            } else {
+                quizAnswers = [];
+                quizSubmitting = false;
+                storyQuestionsFinish.disabled = false;
+                renderStoryQuestions(currentStory ? (currentStory.questions || []) : []);
+                storyQuestionsResult.className = 'story-questions-result learning';
+                storyQuestionsResult.textContent = t('story.questions.result_failed', { errors: result.errors });
+                storyQuestionsResult.hidden = false;
             }
         }
 
         storyReaderClose.addEventListener('click', closeStoryReader);
+        storyQuestionsFinish.addEventListener('click', submitStoryQuestions);
 
         storyReaderBody.addEventListener('scroll', hideFragPanel);
 

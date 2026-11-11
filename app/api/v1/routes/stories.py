@@ -12,13 +12,16 @@ from ai_language_tutor.services.stories.service import (
     StoryGenerationError,
     StoryDeckNotFoundError,
     StoryPresetNotFoundError,
+    StoryQuizNotAvailableError,
     StoryPresetLanguageMismatchError,
 )
 from ai_language_tutor.services.decks.translation.translator import WordTranslator
 
 from api.v1.scheme.stories import (
     TranslateRequest,
+    QuizSubmitRequest,
     TranslateResponse,
+    QuizSubmitResponse,
     GenerateStoryRequest,
 )
 
@@ -87,6 +90,26 @@ async def complete_story(
     if result is None:
         raise HTTPException(status_code=404, detail="Story not found")
     return result
+
+
+@router.post("/stories/{story_id}/quiz/submit", status_code=HTTPStatus.OK)
+async def submit_quiz(
+    story_id: str,
+    body: QuizSubmitRequest,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    story_service: StoryService = Depends(get_story_service),  # noqa: B008
+) -> QuizSubmitResponse:
+    try:
+        result = await story_service.submit_quiz(
+            story_id,
+            current_user.id,
+            [{"question_index": answer.question_index, "option_index": answer.option_index} for answer in body.answers],
+        )
+    except StoryQuizNotAvailableError:
+        raise HTTPException(status_code=422, detail="Story has no quiz")
+    if result is None:
+        raise HTTPException(status_code=404, detail="Story not found")
+    return QuizSubmitResponse(**result)
 
 
 @router.delete("/stories/{story_id}", status_code=HTTPStatus.OK)

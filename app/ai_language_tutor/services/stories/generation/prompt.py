@@ -207,14 +207,30 @@ def _preset_block(request: StoryRequest) -> str | None:
 def _format_block(request: StoryRequest) -> str:
     text_language = language_display_name(request.language)
     support_language = language_display_name(request.translation_language)
-    return (
-        f"- Title: 2-6 words in {text_language} that reflect the story.\n"
-        "Return ONLY a valid JSON object and nothing else - no markdown fences, no comments. Use this exact shape:\n"
-        '{"title": "<short title>", "sentences": [{"text": "<sentence in '
-        f'{text_language}>", "translation": "<translation in {support_language}>"}}]}}\n'
-        "Every sentence MUST have a non-empty 'text' and a non-empty 'translation'. "
-        "Order the sentences as the story reads."
-    )
+    question_count = request.question_count
+    lines = [
+        f"- Title: 2-6 words in {text_language} that reflect the story.",
+        (
+            f"- Write exactly {question_count} comprehension questions about the story in {text_language}. "
+            "Each question must have exactly 4 answer options (one correct answer and three plausible but "
+            "incorrect distractors). Questions and options must stay strictly within the story's content, "
+            "must not require outside knowledge, and must have exactly one unambiguous correct answer. "
+            "Mark the correct option with its index in 'answer_index' (0-3)."
+        ),
+        "Return ONLY a valid JSON object and nothing else - no markdown fences, no comments. Use this exact shape:",
+        (
+            '{"title": "<short title>", "sentences": [{"text": "<sentence in '
+            f'{text_language}>", "translation": "<translation in {support_language}>"}}], '
+            '"questions": [{"question": "<question in '
+            f'{text_language}>", "options": ["<option>", "<option>", "<option>", "<option>"], "answer_index": 0}}]}}'
+        ),
+        (
+            "Every sentence MUST have a non-empty 'text' and a non-empty 'translation'. "
+            f"There MUST be exactly {question_count} questions, each with exactly 4 non-empty options "
+            "and an 'answer_index' between 0 and 3. Order the sentences as the story reads."
+        ),
+    ]
+    return "\n".join(lines)
 
 
 def build_story_prompt(request: StoryRequest) -> str:

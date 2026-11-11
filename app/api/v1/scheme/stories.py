@@ -33,6 +33,11 @@ class StorySentence(BaseModel):
     translation: str
 
 
+class StoryQuestion(BaseModel):
+    question: str
+    options: list[str]
+
+
 class StoryResponse(BaseModel):
     id: str
     deck_id: int
@@ -46,6 +51,8 @@ class StoryResponse(BaseModel):
     preset_id: int | None = None
     sentences: list[StorySentence]
     target_words: list[str]
+    questions: list[StoryQuestion] = []
+    status: str | None = None
     created_at: str
 
 
@@ -60,7 +67,25 @@ class StorySummary(BaseModel):
     genre: str | None = None
     genre_custom: str | None = None
     preset_id: int | None = None
+    status: str | None = None
     created_at: str
+
+
+class QuizAnswer(BaseModel):
+    question_index: int
+    option_index: int
+
+
+class QuizSubmitRequest(BaseModel):
+    answers: list[QuizAnswer]
+
+
+class QuizSubmitResponse(BaseModel):
+    story_id: str
+    passed: bool
+    status: str
+    errors: int
+    xp_gained: int
 
 
 class TranslateRequest(OptionalLanguageCodeMixin):

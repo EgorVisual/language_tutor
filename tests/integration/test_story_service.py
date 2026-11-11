@@ -48,6 +48,8 @@ def make_story_mock() -> Mock:
     story.genre_custom = None
     story.preset_id = None
     story.target_words = []
+    story.questions = []
+    story.status = None
     story.created_at = datetime(2025, 1, 1, tzinfo=timezone.utc)
     return story
 
@@ -111,6 +113,7 @@ async def test_generate_builds_request_and_saves_story() -> None:
         level=3,
         sentences=[{"text": "Hi.", "translation": "Привет."}],
         target_words=[],
+        questions=[],
         language="en",
         translation_language="ru",
         genre=request.genre,

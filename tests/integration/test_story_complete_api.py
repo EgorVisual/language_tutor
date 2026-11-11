@@ -60,7 +60,7 @@ def _build_client(session: AsyncSession, async_client_factory: Callable[[FastAPI
     return async_client_factory(app)
 
 
-async def test_complete_story_awards_xp(
+async def test_complete_story_does_not_award_xp(
     session_maker: async_sessionmaker[AsyncSession], async_client_factory: Callable[[FastAPI], AsyncClient]
 ) -> None:
     async with session_maker() as session:
@@ -72,21 +72,7 @@ async def test_complete_story_awards_xp(
         assert response.status_code == 200
         body = response.json()
         assert body["story_id"] == story_id
-        assert body["xp_gained"] == 25
-
-
-async def test_complete_story_is_idempotent(
-    session_maker: async_sessionmaker[AsyncSession], async_client_factory: Callable[[FastAPI], AsyncClient]
-) -> None:
-    async with session_maker() as session:
-        story_id = await _create_user_and_story(session)
-        client = _build_client(session, async_client_factory)
-
-        first = await client.post(f"/api/v1/stories/{story_id}/complete")
-        second = await client.post(f"/api/v1/stories/{story_id}/complete")
-
-        assert first.json()["xp_gained"] == 25
-        assert second.json()["xp_gained"] == 0
+        assert body["xp_gained"] == 0
 
 
 async def test_complete_story_missing_returns_404(
