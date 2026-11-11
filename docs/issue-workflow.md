@@ -16,6 +16,7 @@
 | `ERR` | `epic:mistakes` | Ошибки |
 | `PR` | `epic:profile` | Профиль и статистика |
 | `INF` | `epic:infra` | Инфраструктура и производительность |
+| `ST` | `epic:stories` | Истории |
 
 ## Labels
 
