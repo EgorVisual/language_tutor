@@ -78,6 +78,8 @@ CHARACTERS_PER_WORD = 2
 
 
 QUALITY_CONTRACT = (
+    "- Follow one or at most two intertwined story lines; keep every detail connected to the main plot: "
+    "no digressions, no side plots, no unrelated insertions.\n"
     "- Every scene must move the plot forward: no filler description and no clichés.\n"
     "- The protagonist wants something concrete and faces a real obstacle.\n"
     "- The protagonist makes a decision with a visible consequence.\n"
@@ -114,13 +116,15 @@ def _level_block(request: StoryRequest) -> str:
     spec = _resolve_level_spec(pack, request.level)
     grammar = ", ".join(spec.grammar)
     return (
-        f"LEVEL PROFILE (level {request.level}, must follow):\n"
+        f"LEVEL PROFILE (level {request.level}, must follow strictly):\n"
         f"- CEFR target: {spec.cefr}.\n"
         f"- Sentence length: {spec.sentence_length}.\n"
         f"- Grammar: actively use these constructions across the story, not only in isolated sentences: {grammar}.\n"
         f"- Syntax: {spec.syntax}.\n"
         f"- Vocabulary: {spec.vocabulary}.\n"
-        f"- Narrative depth: {spec.narrative}."
+        f"- Narrative depth: {spec.narrative}.\n"
+        "- Keep vocabulary, grammar and sentence length strictly within this level profile; "
+        "the only permitted exception is an explicitly requested target word above this level."
     )
 
 
@@ -132,7 +136,10 @@ def _size_line(request: StoryRequest) -> str:
         volume = f"{min_words}-{max_words} words"
     else:
         volume = f"{min_words * CHARACTERS_PER_WORD}-{max_words * CHARACTERS_PER_WORD} characters"
-    return f"- Target length: {volume}, about {sentences_min}-{sentences_max} sentences."
+    return (
+        f"- Target length: {volume}. Stay strictly within this range, neither shorter nor longer.\n"
+        f"- Sentence count: stay strictly within {sentences_min}-{sentences_max} sentences."
+    )
 
 
 def _genre_line(request: StoryRequest) -> str | None:

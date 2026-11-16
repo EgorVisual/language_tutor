@@ -89,3 +89,37 @@ def test_no_preset_produces_no_grammatical_focus_block() -> None:
     prompt = build_story_prompt(make_request())
 
     assert "GRAMMATICAL FOCUS" not in prompt
+
+
+def test_prompt_requires_one_or_two_story_lines() -> None:
+    prompt = build_story_prompt(make_request())
+
+    assert "story lines" in prompt
+    assert "no digressions, no side plots, no unrelated insertions" in prompt
+
+
+def test_prompt_requires_strict_size_and_level_conformance() -> None:
+    prompt = build_story_prompt(make_request())
+
+    assert "strictly within this level profile" in prompt
+    assert "strictly within this range" in prompt
+
+
+def test_variety_blocks_and_json_contract_are_preserved() -> None:
+    prompt = build_story_prompt(
+        make_request(
+            genre="detective",
+            setting="an old lighthouse",
+            tone="suspenseful",
+            recent_titles=["The Lost Harbour"],
+        )
+    )
+
+    assert "detective story" in prompt
+    assert "Setting: an old lighthouse." in prompt
+    assert "Tone: suspenseful." in prompt
+    assert "Do NOT reuse the plots" in prompt
+    assert "The Lost Harbour" in prompt
+    assert '"title"' in prompt
+    assert '"sentences"' in prompt
+    assert '"translation"' in prompt
