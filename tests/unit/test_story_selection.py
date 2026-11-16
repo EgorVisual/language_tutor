@@ -80,9 +80,15 @@ def test_stable_card_with_reviews_is_included_when_deck_is_small() -> None:
 def test_quota_limits_number_of_target_words() -> None:
     cards = [make_card(i, f"err{i}", lapses=10 - i, review_count=5) for i in range(10)]
 
-    assert len(select_target_words(cards, "small")) == 6
+    assert len(select_target_words(cards, "small")) == 5
     assert len(select_target_words(cards, "medium")) == 10
     assert len(select_target_words(cards, "large")) == 10
+
+
+def test_custom_word_quotas_override_defaults() -> None:
+    cards = [make_card(i, f"w{i}", lapses=10 - i, review_count=5) for i in range(10)]
+
+    assert len(select_target_words(cards, "small", {"small": 2, "medium": 3, "large": 4})) == 2
 
 
 def test_empty_deck_returns_no_words() -> None:

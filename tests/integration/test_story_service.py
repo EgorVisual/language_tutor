@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from unittest.mock import Mock, AsyncMock
 
 import pytest
+from ai_language_tutor.domain.story.model import StoryGenerationConfig
 from ai_language_tutor.services.stories.service import (
     StoryService,
     StoryGenerationError,
@@ -22,6 +23,7 @@ def build_service(
     generator: AsyncMock | None = None,
     card_service: Mock | None = None,
     translator: AsyncMock | None = None,
+    generation_settings_repository: AsyncMock | None = None,
 ) -> StoryService:
     return StoryService(
         story_repository=story_repo or AsyncMock(),
@@ -31,6 +33,7 @@ def build_service(
         generator=generator or AsyncMock(),
         card_service=card_service or Mock(),
         translator=translator or AsyncMock(),
+        generation_settings_repository=generation_settings_repository,
     )
 
 
@@ -99,6 +102,7 @@ async def test_generate_builds_request_and_saves_story() -> None:
     result = await service.generate(1, "u1", "medium", 3, "ru")
 
     assert result["id"] == "s1"
+    assert result["validation"]["passed"] is False
     request = generator.generate.call_args.args[0]
     assert request.level == 3
     assert request.size == "medium"
@@ -178,6 +182,76 @@ async def test_generate_uses_custom_genre() -> None:
     assert request.genre_custom == "pirates"
     assert story_repo.create.call_args.kwargs["genre"] == "custom"
     assert story_repo.create.call_args.kwargs["genre_custom"] == "pirates"
+
+
+async def test_generate_repairs_until_valid() -> None:
+    deck_repo = AsyncMock()
+    deck_repo.get_by_id.return_value = Mock(id=1, language="en")
+    card_repo = AsyncMock()
+    card_repo.fetch_all.return_value = []
+    story_repo = AsyncMock()
+    story_repo.fetch_recent_titles.return_value = []
+    story_repo.create.return_value = make_story_mock()
+    settings_repo = AsyncMock()
+    settings_repo.get_settings.return_value = StoryGenerationConfig(
+        validation_attempts=1,
+        temperature=0.9,
+        word_quotas={"small": 5, "medium": 10, "large": 15},
+        size_specs={"small": (1, 100, 1, 10), "medium": (1, 100, 1, 10), "large": (1, 100, 1, 10)},
+    )
+    generator = AsyncMock()
+    generator.generate.side_effect = [
+        GeneratedStory(title="Bad", sentences=[GeneratedSentence(text="The story continues...", translation="...")]),
+        GeneratedStory(title="Good", sentences=[GeneratedSentence(text="The story ends.", translation="...")]),
+    ]
+    service = build_service(
+        deck_repo=deck_repo,
+        card_repo=card_repo,
+        story_repo=story_repo,
+        generator=generator,
+        generation_settings_repository=settings_repo,
+    )
+
+    result = await service.generate(1, "u1", "medium", 3, "ru")
+
+    assert generator.generate.await_count == 2
+    assert result["validation"]["passed"] is True
+    assert story_repo.create.call_args.kwargs["title"] == "Good"
+
+
+async def test_generate_applies_settings_temperature_and_quotas() -> None:
+    deck_repo = AsyncMock()
+    deck_repo.get_by_id.return_value = Mock(id=1, language="en")
+    card_repo = AsyncMock()
+    card_repo.fetch_all.return_value = []
+    story_repo = AsyncMock()
+    story_repo.fetch_recent_titles.return_value = []
+    story_repo.create.return_value = make_story_mock()
+    settings_repo = AsyncMock()
+    settings_repo.get_settings.return_value = StoryGenerationConfig(
+        validation_attempts=0,
+        temperature=0.42,
+        word_quotas={"small": 1, "medium": 2, "large": 3},
+        size_specs={"small": (1, 100, 1, 10), "medium": (1, 100, 1, 10), "large": (1, 100, 1, 10)},
+    )
+    generator = AsyncMock()
+    generator.generate.return_value = GeneratedStory(
+        title="New Story",
+        sentences=[GeneratedSentence(text="The story ends.", translation="...")],
+    )
+    service = build_service(
+        deck_repo=deck_repo,
+        card_repo=card_repo,
+        story_repo=story_repo,
+        generator=generator,
+        generation_settings_repository=settings_repo,
+    )
+
+    await service.generate(1, "u1", "medium", 3, "ru")
+
+    request = generator.generate.call_args.args[0]
+    assert request.temperature == 0.42
+    assert request.size_specs["medium"] == (1, 100, 1, 10)
 
 
 async def test_list_stories_returns_summaries() -> None:

@@ -15,7 +15,6 @@ from ai_language_tutor.services.stories.generation.generator import (
 )
 
 
-STORY_TEMPERATURE = 0.9
 DEFAULT_MAX_ATTEMPTS = 3
 
 
@@ -27,12 +26,14 @@ class OpenRouterStoryGenerator(StoryGenerator):
     async def generate(self, request: StoryRequest) -> GeneratedStory | None:
         prompt = build_story_prompt(request)
         for _attempt in range(self._max_attempts):
-            story = await self._generate_once(prompt, request.language, request.question_count)
+            story = await self._generate_once(prompt, request.language, request.question_count, request.temperature)
             if story is not None:
                 return story
         return None
 
-    async def _generate_once(self, prompt: str, language: str, question_count: int) -> GeneratedStory | None:
+    async def _generate_once(
+        self, prompt: str, language: str, question_count: int, temperature: float
+    ) -> GeneratedStory | None:
         try:
             completion = await openrouter_client.chat.completions.create(
                 model=self._model,
@@ -46,7 +47,7 @@ class OpenRouterStoryGenerator(StoryGenerator):
                     },
                     {"role": "user", "content": prompt},
                 ],
-                temperature=STORY_TEMPERATURE,
+                temperature=temperature,
             )
         except Exception:  # noqa: BLE001
             logger.exception("Story generation request failed")

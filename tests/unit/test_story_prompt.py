@@ -123,3 +123,28 @@ def test_variety_blocks_and_json_contract_are_preserved() -> None:
     assert '"title"' in prompt
     assert '"sentences"' in prompt
     assert '"translation"' in prompt
+
+
+def test_feedback_block_is_included_when_present() -> None:
+    prompt = build_story_prompt(make_request(feedback="- Missing target words: harbour"))
+
+    assert "FIX PREVIOUS ISSUES" in prompt
+    assert "- Missing target words: harbour" in prompt
+
+
+def test_no_feedback_produces_no_fix_block() -> None:
+    prompt = build_story_prompt(make_request())
+
+    assert "FIX PREVIOUS ISSUES" not in prompt
+
+
+def test_prompt_requires_sentence_starter_variety() -> None:
+    prompt = build_story_prompt(make_request())
+
+    assert "never start two adjacent sentences with the same word" in prompt
+
+
+def test_prompt_requires_content_word_repeat_limit() -> None:
+    prompt = build_story_prompt(make_request())
+
+    assert "Repeat no content word" in prompt

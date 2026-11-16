@@ -11,7 +11,7 @@ from ai_language_tutor.domain.card.admin import CardAdmin
 from ai_language_tutor.domain.deck.admin import DeckAdmin
 from ai_language_tutor.domain.user.admin import UserAdmin
 from ai_language_tutor.domain.user.model import User
-from ai_language_tutor.domain.story.admin import StoryAdmin, StoryQuizQuestionCountAdmin
+from ai_language_tutor.domain.story.admin import StoryAdmin, StoryQuizQuestionCountAdmin, StoryGenerationSettingsAdmin
 from ai_language_tutor.domain.session.admin import SessionAdmin
 from ai_language_tutor.services.auth.service import AuthService
 from ai_language_tutor.domain.conversation.admin import MessageAdmin, ConversationAdmin
@@ -70,4 +70,5 @@ def setup_admin(
     admin.add_view(StoryPresetAdmin)
     admin.add_view(XpCoefficientAdmin)
     admin.add_view(StoryQuizQuestionCountAdmin)
+    admin.add_view(StoryGenerationSettingsAdmin)
     return admin

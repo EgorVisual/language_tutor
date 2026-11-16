@@ -68,12 +68,6 @@ DEFAULT_STORY_LEVELS: dict[int, StoryLevelSpec] = {
 }
 
 
-SIZE_SPECS: dict[str, tuple[int, int, int, int]] = {
-    "small": (150, 200, 10, 15),
-    "medium": (350, 400, 25, 30),
-    "large": (700, 800, 45, 55),
-}
-
 CHARACTERS_PER_WORD = 2
 
 
@@ -85,6 +79,8 @@ QUALITY_CONTRACT = (
     "- The protagonist makes a decision with a visible consequence.\n"
     "- Show character through actions and dialogue, not through labels.\n"
     "- The ending must resolve the central conflict; do not add a moralising summary.\n"
+    "- Vary the first word of each sentence: never start two adjacent sentences with the same word.\n"
+    "- Repeat no content word (noun, verb, adjective or adverb) more than twice across the whole story.\n"
     "- Prefer concrete sensory detail over abstract statements."
 )
 
@@ -129,7 +125,9 @@ def _level_block(request: StoryRequest) -> str:
 
 
 def _size_line(request: StoryRequest) -> str:
-    min_words, max_words, sentences_min, sentences_max = SIZE_SPECS.get(request.size, SIZE_SPECS["medium"])
+    min_words, max_words, sentences_min, sentences_max = request.size_specs.get(
+        request.size, request.size_specs["medium"]
+    )
     pack = get_language(request.language)
     word_separated = pack.spec.word_separated if pack is not None else True
     if word_separated:
@@ -240,6 +238,18 @@ def _format_block(request: StoryRequest) -> str:
     return "\n".join(lines)
 
 
+def _feedback_block(request: StoryRequest) -> str | None:
+    feedback = request.feedback.strip()
+    if not feedback:
+        return None
+    return (
+        "FIX PREVIOUS ISSUES (correct every item below in the new story):\n"
+        f"{feedback}\n"
+        "- Fix every listed issue while keeping all other requirements (level, size, JSON format, completeness) "
+        "unchanged."
+    )
+
+
 def build_story_prompt(request: StoryRequest) -> str:
     lines = [_header(request), _level_block(request), _size_line(request)]
     preset = _preset_block(request)
@@ -256,5 +266,8 @@ def build_story_prompt(request: StoryRequest) -> str:
     hints = _hints_block(request)
     if hints:
         lines.append(hints)
+    feedback = _feedback_block(request)
+    if feedback:
+        lines.append(feedback)
     lines.append(_format_block(request))
     return "\n".join(lines) + "\n"

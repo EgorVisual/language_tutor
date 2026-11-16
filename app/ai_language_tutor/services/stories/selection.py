@@ -1,25 +1,27 @@
 from ai_language_tutor.domain.card import Card
+from ai_language_tutor.domain.story.model import DEFAULT_WORD_QUOTAS
 
 
-TARGET_WORD_QUOTAS: dict[str, int] = {
-    "small": 6,
-    "medium": 12,
-    "large": 20,
-}
+TARGET_WORD_QUOTAS: dict[str, int] = DEFAULT_WORD_QUOTAS
 
 HARD_EASE_THRESHOLD = 2.3
 
 
-def _quota_for(size: str) -> int:
-    return TARGET_WORD_QUOTAS.get(size, TARGET_WORD_QUOTAS["medium"])
+def _quota_for(size: str, word_quotas: dict[str, int]) -> int:
+    return word_quotas.get(size, word_quotas["medium"])
 
 
-def select_target_words(cards: list[Card], size: str) -> list[str]:
+def select_target_words(
+    cards: list[Card],
+    size: str,
+    word_quotas: dict[str, int] | None = None,
+) -> list[str]:
     """Отбирает персонально сложные слова из карточек деки.
 
     Порядок приоритета: сложные по доле again (review_count>0) → новые (review_count==0) → тяжёлые (ease_factor<2.3).
     """
-    quota = _quota_for(size)
+    quotas = word_quotas if word_quotas is not None else TARGET_WORD_QUOTAS
+    quota = _quota_for(size, quotas)
     again_ratio = sorted(
         (c for c in cards if c.review_count > 0),
         key=lambda c: (c.lapses / c.review_count, c.lapses, c.created_at),

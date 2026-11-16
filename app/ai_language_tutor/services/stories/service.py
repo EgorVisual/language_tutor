@@ -1,19 +1,24 @@
 from typing import Any
+from dataclasses import replace
 
-from ai_language_tutor.domain.story.model import StoryStatus
-from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE
+from core.log_config import logger
+from ai_language_tutor.domain.story.model import DEFAULT_STORY_GENERATION_CONFIG, StoryStatus, StoryGenerationConfig
+from ai_language_tutor.languages.registry import DEFAULT_LEARNING_LANGUAGE, get_language
 from ai_language_tutor.services.cards.service import CardService
 from ai_language_tutor.services.activity.service import ActivityLogService
 from ai_language_tutor.services.stories.selection import select_target_words
 from ai_language_tutor.services.gamification.service import GamificationService
+from ai_language_tutor.services.stories.validation.result import ValidationResult
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from ai_language_tutor.services.stories.generation.variety import GENRE_PROMPTS, pick_variety
 from ai_language_tutor.domain.repositories.story_repository import StoryRepository
 from ai_language_tutor.services.decks.translation.translator import WordTranslator
-from ai_language_tutor.services.stories.generation.generator import StoryRequest, StoryGenerator
+from ai_language_tutor.services.stories.generation.generator import StoryRequest, GeneratedStory, StoryGenerator
 from ai_language_tutor.services.stories.mappers.story_mapper import story_to_dict, story_summary_to_dict
+from ai_language_tutor.services.stories.validation.validator import StoryValidator
 from ai_language_tutor.domain.repositories.story_preset_repository import StoryPresetRepository
+from ai_language_tutor.domain.repositories.story_generation_settings_repository import StoryGenerationSettingsRepository
 from ai_language_tutor.domain.repositories.story_quiz_question_count_repository import StoryQuizQuestionCountRepository
 
 
@@ -53,6 +58,8 @@ class StoryService:
         gamification_service: GamificationService | None = None,
         activity_log_service: ActivityLogService | None = None,
         quiz_question_count_repository: StoryQuizQuestionCountRepository | None = None,
+        generation_settings_repository: StoryGenerationSettingsRepository | None = None,
+        validator: StoryValidator | None = None,
     ) -> None:
         self._story_repository = story_repository
         self._card_repository = card_repository
@@ -64,6 +71,8 @@ class StoryService:
         self._gamification_service = gamification_service
         self._activity_log_service = activity_log_service
         self._quiz_question_count_repository = quiz_question_count_repository
+        self._generation_settings_repository = generation_settings_repository
+        self._validator = validator or StoryValidator()
 
     async def generate(
         self,
@@ -90,8 +99,10 @@ class StoryService:
                 raise StoryPresetLanguageMismatchError(preset_id)
             preset_instruction = preset.prompt
 
+        settings = await self._load_settings()
+
         cards = await self._card_repository.fetch_all(deck_id)
-        target_words = select_target_words(cards, size)
+        target_words = select_target_words(cards, size, settings.word_quotas)
         recent_titles = await self._story_repository.fetch_recent_titles(deck_id, RECENT_TITLES_LIMIT)
         picked_genre, setting, tone = pick_variety()
 
@@ -106,7 +117,9 @@ class StoryService:
         elif genre is not None and genre in GENRE_PROMPTS:
             picked_genre = genre
 
-        request = StoryRequest(
+        word_separated = self._is_word_separated(language)
+
+        base_request = StoryRequest(
             level=level,
             size=size,
             target_words=target_words,
@@ -119,21 +132,46 @@ class StoryService:
             language=language,
             translation_language=support_language,
             question_count=question_count,
+            temperature=settings.temperature,
+            size_specs=settings.size_specs,
         )
-        generated = await self._generator.generate(request)
+
+        generated = await self._generator.generate(base_request)
         if generated is None:
             raise StoryGenerationError(deck_id)
 
+        best_generated = generated
+        best_result = self._validate_generated(generated, target_words, size, word_separated, settings.size_specs)
+        feedback = best_result.to_feedback()
+
+        for _attempt in range(settings.validation_attempts):
+            if best_result.is_valid:
+                break
+            regenerated = await self._generator.generate(replace(base_request, feedback=feedback))
+            if regenerated is None:
+                break
+            result = self._validate_generated(regenerated, target_words, size, word_separated, settings.size_specs)
+            feedback = result.to_feedback()
+            if result.violation_count < best_result.violation_count:
+                best_generated = regenerated
+                best_result = result
+
+        logger.info(
+            "Story generation validation: passed=%s violations=%s",
+            best_result.is_valid,
+            best_result.violation_count,
+        )
+
         story = await self._story_repository.create(
             deck_id=deck_id,
-            title=generated.title,
+            title=best_generated.title,
             size=size,
             level=level,
-            sentences=[{"text": s.text, "translation": s.translation} for s in generated.sentences],
+            sentences=[{"text": s.text, "translation": s.translation} for s in best_generated.sentences],
             target_words=target_words,
             questions=[
                 {"question": q.question, "options": q.options, "answer_index": q.answer_index}
-                for q in generated.questions
+                for q in best_generated.questions
             ],
             language=language,
             translation_language=support_language,
@@ -141,7 +179,45 @@ class StoryService:
             genre_custom=custom_theme or None,
             preset_id=preset_id,
         )
-        return story_to_dict(story)  # type: ignore[no-any-return]
+        response: dict[str, Any] = story_to_dict(story)
+        response["validation"] = self._validation_payload(best_result)
+        return response
+
+    async def _load_settings(self) -> StoryGenerationConfig:
+        if self._generation_settings_repository is None:
+            return DEFAULT_STORY_GENERATION_CONFIG
+        return await self._generation_settings_repository.get_settings()
+
+    def _validate_generated(
+        self,
+        generated: GeneratedStory,
+        target_words: list[str],
+        size: str,
+        word_separated: bool,
+        size_specs: dict[str, tuple[int, int, int, int]],
+    ) -> ValidationResult:
+        return self._validator.validate(
+            [sentence.text for sentence in generated.sentences],
+            target_words,
+            size,
+            word_separated,
+            size_specs,
+        )
+
+    @staticmethod
+    def _validation_payload(result: ValidationResult) -> dict[str, Any]:
+        return {
+            "passed": result.is_valid,
+            "violations": [
+                {"type": violation.type.value, "description": violation.description, "details": violation.details}
+                for violation in result.violations
+            ],
+        }
+
+    @staticmethod
+    def _is_word_separated(language: str) -> bool:
+        pack = get_language(language)
+        return pack.spec.word_separated if pack is not None else True
 
     async def list_stories(self, deck_id: int, user_id: str) -> list[dict[str, Any]]:
         if await self._deck_repository.get_by_id(deck_id, user_id) is None:

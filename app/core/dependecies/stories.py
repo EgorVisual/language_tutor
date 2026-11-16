@@ -9,8 +9,10 @@ from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from ai_language_tutor.domain.repositories.story_repository import StoryRepository
+from ai_language_tutor.services.stories.validation.validator import StoryValidator
 from ai_language_tutor.domain.repositories.story_preset_repository import StoryPresetRepository
 from ai_language_tutor.services.stories.generation.openrouter_generator import OpenRouterStoryGenerator
+from ai_language_tutor.domain.repositories.story_generation_settings_repository import StoryGenerationSettingsRepository
 from ai_language_tutor.domain.repositories.story_quiz_question_count_repository import StoryQuizQuestionCountRepository
 
 
@@ -26,4 +28,6 @@ async def get_story_service(db: AsyncSession = Depends(get_async_db)) -> StorySe
         gamification_service=GamificationService(db),
         activity_log_service=ActivityLogService(db),
         quiz_question_count_repository=StoryQuizQuestionCountRepository(db),
+        generation_settings_repository=StoryGenerationSettingsRepository(db),
+        validator=StoryValidator(),
     )

@@ -137,3 +137,27 @@ async def test_generate_returns_none_when_all_attempts_invalid(monkeypatch: pyte
 
     assert story is None
     assert create.await_count == 3
+
+
+async def test_generate_passes_temperature_from_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    create = AsyncMock(return_value=_completion(_story_json([])))
+    client = Mock()
+    client.chat.completions.create = create
+    monkeypatch.setattr("ai_language_tutor.services.stories.generation.openrouter_generator.openrouter_client", client)
+    generator = OpenRouterStoryGenerator(max_attempts=1)
+
+    await generator.generate(StoryRequest(level=3, size="small", temperature=0.42))
+
+    assert create.call_args.kwargs["temperature"] == 0.42
+
+
+async def test_generate_uses_default_temperature(monkeypatch: pytest.MonkeyPatch) -> None:
+    create = AsyncMock(return_value=_completion(_story_json([])))
+    client = Mock()
+    client.chat.completions.create = create
+    monkeypatch.setattr("ai_language_tutor.services.stories.generation.openrouter_generator.openrouter_client", client)
+    generator = OpenRouterStoryGenerator(max_attempts=1)
+
+    await generator.generate(StoryRequest(level=3, size="small"))
+
+    assert create.call_args.kwargs["temperature"] == 0.9

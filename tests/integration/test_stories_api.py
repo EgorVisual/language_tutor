@@ -39,6 +39,16 @@ def test_generate_story_returns_story() -> None:
     service.generate.assert_awaited_once_with(1, "u1", "medium", 3, "ru", None, None, None)
 
 
+def test_generate_story_passes_through_validation_result() -> None:
+    service = AsyncMock()
+    service.generate.return_value = {"id": "s1", "title": "Story", "validation": {"passed": True, "violations": []}}
+    body = GenerateStoryRequest(deck_id=1, size="medium", level=3)
+
+    result = _run(generate_story(body, make_user(), service))
+
+    assert result["validation"] == {"passed": True, "violations": []}
+
+
 def test_generate_story_passes_preset_genre() -> None:
     service = AsyncMock()
     service.generate.return_value = {"id": "s1", "title": "Story"}
