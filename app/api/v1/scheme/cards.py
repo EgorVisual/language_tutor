@@ -15,6 +15,8 @@ class CreateCardRequest(BaseModel):
 
 class CreateCardFromSelectionRequest(BaseModel):
     front: str = Field(min_length=1, max_length=200)
+    value: str = Field(min_length=1, max_length=1000)
+    translation: str | None = Field(default=None, max_length=1000)
     sentence: str | None = Field(default=None, max_length=1000)
     deck_id: int
 

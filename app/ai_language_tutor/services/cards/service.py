@@ -234,33 +234,52 @@ class CardService:
     async def create_card_from_selection(
         self,
         front: str,
+        value: str,
         deck_id: int,
         sentence: str | None = None,
+        translation: str | None = None,
         user_id: str | None = None,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
-    ) -> dict[str, Any]:
+    ) -> tuple[dict[str, Any], bool]:
         if self._deck_repository is None:
             raise RuntimeError("deck_repository is not configured")
         deck = await self._deck_repository.get_by_id(deck_id, user_id)
         if deck is None:
             raise DeckNotFoundError(deck_id)
-        translated = await self._translator.translate_batch(
-            [(front, sentence or "")],
-            source_language=deck.language,
-            target_language=support_language,
-        )
-        if not translated:
-            raise TranslationUnavailableError(front)
-        translation = translated[0].translation
-        return await self.create_card(
+
+        back = value.strip()
+        if translation is None or not translation.strip():
+            translated = await self._translator.translate_batch(
+                [(front, sentence or "")],
+                source_language=deck.language,
+                target_language=support_language,
+            )
+            if not translated:
+                raise TranslationUnavailableError(front)
+            translation = translated[0].translation
+        else:
+            translation = translation.strip()
+
+        existing = await self._repository.get_by_front_and_back(
             front=front,
-            back=translation,
             deck_id=deck_id,
-            example=sentence,
-            translation=translation,
-            support_language=support_language,
+            back=back,
             user_id=user_id,
         )
+        if existing is not None:
+            if sentence is not None and sentence != existing.example:
+                existing.example = sentence
+                await self._repository.save(existing)
+            return card_to_dict(existing, support_language), False
+
+        card = await self._repository.create(
+            front=front,
+            back=back,
+            deck_id=deck_id,
+            example=sentence,
+            translations={support_language: translation},
+        )
+        return card_to_dict(card, support_language), True
 
     async def translate_card(
         self,

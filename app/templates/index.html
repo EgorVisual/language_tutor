@@ -626,6 +626,55 @@
             animation: message-in 0.25s ease-out;
         }
 
+        .toast-container {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+            width: min(92vw, 420px);
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px 16px;
+            font-size: 14px;
+            line-height: 1.4;
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            text-align: center;
+            overflow-wrap: break-word;
+            pointer-events: auto;
+            animation: toast-in 0.25s ease-out;
+        }
+
+        .toast.success {
+            border-left: 4px solid #16a34a;
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--danger);
+        }
+
+        .toast.hide {
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+        }
+
+        @keyframes toast-in {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
         .sidebar-overlay {
             display: none;
             position: fixed;
@@ -801,7 +850,7 @@
             display: none;
             align-items: center;
             justify-content: center;
-            z-index: 100;
+            z-index: 140;
             padding: 16px;
         }
 
@@ -4675,6 +4724,23 @@
         </div>
     </div>
 
+    <div class="modal-overlay add-card-overlay" id="selection-preview-modal">
+        <div class="modal add-card-modal">
+            <h3 data-i18n="selection.preview_title">Save to deck</h3>
+            <form class="add-card-form" id="selection-preview-form">
+                <input type="text" id="selection-preview-front" data-i18n-placeholder="selection.preview_front" placeholder="Word / phrase" autocomplete="off">
+                <input type="text" id="selection-preview-value" data-i18n-placeholder="selection.preview_value" placeholder="Meaning" autocomplete="off">
+                <textarea id="selection-preview-translation" rows="2" data-i18n-placeholder="selection.preview_translation" placeholder="Translation (optional)"></textarea>
+                <textarea id="selection-preview-sentence" rows="2" data-i18n-placeholder="selection.preview_sentence" placeholder="Source sentence (optional)"></textarea>
+                <div class="auth-error" id="selection-preview-error"></div>
+                <div class="add-card-actions">
+                    <button class="btn-outline" type="button" id="selection-preview-cancel-btn" data-i18n="selection.preview_cancel">Cancel</button>
+                    <button class="new-chat-btn" type="submit" data-i18n="selection.preview_save">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="export-deck-modal">
         <div class="modal">
             <h3 data-i18n="deck.export_title">Export deck</h3>
@@ -6086,6 +6152,8 @@
         var exportDeckModal = document.getElementById('export-deck-modal');
         var exportDeckSaveBtn = document.getElementById('export-deck-save-btn');
         var exportDeckCancelBtn = document.getElementById('export-deck-cancel-btn');
+        var selectionPreviewModal = document.getElementById('selection-preview-modal');
+        var selectionPreviewCancelBtn = document.getElementById('selection-preview-cancel-btn');
         var exportFieldExample = document.getElementById('export-field-example');
         var exportFieldTranscription = document.getElementById('export-field-transcription');
         var exportFieldPartOfSpeech = document.getElementById('export-field-part-of-speech');
@@ -8008,6 +8076,29 @@
             if (modal) modal.classList.remove('open');
         }
 
+        var activeToast = null;
+        function showToast(message, type) {
+            var container = document.getElementById('toast-container');
+            if (!container) return;
+            if (activeToast && activeToast.parentNode) {
+                activeToast.parentNode.removeChild(activeToast);
+                activeToast = null;
+            }
+            var toast = document.createElement('div');
+            toast.className = 'toast' + (type ? ' ' + type : '');
+            toast.textContent = message;
+            container.appendChild(toast);
+            activeToast = toast;
+            setTimeout(function() {
+                if (toast !== activeToast) return;
+                toast.classList.add('hide');
+                setTimeout(function() {
+                    if (toast.parentNode) toast.parentNode.removeChild(toast);
+                    if (toast === activeToast) activeToast = null;
+                }, 350);
+            }, 4000);
+        }
+
         function showImportReport(result, formatLabel) {
             var rows = [
                 [t('import.imported'), tPlural('cards', result.imported)],
@@ -8253,7 +8344,7 @@
         importFormatCancelBtn.addEventListener('click', function() { closeModal(importFormatModal); });
         importReportOkBtn.addEventListener('click', function() { closeModal(importReportModal); });
 
-        [newDeckModal, renameDeckModal, deleteDeckModal, addCardModal, importFormatModal, importReportModal, exportDeckModal].forEach(function(modal) {
+        [newDeckModal, renameDeckModal, deleteDeckModal, addCardModal, importFormatModal, importReportModal, exportDeckModal, selectionPreviewModal].forEach(function(modal) {
             modal.addEventListener('click', function(e) {
                 if (e.target === modal) closeModal(modal);
             });
@@ -8761,6 +8852,7 @@
         var selectionSurfaces = [];
         var selectionText = '';
         var selectionSentence = '';
+        var selectionSentenceEl = null;
         var selectionSurface = null;
         var selectionTranslationCache = {};
 
@@ -8818,6 +8910,7 @@
             fragPanel.hidden = false;
             selectionText = text;
             selectionSurface = surface;
+            selectionSentenceEl = sentence;
             var sentenceEl = sentence && surface.sentenceTextSelector ? sentence.querySelector(surface.sentenceTextSelector) : null;
             selectionSentence = sentenceEl ? sentenceEl.textContent : '';
             fragResult.hidden = true;
@@ -8845,6 +8938,7 @@
             fragPanel.classList.remove('open');
             selectionText = '';
             selectionSentence = '';
+            selectionSentenceEl = null;
             selectionSurface = null;
         }
 
@@ -8859,15 +8953,18 @@
 
         document.addEventListener('mouseup', function(e) {
             if (fragPanel.contains(e.target)) return;
+            if (selectionPreviewModal.classList.contains('open')) return;
             setTimeout(handleSelection, 0);
         });
         document.addEventListener('touchend', function(e) {
             if (fragPanel.contains(e.target)) return;
+            if (selectionPreviewModal.classList.contains('open')) return;
             setTimeout(handleSelection, 0);
         });
         document.addEventListener('mousedown', function(e) {
             if (!fragPanel.classList.contains('open')) return;
             if (fragPanel.contains(e.target)) return;
+            if (selectionPreviewModal.classList.contains('open')) return;
             var surface = selectionSurface;
             if (surface && surface.container && surface.container.contains(e.target)) return;
             hideFragPanel();
@@ -8902,30 +8999,75 @@
                 });
         });
 
-        fragSaveBtn.addEventListener('click', function() {
+        function selectionPreviewDefaultTranslation() {
+            var text = selectionText;
+            var surface = selectionSurface;
+            if (!text || !surface) return '';
+            if (selectionSentenceEl && surface.sentenceTranslationSelector) {
+                var transEl = selectionSentenceEl.querySelector(surface.sentenceTranslationSelector);
+                if (transEl && transEl.textContent && transEl.textContent.trim()) {
+                    return transEl.textContent.trim();
+                }
+            }
+            var cached = selectionTranslationCache[selectionTranslationKey(text, surface.language())];
+            return cached || '';
+        }
+
+        function openSelectionPreview() {
             var text = selectionText;
             var surface = selectionSurface;
             var deckId = surface ? surface.deckId() : null;
             if (!text || !surface || deckId == null) return;
-            var sentence = selectionSentence;
-            if (!window.confirm(t('selection.add_confirm', { word: text }))) return;
-            fragResult.hidden = false;
-            fragResult.classList.remove('error');
-            fragResult.textContent = t('selection.translate_loading');
+            document.getElementById('selection-preview-front').value = text;
+            document.getElementById('selection-preview-value').value = '';
+            document.getElementById('selection-preview-translation').value = selectionPreviewDefaultTranslation();
+            document.getElementById('selection-preview-sentence').value = selectionSentence || '';
+            document.getElementById('selection-preview-error').textContent = '';
+            openModal(selectionPreviewModal);
+            setTimeout(function() {
+                document.getElementById('selection-preview-value').focus();
+            }, 0);
+        }
+
+        function submitSelectionPreview() {
+            var surface = selectionSurface;
+            var deckId = surface ? surface.deckId() : null;
+            var frontInput = document.getElementById('selection-preview-front');
+            var valueInput = document.getElementById('selection-preview-value');
+            var front = frontInput.value.trim();
+            var value = valueInput.value.trim();
+            var translation = document.getElementById('selection-preview-translation').value.trim();
+            var sentence = document.getElementById('selection-preview-sentence').value.trim();
+            var errorEl = document.getElementById('selection-preview-error');
+            errorEl.textContent = '';
+            if (!front) {
+                errorEl.textContent = t('selection.preview_front_required');
+                frontInput.focus();
+                return;
+            }
+            if (!value) {
+                errorEl.textContent = t('selection.preview_value_required');
+                valueInput.focus();
+                return;
+            }
+            if (!surface || deckId == null) {
+                errorEl.textContent = t('selection.deck_not_found');
+                return;
+            }
+            closeModal(selectionPreviewModal);
+            showToast(t('selection.saving'));
             fetch("/api/v1/cards/from-selection", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ front: text, sentence: sentence || null, deck_id: deckId })
+                body: JSON.stringify({ front: front, value: value, translation: nullIfBlank(translation), sentence: nullIfBlank(sentence), deck_id: deckId })
             })
                 .then(function(r) {
-                    if (r.status === 409) {
-                        fragResult.classList.add('error');
-                        fragResult.textContent = t('selection.already_exists');
+                    if (r.status === 404) {
+                        showToast(t('selection.deck_not_found'), 'error');
                         return null;
                     }
-                    if (r.status === 404) {
-                        fragResult.classList.add('error');
-                        fragResult.textContent = t('selection.add_failed');
+                    if (r.status === 502) {
+                        showToast(t('selection.translation_failed'), 'error');
                         return null;
                     }
                     if (!r.ok) throw new Error('Save failed');
@@ -8933,15 +9075,24 @@
                 })
                 .then(function(data) {
                     if (!data) return;
-                    fragResult.classList.remove('error');
-                    fragResult.textContent = t('selection.added');
+                    showToast(t('selection.added'), 'success');
                     if (currentDeckId === deckId) loadDeckCards();
                 })
                 .catch(function(err) {
                     console.error('Failed to save card:', err);
-                    fragResult.classList.add('error');
-                    fragResult.textContent = t('selection.add_failed');
+                    showToast(t('selection.add_failed'), 'error');
                 });
+        }
+
+        fragSaveBtn.addEventListener('click', openSelectionPreview);
+
+        selectionPreviewCancelBtn.addEventListener('click', function() {
+            closeModal(selectionPreviewModal);
+        });
+
+        document.getElementById('selection-preview-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitSelectionPreview();
         });
 
         fragSpeakBtn.addEventListener('click', function() {
@@ -9620,6 +9771,7 @@
             container: storyReaderBody,
             sentenceSelector: '.story-sentence',
             sentenceTextSelector: '.story-sentence-en',
+            sentenceTranslationSelector: '.story-sentence-translation',
             deckId: function() { return currentStory ? currentStory.deck_id : null; },
             language: function() { return currentStory ? currentStory.language : null; },
         });
@@ -9630,5 +9782,6 @@
 
         uiReady.then(checkAuth);
     </script>
+    <div class="toast-container" id="toast-container"></div>
 </body>
 </html>

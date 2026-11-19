@@ -1,7 +1,7 @@
 from http import HTTPStatus
 from typing import Any
 
-from fastapi import Depends, APIRouter, HTTPException
+from fastapi import Depends, Response, APIRouter, HTTPException
 from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from ai_language_tutor.domain.user import User
@@ -142,23 +142,27 @@ async def create_card(
 @router.post("/from-selection", status_code=HTTPStatus.CREATED)
 async def create_card_from_selection(
     body: CreateCardFromSelectionRequest,
+    response: Response,
     current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> dict[str, Any]:
     try:
-        return await card_service.create_card_from_selection(  # type: ignore[no-any-return]
+        result, created = await card_service.create_card_from_selection(
             front=body.front,
             deck_id=body.deck_id,
             sentence=body.sentence,
+            value=body.value,
+            translation=body.translation,
             user_id=current_user.id,
             support_language=current_user.support_language,
         )
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
-    except CardAlreadyExistsError:
-        raise HTTPException(status_code=409, detail="Card already exists")
     except TranslationUnavailableError:
         raise HTTPException(status_code=502, detail="Translation failed")
+    if not created:
+        response.status_code = HTTPStatus.OK
+    return result  # type: ignore[no-any-return]
 
 
 @router.post("/{card_id}/translate", status_code=HTTPStatus.OK)

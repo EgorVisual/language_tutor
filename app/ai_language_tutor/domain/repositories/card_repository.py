@@ -68,6 +68,30 @@ class CardRepository:
         )
         return result.scalars().first()
 
+    async def get_by_front_and_back(
+        self,
+        front: str,
+        deck_id: int,
+        back: str,
+        user_id: str | None = None,
+    ) -> Card | None:
+        if user_id is not None:
+            deck = (
+                (await self._session.execute(select(Deck).where(Deck.id == deck_id, Deck.user_id == user_id)))
+                .scalars()
+                .first()
+            )
+            if deck is None:
+                return None
+        result = await self._session.execute(
+            select(Card).where(
+                Card.deck_id == deck_id,
+                func.lower(Card.front) == front.lower(),
+                func.lower(Card.back) == back.lower(),
+            )
+        )
+        return result.scalars().first()
+
     async def get_by_id(self, card_id: int) -> Card | None:
         result = await self._session.execute(select(Card).where(Card.id == card_id))
         return result.scalars().first()

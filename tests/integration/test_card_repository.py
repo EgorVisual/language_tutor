@@ -72,6 +72,32 @@ async def test_get_any_returns_empty_when_nothing_due(session_maker: async_sessi
         assert result == []
 
 
+async def test_get_by_front_and_back_matches_back(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _create_deck(session)
+        now = _now()
+        await session.execute(
+            Card.__table__.insert().values(
+                front="bank",
+                back="банк",
+                deck_id=deck_id,
+                due_at=now,
+                translations={"ru": "банк"},
+            )
+        )
+        await session.commit()
+        repo = CardRepository(session)
+
+        found = await repo.get_by_front_and_back("Bank", deck_id, "банк")
+
+        assert found is not None
+        assert found.front == "bank"
+        assert found.back == "банк"
+
+        missing = await repo.get_by_front_and_back("Bank", deck_id, "берег")
+        assert missing is None
+
+
 async def test_build_session_does_not_include_not_due_cards(session_maker: async_sessionmaker[AsyncSession]) -> None:
     async with session_maker() as session:
         deck_id = await _create_deck(session)
