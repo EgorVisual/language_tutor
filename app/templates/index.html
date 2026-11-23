@@ -1533,6 +1533,10 @@
             word-break: break-word;
         }
 
+        .card-front.blurred {
+            filter: blur(8px);
+        }
+
         .card-transcription {
             font-size: 16px;
             color: var(--text-muted);
@@ -2348,6 +2352,8 @@
         }
 
         .session-setting-checkbox-label {
+            display: flex;
+            align-items: center;
             justify-content: flex-start;
             gap: 8px;
             margin-bottom: 0;
@@ -4525,6 +4531,12 @@
                     <button type="button" class="difficulty-focus-segment" data-focus="low" data-i18n="focus.low">Low</button>
                 </div>
             </div>
+            <div class="session-setting session-setting-checkbox">
+                <label class="session-setting-checkbox-label">
+                    <input type="checkbox" id="session-listening-mode">
+                    <span data-i18n="practice.listening_mode">Listening practice</span>
+                </label>
+            </div>
             <button class="reveal-btn session-start-btn" id="session-start-btn" data-i18n="practice.start">Start practice</button>
             <button class="modal-cancel" id="session-cancel-btn" data-i18n="deck.cancel">Cancel</button>
         </div>
@@ -6232,12 +6244,13 @@
         var DIFFICULTY_FOCUSES = ['any', 'hard', 'medium', 'low'];
 
         function loadSessionSettings() {
-            var settings = { limit: 20, newPct: 20, previewEnabled: true, difficultyFocus: 'any' };
+            var settings = { limit: 20, newPct: 20, previewEnabled: true, difficultyFocus: 'any', listeningMode: false };
             try {
                 var saved = JSON.parse(localStorage.getItem('sessionSettings') || '{}');
                 settings.limit = clampInt(saved.limit, 1, 50, 20);
                 settings.newPct = clampInt(saved.newPct, 0, 100, 20);
                 settings.previewEnabled = saved.previewEnabled !== false;
+                settings.listeningMode = saved.listeningMode === true;
                 if (DIFFICULTY_FOCUSES.indexOf(saved.difficultyFocus) !== -1) {
                     settings.difficultyFocus = saved.difficultyFocus;
                 }
@@ -6250,7 +6263,8 @@
                 limit: sessionSettings.limit,
                 newPct: sessionSettings.newPct,
                 previewEnabled: sessionSettings.previewEnabled,
-                difficultyFocus: sessionSettings.difficultyFocus
+                difficultyFocus: sessionSettings.difficultyFocus,
+                listeningMode: sessionSettings.listeningMode
             }));
         }
 
@@ -6333,6 +6347,7 @@
         function openSessionSettings() {
             document.getElementById('session-limit-slider').value = sessionSettings.limit;
             document.getElementById('session-limit-value').textContent = sessionSettings.limit;
+            document.getElementById('session-listening-mode').checked = sessionSettings.listeningMode === true;
             renderComposition();
             renderDifficultyFocus();
             sessionSettingsModal.classList.add('open');
@@ -6652,6 +6667,11 @@
         document.getElementById('session-limit-slider').addEventListener('input', function() {
             sessionSettings.limit = clampInt(this.value, 1, 50, 20);
             document.getElementById('session-limit-value').textContent = sessionSettings.limit;
+        });
+
+        document.getElementById('session-listening-mode').addEventListener('change', function() {
+            sessionSettings.listeningMode = this.checked;
+            saveSessionSettings();
         });
 
         document.getElementById('session-start-btn').addEventListener('click', function() {
@@ -8508,6 +8528,14 @@
              } else {
                  cardTranscriptionEl.hidden = true;
              }
+            var listeningMode = sessionSettings.listeningMode === true;
+            cardFrontEl.classList.toggle('blurred', listeningMode);
+            if (listeningMode) {
+                cardTranscriptionEl.hidden = true;
+            }
+            if (listeningMode) {
+                toggleSpeech(card.front, cardSpeakBtn, currentDeckLanguage());
+            }
             var categoryBadge = document.getElementById('card-category-badge');
             var sessionStatusKey = cardStatusKey(card);
             if (sessionStatusKey === 'new') {
@@ -8561,6 +8589,10 @@
         }
 
         cardRevealBtn.addEventListener('click', function() {
+            if (sessionSettings.listeningMode === true) {
+                cardFrontEl.classList.remove('blurred');
+                cardTranscriptionEl.hidden = true;
+            }
             cardBackEl.hidden = false;
             if (cardExampleText.textContent) {
                 cardExampleEl.hidden = false;
