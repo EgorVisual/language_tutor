@@ -6,6 +6,7 @@ class DeckDTO(BaseModel):
     name: str
     card_count: int = 0
     due_count: int = 0
+    untranslated_count: int = 0
     created_at: str
     updated_at: str
 

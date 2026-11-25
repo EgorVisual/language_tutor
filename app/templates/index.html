@@ -3443,6 +3443,27 @@
             line-height: 1.45;
         }
 
+        .process-action-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 44px;
+            border: 1px solid var(--primary);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--primary);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .process-action-btn:hover {
+            background: var(--primary-light);
+        }
+
         .deck-panel-add {
             display: flex;
             align-items: center;
@@ -4331,13 +4352,9 @@
                                     <button class="deck-menu-item" id="deck-process-btn" type="button" aria-expanded="false" aria-controls="process-panel"><span class="deck-menu-icon">🌐</span> <span data-i18n="process.op_translate">Translate</span></button>
                                     <div class="difficulty-panel" id="process-panel" hidden>
                                         <div class="difficulty-panel-title" data-i18n="decks.process_cards">Process cards</div>
-                                        <label class="difficulty-panel-op">
-                                            <input type="checkbox" id="process-overwrite-all"> <span data-i18n="process.redo">Redo everything</span>
-                                        </label>
-                                        <div class="difficulty-panel-actions">
-                                            <button class="new-chat-btn" id="process-start-btn" data-i18n="decks.process">Process</button>
-                                            <button class="card-action-btn" id="process-cancel-btn" data-i18n="deck.cancel">Cancel</button>
-                                        </div>
+                                        <button class="process-action-btn" id="process-untranslated-btn" type="button" data-i18n="process.translate_untranslated">Translate untranslated</button>
+                                        <button class="process-action-btn" id="process-overwrite-btn" type="button" data-i18n="process.translate_all">Re-translate deck</button>
+                                        <button class="card-action-btn" id="process-cancel-btn" data-i18n="deck.cancel">Cancel</button>
                                     </div>
 
                                     <div class="deck-menu-group-title" data-i18n="nav.stories">Stories</div>
@@ -6103,7 +6120,8 @@
         var deckProcessBtn = document.getElementById('deck-process-btn');
         var deckSummaryEl = document.getElementById('deck-summary');
         var processPanel = document.getElementById('process-panel');
-        var processStartBtn = document.getElementById('process-start-btn');
+        var processUntranslatedBtn = document.getElementById('process-untranslated-btn');
+        var processOverwriteBtn = document.getElementById('process-overwrite-btn');
         var processCancelBtn = document.getElementById('process-cancel-btn');
         var deckPracticeBtn = document.getElementById('deck-practice-btn');
         var deckMenuBackdrop = document.getElementById('deck-menu-backdrop');
@@ -6157,7 +6175,6 @@
         var cardTranslationText = document.getElementById('card-translation-text');
         var cardTranslationBtn = document.getElementById('card-translation-btn');
         var cardTranslationStatus = document.getElementById('card-translation-status');
-        var processOverwriteAll = document.getElementById('process-overwrite-all');
         var cardTranslationBusy = false;
         var cardSpeakBackBtn = document.getElementById('card-speak-back-btn');
         var cardSpeakExampleBtn = document.getElementById('card-speak-example-btn');
@@ -6947,6 +6964,10 @@
                 parts.push(languageBadgeText(deck.language));
             }
             parts.push(tPlural('cards', deck.card_count), tPlural('due_cards', deck.due_count));
+            var untranslated = Number(deck.untranslated_count) || 0;
+            if (untranslated > 0) {
+                parts.push(t('decks.untranslated', { count: untranslated }));
+            }
             deckSummaryEl.textContent = parts.join(' · ');
             deckSummaryEl.hidden = false;
         }
@@ -8236,19 +8257,23 @@
                 deckProcessBtn.setAttribute('aria-expanded', 'false');
                 return;
             }
-            processOverwriteAll.checked = false;
             processPanel.hidden = false;
             deckProcessBtn.setAttribute('aria-expanded', 'true');
         });
 
-        processStartBtn.addEventListener('click', function() {
-            var overwriteAll = processOverwriteAll.checked;
-            if (overwriteAll && !window.confirm(t('process.overwrite_all'))) {
+        processUntranslatedBtn.addEventListener('click', function() {
+            processPanel.hidden = true;
+            deckProcessBtn.setAttribute('aria-expanded', 'false');
+            processDeck(false);
+        });
+
+        processOverwriteBtn.addEventListener('click', function() {
+            if (!window.confirm(t('process.overwrite_all'))) {
                 return;
             }
             processPanel.hidden = true;
             deckProcessBtn.setAttribute('aria-expanded', 'false');
-            processDeck(overwriteAll);
+            processDeck(true);
         });
 
         processCancelBtn.addEventListener('click', function() {

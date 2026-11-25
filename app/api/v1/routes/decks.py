@@ -41,7 +41,7 @@ async def list_decks(
     current_user: User = Depends(get_current_user),  # noqa: B008
     deck_service: DeckService = Depends(get_deck_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
-    return await deck_service.list_decks(current_user.id)  # type: ignore[no-any-return]
+    return await deck_service.list_decks(current_user.id, current_user.support_language)  # type: ignore[no-any-return]
 
 
 @router.post("/", status_code=HTTPStatus.CREATED)

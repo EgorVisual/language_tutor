@@ -1,3 +1,4 @@
+from typing import cast
 from datetime import datetime
 
 from sqlalchemy import func, select
@@ -55,13 +56,28 @@ class DeckRepository:
         result = await self._session.execute(select(Deck).where(Deck.user_id == user_id).order_by(Deck.created_at))
         return list(result.scalars().all())
 
-    async def fetch_with_stats(self, user_id: str, now: datetime) -> list[tuple[Deck, int, int]]:
-        result: list[tuple[Deck, int, int]] = []
+    async def fetch_with_stats(
+        self,
+        user_id: str,
+        now: datetime,
+        support_language: str,
+    ) -> list[tuple[Deck, int, int, int]]:
         decks = (
             (await self._session.execute(select(Deck).where(Deck.user_id == user_id).order_by(Deck.created_at)))
             .scalars()
             .all()
         )
+        untranslated_by_deck: dict[int, int] = {}
+        deck_ids = [deck.id for deck in decks]
+        if deck_ids:
+            rows = await self._session.execute(
+                select(Card.deck_id, Card.translations).where(Card.deck_id.in_(deck_ids))
+            )
+            for deck_id, translations in rows:
+                if not (translations or {}).get(support_language):
+                    untranslated_by_deck[deck_id] = untranslated_by_deck.get(deck_id, 0) + 1
+
+        result: list[tuple[Deck, int, int, int]] = []
         for deck in decks:
             total = int(
                 (
@@ -75,7 +91,7 @@ class DeckRepository:
                     )
                 ).scalar_one()
             )
-            result.append((deck, total, due))
+            result.append((deck, total, due, untranslated_by_deck.get(cast(int, deck.id), 0)))
         return result
 
     async def rename(self, deck_id: int, user_id: str, name: str) -> bool:

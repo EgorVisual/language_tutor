@@ -57,7 +57,7 @@ def build_client(router: APIRouter, dependency: Any, service: AsyncMock) -> Asyn
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[dependency] = lambda: service
-    app.dependency_overrides[get_current_user] = lambda: Mock(id="user-a")
+    app.dependency_overrides[get_current_user] = lambda: Mock(id="user-a", support_language="ru")
     return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")  # type: ignore[arg-type]
 
 
@@ -126,7 +126,7 @@ async def test_list_decks_is_scoped_to_user() -> None:
     response = await client.get("/decks/")
 
     assert response.status_code == 200
-    service.list_decks.assert_called_once_with("user-a")
+    service.list_decks.assert_called_once_with("user-a", "ru")
 
 
 async def test_first_registrant_claims_legacy_data(session_maker: async_sessionmaker[AsyncSession]) -> None:

@@ -64,15 +64,22 @@ class DeckService:
         result: dict[str, Any] = deck_to_dict(updated)
         return result
 
-    async def list_decks(self, user_id: str) -> list[dict[str, Any]]:
+    async def list_decks(
+        self,
+        user_id: str,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> list[dict[str, Any]]:
         now = datetime.now(timezone.utc)
         return [
             deck_to_dict(
                 deck,
                 card_count=total,
                 due_count=due,
+                untranslated_count=untranslated,
             )
-            for deck, total, due in await self._repository.fetch_with_stats(user_id, now)
+            for deck, total, due, untranslated in await self._repository.fetch_with_stats(
+                user_id, now, support_language
+            )
         ]
 
     async def get_deck(self, deck_id: int, user_id: str) -> dict[str, Any] | None:

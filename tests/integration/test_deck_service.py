@@ -38,7 +38,7 @@ async def test_list_decks_includes_card_counts() -> None:
     deck.created_at.isoformat.return_value = "2026-08-14T12:00:00+00:00"
     deck.updated_at.isoformat.return_value = "2026-08-14T12:00:00+00:00"
     repo = AsyncMock()
-    repo.fetch_with_stats.return_value = [(deck, 10, 3)]
+    repo.fetch_with_stats.return_value = [(deck, 10, 3, 2)]
     service = build_service(repo)
 
     result = await service.list_decks("u1")
@@ -46,6 +46,7 @@ async def test_list_decks_includes_card_counts() -> None:
     assert len(result) == 1
     assert result[0]["card_count"] == 10
     assert result[0]["due_count"] == 3
+    assert result[0]["untranslated_count"] == 2
     assert "avg_difficulty" not in result[0]
     assert "scored_count" not in result[0]
     assert "unscored_count" not in result[0]
