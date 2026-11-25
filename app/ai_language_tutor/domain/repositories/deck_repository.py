@@ -1,4 +1,3 @@
-from typing import Any
 from datetime import datetime
 
 from sqlalchemy import func, select
@@ -56,8 +55,8 @@ class DeckRepository:
         result = await self._session.execute(select(Deck).where(Deck.user_id == user_id).order_by(Deck.created_at))
         return list(result.scalars().all())
 
-    async def fetch_with_stats(self, user_id: str, now: datetime) -> list[tuple[Deck, int, int, Any, int, int]]:
-        result: list[tuple[Deck, int, int, Any, int, int]] = []
+    async def fetch_with_stats(self, user_id: str, now: datetime) -> list[tuple[Deck, int, int]]:
+        result: list[tuple[Deck, int, int]] = []
         decks = (
             (await self._session.execute(select(Deck).where(Deck.user_id == user_id).order_by(Deck.created_at)))
             .scalars()
@@ -76,22 +75,7 @@ class DeckRepository:
                     )
                 ).scalar_one()
             )
-            avg_difficulty = (
-                await self._session.execute(
-                    select(func.avg(Card.difficulty)).where(Card.deck_id == deck.id, Card.difficulty.isnot(None))
-                )
-            ).scalar()
-            scored = int(
-                (
-                    await self._session.execute(
-                        select(func.count())
-                        .select_from(Card)
-                        .where(Card.deck_id == deck.id, Card.difficulty.isnot(None))
-                    )
-                ).scalar_one()
-            )
-            unscored = total - scored
-            result.append((deck, total, due, avg_difficulty, scored, unscored))
+            result.append((deck, total, due))
         return result
 
     async def rename(self, deck_id: int, user_id: str, name: str) -> bool:

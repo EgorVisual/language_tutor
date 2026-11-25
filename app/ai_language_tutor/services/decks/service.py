@@ -71,11 +71,8 @@ class DeckService:
                 deck,
                 card_count=total,
                 due_count=due,
-                avg_difficulty=float(avg) if avg is not None else None,
-                scored_count=scored,
-                unscored_count=unscored,
             )
-            for deck, total, due, avg, scored, unscored in await self._repository.fetch_with_stats(user_id, now)
+            for deck, total, due in await self._repository.fetch_with_stats(user_id, now)
         ]
 
     async def get_deck(self, deck_id: int, user_id: str) -> dict[str, Any] | None:
@@ -328,7 +325,6 @@ class DeckService:
                     deck_id=deck_id,
                     example=deck_card.example,
                     transcription=deck_card.transcription,
-                    difficulty=deck_card.difficulty,
                     part_of_speech=deck_card.part_of_speech,
                     translation=deck_card.translation,
                     user_id=user_id,

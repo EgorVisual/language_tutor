@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 
 from ai_language_tutor.domain.card import Card
 from ai_language_tutor.response_parser import TutorResponseParser
-from ai_language_tutor.domain.difficulty import FOCUS_ANY
 from ai_language_tutor.languages.registry import DEFAULT_SUPPORT_LANGUAGE, DEFAULT_LEARNING_LANGUAGE
 from ai_language_tutor.services.activity.service import ActivityLogService
 from ai_language_tutor.services.gamification.service import GamificationService
@@ -13,7 +12,6 @@ from ai_language_tutor.services.cards.utils.card_status import CardStatus
 from ai_language_tutor.services.cards.mappers.card_mapper import card_to_dict
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
-from ai_language_tutor.services.cards.utils.session_ordering import order_session
 from ai_language_tutor.services.decks.translation.translator import WordTranslator
 from ai_language_tutor.services.decks.translation.openrouter_translator import OpenRouterWordTranslator
 
@@ -118,7 +116,6 @@ class CardService:
         user_id: str,
         limit: int,
         new_pct: int,
-        difficulty_focus: str = FOCUS_ANY,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
     ) -> list[dict[str, Any]]:
         if self._deck_repository is None:
@@ -129,10 +126,8 @@ class CardService:
         new_count = limit * new_pct // 100
         learning_count = limit - new_count
 
-        new_cards = await self._repository.get_due_new(deck_id, new_count, now, difficulty_focus=difficulty_focus)
-        learning_cards = await self._repository.get_due_learning(
-            deck_id, learning_count, now, difficulty_focus=difficulty_focus
-        )
+        new_cards = await self._repository.get_due_new(deck_id, new_count, now)
+        learning_cards = await self._repository.get_due_learning(deck_id, learning_count, now)
 
         taken_ids = [c.id for c in new_cards + learning_cards]
 
@@ -141,18 +136,15 @@ class CardService:
         if len(taken_ids) < limit:
             shortfall = limit - len(taken_ids)
             extra_learning = await self._repository.get_due_learning(
-                deck_id, shortfall, now, exclude_ids=list(taken_ids), difficulty_focus=difficulty_focus
+                deck_id, shortfall, now, exclude_ids=list(taken_ids)
             )
             taken_ids.extend(c.id for c in extra_learning)
         if len(taken_ids) < limit:
             shortfall = limit - len(taken_ids)
-            extra_any = await self._repository.get_any(
-                deck_id, shortfall, now, exclude_ids=list(taken_ids), difficulty_focus=difficulty_focus
-            )
+            extra_any = await self._repository.get_any(deck_id, shortfall, now, exclude_ids=list(taken_ids))
 
         cards = new_cards + learning_cards + extra_learning + extra_any
-        ordered = order_session(cards, difficulty_focus, now)
-        return [card_to_dict(card, support_language, now) for card in ordered]
+        return [card_to_dict(card, support_language, now) for card in cards]
 
     async def stats(self, user_id: str, deck_id: int | None = None) -> dict[str, int]:
         if self._deck_repository is None:
@@ -169,7 +161,6 @@ class CardService:
         deck_id: int,
         example: str | None = None,
         transcription: str | None = None,
-        difficulty: int | None = None,
         part_of_speech: str | None = None,
         translation: str | None = None,
         user_id: str | None = None,
@@ -188,7 +179,6 @@ class CardService:
             deck_id=deck_id,
             example=example,
             transcription=transcription,
-            difficulty=difficulty,
             part_of_speech=part_of_speech,
             translations=translations,
         )
@@ -202,7 +192,6 @@ class CardService:
         user_id: str,
         example: str | None = None,
         transcription: str | None = None,
-        difficulty: int | None = None,
         part_of_speech: str | None = None,
         translation: str | None = None,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
@@ -226,7 +215,6 @@ class CardService:
         card.translations = translations
         card.example = example
         card.transcription = transcription
-        card.difficulty = difficulty
         card.part_of_speech = part_of_speech
         await self._repository.save(card)
         return card_to_dict(card, support_language)  # type: ignore[no-any-return]

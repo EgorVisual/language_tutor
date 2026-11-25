@@ -5,17 +5,16 @@ from ai_language_tutor.domain.admin_common import TYPE_FORMATTERS, truncate, rel
 
 class CardAdmin(ModelView, model=Card):
     column_type_formatters = TYPE_FORMATTERS
-    column_list = [Card.id, Card.front, Card.back, Card.deck, Card.difficulty, Card.created_at]
+    column_list = [Card.id, Card.front, Card.back, Card.deck, Card.created_at]
     column_labels = {
         Card.id: "ID",
         Card.front: "Лицевая",
         Card.back: "Обратная",
         Card.deck: "Колода",
-        Card.difficulty: "Сложность",
         Card.created_at: "Создана",
     }
     column_searchable_list = [Card.front, Card.back]
-    column_sortable_list = [Card.id, Card.front, Card.difficulty, Card.created_at]
+    column_sortable_list = [Card.id, Card.front, Card.created_at]
     column_default_sort = [(Card.id, True)]
     column_formatters = {
         Card.deck: related_field("name"),

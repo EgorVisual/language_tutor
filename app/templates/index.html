@@ -4328,26 +4328,15 @@
                                     </div>
 
                                     <div class="deck-menu-group-title" data-i18n="decks.process">Process</div>
-                                    <button class="deck-menu-item" id="deck-difficulty-btn" type="button" aria-expanded="false" aria-controls="difficulty-panel"><span class="deck-menu-icon">⚡</span> <span data-i18n="decks.rate_difficulty">Rate difficulty</span></button>
-                                    <div class="difficulty-panel" id="difficulty-panel" hidden>
+                                    <button class="deck-menu-item" id="deck-process-btn" type="button" aria-expanded="false" aria-controls="process-panel"><span class="deck-menu-icon">🌐</span> <span data-i18n="process.op_translate">Translate</span></button>
+                                    <div class="difficulty-panel" id="process-panel" hidden>
                                         <div class="difficulty-panel-title" data-i18n="decks.process_cards">Process cards</div>
-                                        <label class="difficulty-panel-op">
-                                            <input type="checkbox" id="process-op-score" checked> <span data-i18n="decks.rate_difficulty">Rate difficulty</span>
-                                        </label>
-                                        <label class="difficulty-panel-op">
-                                            <input type="checkbox" id="process-op-translate"> <span data-i18n="process.op_translate">Translate</span>
-                                        </label>
-                                        <div class="difficulty-panel-row">
-                                            <input type="range" id="difficulty-count-slider" min="1" max="50" value="50">
-                                            <span class="difficulty-panel-value" id="difficulty-panel-value">50</span>
-                                        </div>
                                         <label class="difficulty-panel-op">
                                             <input type="checkbox" id="process-overwrite-all"> <span data-i18n="process.redo">Redo everything</span>
                                         </label>
-                                        <p class="difficulty-panel-hint" data-i18n="process.rescore_hint">Difficulty ratings are not recalculated automatically when you change the support language. Use “Redo everything” to score them again.</p>
                                         <div class="difficulty-panel-actions">
-                                            <button class="new-chat-btn" id="difficulty-start-btn" data-i18n="decks.process">Process</button>
-                                            <button class="card-action-btn" id="difficulty-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+                                            <button class="new-chat-btn" id="process-start-btn" data-i18n="decks.process">Process</button>
+                                            <button class="card-action-btn" id="process-cancel-btn" data-i18n="deck.cancel">Cancel</button>
                                         </div>
                                     </div>
 
@@ -4408,7 +4397,6 @@
                             </div>
                             <div class="card-category-badge" id="card-category-badge" hidden></div>
                             <div class="pos-badge" id="card-pos" hidden></div>
-                            <div class="difficulty-badge" id="card-difficulty" hidden></div>
                             <div class="difficulty-badge" id="card-factual-difficulty" hidden></div>
                             <div class="card-front" id="card-front"></div>
                             <div class="card-transcription no-select" id="card-transcription" hidden></div>
@@ -4518,18 +4506,6 @@
                     </div>
                 </div>
                 <div class="composition-labels" id="composition-labels"></div>
-            </div>
-            <div class="session-setting">
-                <div class="session-setting-label">
-                    <span data-i18n="practice.difficulty_focus">Difficulty focus</span>
-                    <span id="difficulty-focus-value" data-i18n="focus.any">Any</span>
-                </div>
-                <div class="difficulty-focus-segments" id="difficulty-focus-segments">
-                    <button type="button" class="difficulty-focus-segment" data-focus="any" data-i18n="focus.any">Any</button>
-                    <button type="button" class="difficulty-focus-segment" data-focus="hard" data-i18n="focus.hard">Hard</button>
-                    <button type="button" class="difficulty-focus-segment" data-focus="medium" data-i18n="focus.medium">Medium</button>
-                    <button type="button" class="difficulty-focus-segment" data-focus="low" data-i18n="focus.low">Low</button>
-                </div>
             </div>
             <div class="session-setting session-setting-checkbox">
                 <label class="session-setting-checkbox-label">
@@ -4727,7 +4703,6 @@
                 <textarea id="card-back-input" rows="2" data-i18n-placeholder="card.back" placeholder="Meaning (back)"></textarea>
                 <textarea id="card-translation-input" rows="2" data-i18n-placeholder="card.translation" placeholder="Translation (optional)"></textarea>
                 <textarea id="card-example-input" rows="2" data-i18n-placeholder="card.example" placeholder="Example (optional)"></textarea>
-                <select id="card-difficulty-input" class="card-edit-input"></select>
                 <div class="add-card-actions">
                     <button class="btn-outline" type="button" id="add-card-cancel-btn" data-i18n="deck.cancel">Cancel</button>
                     <button class="new-chat-btn" type="submit" data-i18n="card.add">Add card</button>
@@ -4778,10 +4753,6 @@
                     <label class="export-field">
                         <input type="checkbox" id="export-field-translation" checked>
                         <span data-i18n="deck.export_translation">translation</span>
-                    </label>
-                    <label class="export-field">
-                        <input type="checkbox" id="export-field-difficulty">
-                        <span data-i18n="deck.export_difficulty">difficulty (AI score)</span>
                     </label>
                 </div>
             </div>
@@ -5099,7 +5070,6 @@
             renderConversationList();
             if (profiles.length) renderProfileList();
             renderComposition();
-            renderDifficultyFocus();
             updateSortDirButton();
             if (!deckDetail.hidden) {
                 renderStatusFilter();
@@ -6130,13 +6100,11 @@
         var deckDeleteBtn = document.getElementById('deck-delete-btn');
         var deckImportBtn = document.getElementById('deck-import-btn');
         var deckImportTxtBtn = document.getElementById('deck-import-txt-btn');
-        var deckDifficultyBtn = document.getElementById('deck-difficulty-btn');
+        var deckProcessBtn = document.getElementById('deck-process-btn');
         var deckSummaryEl = document.getElementById('deck-summary');
-        var difficultyPanel = document.getElementById('difficulty-panel');
-        var difficultySlider = document.getElementById('difficulty-count-slider');
-        var difficultyPanelValue = document.getElementById('difficulty-panel-value');
-        var difficultyStartBtn = document.getElementById('difficulty-start-btn');
-        var difficultyCancelBtn = document.getElementById('difficulty-cancel-btn');
+        var processPanel = document.getElementById('process-panel');
+        var processStartBtn = document.getElementById('process-start-btn');
+        var processCancelBtn = document.getElementById('process-cancel-btn');
         var deckPracticeBtn = document.getElementById('deck-practice-btn');
         var deckMenuBackdrop = document.getElementById('deck-menu-backdrop');
         var deckMenuCancelBtn = document.getElementById('deck-menu-cancel-btn');
@@ -6170,7 +6138,6 @@
         var exportFieldTranscription = document.getElementById('export-field-transcription');
         var exportFieldPartOfSpeech = document.getElementById('export-field-part-of-speech');
         var exportFieldTranslation = document.getElementById('export-field-translation');
-        var exportFieldDifficulty = document.getElementById('export-field-difficulty');
         var importReportTitle = document.getElementById('import-report-title');
         var importReportList = document.getElementById('import-report-list');
         var importReportErrors = document.getElementById('import-report-errors');
@@ -6190,8 +6157,6 @@
         var cardTranslationText = document.getElementById('card-translation-text');
         var cardTranslationBtn = document.getElementById('card-translation-btn');
         var cardTranslationStatus = document.getElementById('card-translation-status');
-        var processOpScore = document.getElementById('process-op-score');
-        var processOpTranslate = document.getElementById('process-op-translate');
         var processOverwriteAll = document.getElementById('process-overwrite-all');
         var cardTranslationBusy = false;
         var cardSpeakBackBtn = document.getElementById('card-speak-back-btn');
@@ -6222,7 +6187,7 @@
         var renderedCardCount = 0;
         var cardSortedCards = [];
         var cardListObserver = null;
-        var difficultyScoring = false;
+        var processingDeck = false;
         var sessionSettings = loadSessionSettings();
         var sessionCardsAll = [];
         var sessionLastGrade = {};
@@ -6241,19 +6206,14 @@
             return Math.min(max, Math.max(min, v));
         }
 
-        var DIFFICULTY_FOCUSES = ['any', 'hard', 'medium', 'low'];
-
         function loadSessionSettings() {
-            var settings = { limit: 20, newPct: 20, previewEnabled: true, difficultyFocus: 'any', listeningMode: false };
+            var settings = { limit: 20, newPct: 20, previewEnabled: true, listeningMode: false };
             try {
                 var saved = JSON.parse(localStorage.getItem('sessionSettings') || '{}');
                 settings.limit = clampInt(saved.limit, 1, 50, 20);
                 settings.newPct = clampInt(saved.newPct, 0, 100, 20);
                 settings.previewEnabled = saved.previewEnabled !== false;
                 settings.listeningMode = saved.listeningMode === true;
-                if (DIFFICULTY_FOCUSES.indexOf(saved.difficultyFocus) !== -1) {
-                    settings.difficultyFocus = saved.difficultyFocus;
-                }
             } catch (e) { /* use defaults */ }
             return settings;
         }
@@ -6263,35 +6223,8 @@
                 limit: sessionSettings.limit,
                 newPct: sessionSettings.newPct,
                 previewEnabled: sessionSettings.previewEnabled,
-                difficultyFocus: sessionSettings.difficultyFocus,
                 listeningMode: sessionSettings.listeningMode
             }));
-        }
-
-        function renderDifficultyFocus() {
-            var segments = document.getElementById('difficulty-focus-segments').children;
-            for (var i = 0; i < segments.length; i++) {
-                var focus = segments[i].getAttribute('data-focus');
-                if (focus === sessionSettings.difficultyFocus) {
-                    segments[i].classList.add('active');
-                } else {
-                    segments[i].classList.remove('active');
-                }
-            }
-            document.getElementById('difficulty-focus-value').textContent =
-                t('focus.' + sessionSettings.difficultyFocus);
-        }
-
-        function bindDifficultyFocus() {
-            var container = document.getElementById('difficulty-focus-segments');
-            container.addEventListener('click', function(e) {
-                var target = e.target.closest ? e.target.closest('.difficulty-focus-segment') : null;
-                if (!target) return;
-                var focus = target.getAttribute('data-focus');
-                if (DIFFICULTY_FOCUSES.indexOf(focus) === -1) return;
-                sessionSettings.difficultyFocus = focus;
-                renderDifficultyFocus();
-            });
         }
 
         function renderComposition() {
@@ -6349,7 +6282,6 @@
             document.getElementById('session-limit-value').textContent = sessionSettings.limit;
             document.getElementById('session-listening-mode').checked = sessionSettings.listeningMode === true;
             renderComposition();
-            renderDifficultyFocus();
             sessionSettingsModal.classList.add('open');
         }
 
@@ -6989,8 +6921,8 @@
         function renderDeckDetail() {
             closeDeckPanel();
             expandedCardId = null;
-            difficultyPanel.hidden = true;
-            deckDifficultyBtn.setAttribute('aria-expanded', 'false');
+            processPanel.hidden = true;
+            deckProcessBtn.setAttribute('aria-expanded', 'false');
             if (!currentDeckId || decks.length === 0) {
                 deckDetail.hidden = true;
                 decksEmpty.hidden = decks.length > 0;
@@ -7015,13 +6947,6 @@
                 parts.push(languageBadgeText(deck.language));
             }
             parts.push(tPlural('cards', deck.card_count), tPlural('due_cards', deck.due_count));
-            if (deck.scored_count > 0 && deck.avg_difficulty != null) {
-                parts.push(t('decks.difficulty_summary', {
-                    score: Number(deck.avg_difficulty).toFixed(1),
-                    scored: deck.scored_count,
-                    total: deck.card_count
-                }));
-            }
             deckSummaryEl.textContent = parts.join(' · ');
             deckSummaryEl.hidden = false;
         }
@@ -7613,7 +7538,6 @@
             if (exportFieldTranscription.checked) fields.push('transcription');
             if (exportFieldPartOfSpeech.checked) fields.push('part_of_speech');
             if (exportFieldTranslation.checked) fields.push('translation');
-            if (exportFieldDifficulty.checked) fields.push('difficulty');
 
             exportDeckSaveBtn.disabled = true;
             try {
@@ -7645,31 +7569,6 @@
             }
         }
 
-        var DIFFICULTY_GRADES = [
-            { max: 2, cls: 'd-easy' },
-            { max: 4, cls: 'd-basic' },
-            { max: 6, cls: 'd-medium' },
-            { max: 8, cls: 'd-hard' },
-            { max: 10, cls: 'd-extreme' }
-        ];
-
-        function difficultyLabel(score) {
-            if (!score) return t('card.no_score');
-            var level = Math.min(10, Math.max(1, Number(score) || 0));
-            return t('level.' + level) || String(score);
-        }
-
-        function difficultyTitle(score) {
-            return t('card.difficulty') + ' ' + score + ' ' + t('card.difficulty_of');
-        }
-
-        function difficultyBadgeClass(score) {
-            for (var i = 0; i < DIFFICULTY_GRADES.length; i++) {
-                if (score <= DIFFICULTY_GRADES[i].max) return DIFFICULTY_GRADES[i].cls;
-            }
-            return 'd-extreme';
-        }
-
         function factualDifficultyClass(againPercent) {
             if (againPercent >= 40) return 'd-extreme';
             if (againPercent >= 15) return 'd-medium';
@@ -7677,40 +7576,13 @@
             return 'd-easy';
         }
 
-        function buildDifficultyBadge(score) {
-            if (!score) return null;
-            var el = document.createElement('span');
-            el.className = 'difficulty-badge ' + difficultyBadgeClass(score);
-            el.textContent = score + '/10';
-            el.title = difficultyTitle(score);
-            return el;
-        }
-
-        function applyDifficultyBadge(el, score) {
-            el.hidden = !score;
-            if (!score) return;
-            el.className = 'difficulty-badge ' + difficultyBadgeClass(score);
-            el.textContent = score + '/10';
-            el.title = difficultyTitle(score);
-        }
-
-        function difficultyOptionsHtml(selected) {
-            var html = '';
-            for (var i = 0; i <= 10; i++) {
-                var label = difficultyLabel(i);
-                var sel = String(i) === String(selected || 0) ? ' selected' : '';
-                html += '<option value="' + i + '"' + sel + '>' + label + '</option>';
-            }
-            return html;
-        }
-
-        function processDeck(operations, overwriteAll, limit) {
-            if (!currentDeckId || difficultyScoring) return;
+        function processDeck(overwriteAll) {
+            if (!currentDeckId || processingDeck) return;
             var progressEl = document.getElementById('import-progress');
             var progressText = document.getElementById('import-progress-text');
             var progressFill = document.getElementById('import-progress-fill');
-            difficultyScoring = true;
-            deckDifficultyBtn.disabled = true;
+            processingDeck = true;
+            deckProcessBtn.disabled = true;
             progressEl.hidden = false;
             progressText.textContent = overwriteAll ? t('process.all_cards') : t('process.cards');
             progressFill.style.width = '40%';
@@ -7719,9 +7591,8 @@
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    operations: operations,
-                    overwrite_all: !!overwriteAll,
-                    limit: overwriteAll ? null : (limit || null)
+                    operations: ['translate'],
+                    overwrite_all: !!overwriteAll
                 })
             })
             .then(function(r) {
@@ -7729,7 +7600,7 @@
                 return r.json();
             })
             .then(function(result) {
-                progressText.textContent = t('process.done') + ' ' + result.scored + t('process.translated') + ' ' + result.translated +
+                progressText.textContent = t('process.done') + ' ' + result.translated +
                     t('process.skipped') + ' ' + result.failed;
                 progressFill.style.width = '100%';
                 loadDeckCards();
@@ -7748,8 +7619,8 @@
                 }, 2000);
             })
             .finally(function() {
-                difficultyScoring = false;
-                deckDifficultyBtn.disabled = false;
+                processingDeck = false;
+                deckProcessBtn.disabled = false;
             });
         }
 
@@ -7800,11 +7671,6 @@
                 exampleInput.value = card.example || '';
                 form.appendChild(exampleInput);
 
-                var difficultySelect = document.createElement('select');
-                difficultySelect.className = 'card-edit-input';
-                difficultySelect.innerHTML = difficultyOptionsHtml(card.difficulty);
-                form.appendChild(difficultySelect);
-
                 var actions = document.createElement('div');
                 actions.className = 'card-edit-actions';
 
@@ -7815,7 +7681,6 @@
                     var front = frontInput.value.trim();
                     var back = backInput.value.trim();
                     if (!front || !back) return;
-                    var difficulty = Number(difficultySelect.value) || null;
                     editingCardId = null;
                     fetch("/api/v1/cards/" + card.id, {
                         method: "PUT",
@@ -7826,8 +7691,7 @@
                             translation: nullIfBlank(translationInput.value),
                             example: nullIfBlank(exampleInput.value),
                             transcription: nullIfBlank(transcriptionInput.value),
-                            part_of_speech: nullIfBlank(partOfSpeechInput.value),
-                            difficulty: difficulty
+                            part_of_speech: nullIfBlank(partOfSpeechInput.value)
                         })
                     })
                     .then(function(r) {
@@ -7960,7 +7824,6 @@
             if (card.translation) appendDetailRow(t('card.translation'), card.translation, true);
             if (card.example) appendDetailRow(t('card.example'), card.example);
             if (card.part_of_speech) appendDetailRow(t('card.part_of_speech'), card.part_of_speech);
-            if (card.difficulty) appendBadgeDetailRow(t('card.difficulty'), buildDifficultyBadge(card.difficulty));
             if (card.review_count > 0) {
                 var factualBadge = document.createElement('span');
                 factualBadge.className = 'difficulty-badge ' + factualDifficultyClass(card.again_percent);
@@ -8033,7 +7896,6 @@
             document.getElementById('card-back-input').value = '';
             document.getElementById('card-translation-input').value = '';
             document.getElementById('card-example-input').value = '';
-            document.getElementById('card-difficulty-input').value = '0';
         }
 
         function openAddCardModal() {
@@ -8057,8 +7919,6 @@
             var example = document.getElementById('card-example-input').value;
             var translation = document.getElementById('card-translation-input').value;
             var pos = document.getElementById('card-pos-input').value;
-            var difficultyVal = document.getElementById('card-difficulty-input').value;
-            var difficulty = Number(difficultyVal) || null;
             fetch("/api/v1/cards/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -8069,8 +7929,7 @@
                     example: nullIfBlank(example),
                     transcription: nullIfBlank(transcription),
                     part_of_speech: nullIfBlank(pos),
-                    deck_id: currentDeckId,
-                    difficulty: difficulty
+                    deck_id: currentDeckId
                 })
             })
             .then(function(r) {
@@ -8196,7 +8055,7 @@
         deckMenuCloseBtn.addEventListener('click', closeDeckPanel);
 
         deckMenu.addEventListener('click', function(e) {
-            if (e.target.closest('#deck-difficulty-btn')) return;
+            if (e.target.closest('#deck-process-btn')) return;
             if (e.target.closest('.deck-menu-item')) {
                 closeDeckPanel();
             }
@@ -8370,58 +8229,32 @@
             });
         });
 
-        deckDifficultyBtn.addEventListener('click', function() {
+        deckProcessBtn.addEventListener('click', function() {
             if (!currentDeckId) return;
-            if (!difficultyPanel.hidden) {
-                difficultyPanel.hidden = true;
-                deckDifficultyBtn.setAttribute('aria-expanded', 'false');
+            if (!processPanel.hidden) {
+                processPanel.hidden = true;
+                deckProcessBtn.setAttribute('aria-expanded', 'false');
                 return;
             }
-            var deck = decks.find(function(d) { return d.id === currentDeckId; });
-            var unscored = deck ? (deck.card_count - (deck.scored_count || 0)) : 0;
-            var maxVal = Math.min(Math.max(unscored, 1), 1000);
-            difficultySlider.max = String(maxVal);
-            difficultySlider.value = String(maxVal);
-            difficultyPanelValue.textContent = String(maxVal);
             processOverwriteAll.checked = false;
-            difficultySlider.disabled = false;
-            difficultyPanel.hidden = false;
-            deckDifficultyBtn.setAttribute('aria-expanded', 'true');
+            processPanel.hidden = false;
+            deckProcessBtn.setAttribute('aria-expanded', 'true');
         });
 
-        difficultySlider.addEventListener('input', function() {
-            difficultyPanelValue.textContent = difficultySlider.value;
-        });
-
-        processOverwriteAll.addEventListener('change', function() {
-            difficultySlider.disabled = processOverwriteAll.checked;
-        });
-
-        difficultyStartBtn.addEventListener('click', function() {
-            var operations = [];
-            if (processOpScore.checked) operations.push('score');
-            if (processOpTranslate.checked) operations.push('translate');
-            if (!operations.length) {
-                alert(t('process.no_operation'));
-                return;
-            }
+        processStartBtn.addEventListener('click', function() {
             var overwriteAll = processOverwriteAll.checked;
             if (overwriteAll && !window.confirm(t('process.overwrite_all'))) {
                 return;
             }
-            var limit = parseInt(difficultySlider.value, 10);
-            difficultyPanel.hidden = true;
-            deckDifficultyBtn.setAttribute('aria-expanded', 'false');
-            processDeck(operations, overwriteAll, limit);
+            processPanel.hidden = true;
+            deckProcessBtn.setAttribute('aria-expanded', 'false');
+            processDeck(overwriteAll);
         });
 
-        difficultyCancelBtn.addEventListener('click', function() {
-            difficultyPanel.hidden = true;
-            deckDifficultyBtn.setAttribute('aria-expanded', 'false');
+        processCancelBtn.addEventListener('click', function() {
+            processPanel.hidden = true;
+            deckProcessBtn.setAttribute('aria-expanded', 'false');
         });
-
-        var cardDifficultyInput = document.getElementById('card-difficulty-input');
-        cardDifficultyInput.innerHTML = difficultyOptionsHtml(0);
 
         function startReview() {
             reviewEmpty.hidden = true;
@@ -8442,8 +8275,7 @@
             sessionDeckTotal = null;
             fetch("/api/v1/cards/session?deck_id=" + currentDeckId
                     + "&limit=" + sessionSettings.limit
-                    + "&new_pct=" + sessionSettings.newPct
-                    + "&difficulty_focus=" + encodeURIComponent(sessionSettings.difficultyFocus))
+                    + "&new_pct=" + sessionSettings.newPct)
                 .then(function(r) {
                     if (!r.ok) throw new Error('Failed to build session');
                     return r.json();
@@ -8547,7 +8379,6 @@
                 categoryBadge.className = 'card-category-badge learning';
                 categoryBadge.hidden = false;
             }
-            applyDifficultyBadge(document.getElementById('card-difficulty'), card.difficulty);
             var factualDifficulty = document.getElementById('card-factual-difficulty');
             if (card.review_count > 0) {
                 factualDifficulty.className = 'difficulty-badge ' + factualDifficultyClass(card.again_percent);
@@ -9809,7 +9640,6 @@
         });
 
         bindCompositionSlider();
-        bindDifficultyFocus();
         buildPeriodSwitcher();
 
         uiReady.then(checkAuth);

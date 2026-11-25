@@ -24,7 +24,6 @@ def make_card(translations: dict[str, str] | None, back: str = "банк") -> Mo
     card.translations = translations or {}
     card.example = None
     card.transcription = None
-    card.difficulty = None
     card.part_of_speech = None
     card.deck_id = 5
     card.ease_factor = 2.5

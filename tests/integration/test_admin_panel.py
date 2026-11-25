@@ -224,7 +224,7 @@ async def test_admin_crud_card(admin_ctx: AdminContext) -> None:
     client = await _admin_client(admin_ctx)
     response = await client.post(
         "/admin/card/create",
-        data={"front": "hello", "back": "world", "difficulty": "1"},
+        data={"front": "hello", "back": "world"},
         follow_redirects=False,
     )
     assert response.status_code == 302

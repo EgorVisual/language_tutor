@@ -23,7 +23,6 @@ class CardMapper:
             "translations": translations,
             "example": card.example,
             "transcription": card.transcription,
-            "difficulty": card.difficulty,
             "part_of_speech": card.part_of_speech,
             "deck_id": card.deck_id,
             "ease_factor": card.ease_factor,

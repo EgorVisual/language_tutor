@@ -106,7 +106,6 @@ async def process_deck(
             current_user.id,
             operations=list(body.operations),
             overwrite_all=body.overwrite_all,
-            limit=body.limit,
             support_language=current_user.support_language,
         )
     except CardDeckNotFoundError:

@@ -6,7 +6,6 @@ from ai_language_tutor.services.decks.service import DeckService
 from ai_language_tutor.services.decks.processing.service import DeckProcessingService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
-from ai_language_tutor.services.decks.difficulty_scoring.openrouter_scorer import OpenRouterDifficultyScorer
 
 
 async def get_deck_service(db: AsyncSession = Depends(get_async_db)) -> DeckService:  # noqa: B008
@@ -17,6 +16,5 @@ async def get_deck_processing_service(db: AsyncSession = Depends(get_async_db)) 
     return DeckProcessingService(
         card_repository=CardRepository(db),
         deck_repository=DeckRepository(db),
-        scorer=OpenRouterDifficultyScorer(),
         translator=get_word_translator(),
     )

@@ -21,7 +21,6 @@ def make_card(translations: dict[str, str] | None) -> Mock:
     card.translations = translations or {}
     card.example = None
     card.transcription = None
-    card.difficulty = None
     card.part_of_speech = None
     card.deck_id = 1
     card.ease_factor = 2.5

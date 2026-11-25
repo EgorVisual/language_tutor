@@ -5,7 +5,6 @@ from fastapi import Depends, Response, APIRouter, HTTPException
 from core.dependecies.auth import get_current_user
 from core.dependecies.cards import get_card_service
 from ai_language_tutor.domain.user import User
-from ai_language_tutor.domain.difficulty import FOCUS_ANY, VALID_FOCUSES
 from ai_language_tutor.services.cards.service import (
     CardService,
     DeckNotFoundError,
@@ -49,24 +48,17 @@ async def get_session_cards(
     deck_id: int,
     limit: int = 20,
     new_pct: int = 20,
-    difficulty_focus: str = FOCUS_ANY,
     current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
     bounded_limit = min(max(limit, 1), 50)
     bounded_new = min(max(new_pct, 0), 100)
-    if difficulty_focus not in VALID_FOCUSES:
-        raise HTTPException(
-            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
-            detail="difficulty_focus must be one of any|hard|medium|low",
-        )
     try:
         return await card_service.build_session(  # type: ignore[no-any-return]
             deck_id,
             current_user.id,
             bounded_limit,
             bounded_new,
-            difficulty_focus,
             support_language=current_user.support_language,
         )
     except DeckNotFoundError:
@@ -127,7 +119,6 @@ async def create_card(
             deck_id=body.deck_id,
             example=body.example,
             transcription=body.transcription,
-            difficulty=body.difficulty,
             part_of_speech=body.part_of_speech,
             translation=body.translation,
             user_id=current_user.id,
@@ -210,7 +201,6 @@ async def update_card(
             current_user.id,
             example=body.example,
             transcription=body.transcription,
-            difficulty=body.difficulty,
             part_of_speech=body.part_of_speech,
             translation=body.translation,
             support_language=current_user.support_language,

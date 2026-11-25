@@ -25,7 +25,6 @@ class Card(Base):
     example = Column(Text, nullable=True)
     transcription = Column(String, nullable=True)
     part_of_speech = Column(String, nullable=True)
-    difficulty = Column(Integer, nullable=True)
     deck_id = Column(Integer, ForeignKey("decks.id", ondelete="CASCADE"), nullable=True, index=True)
     ease_factor = Column(Float, nullable=False, default=INITIAL_EASE_FACTOR)
     interval_minutes = Column(Integer, nullable=False, default=0)

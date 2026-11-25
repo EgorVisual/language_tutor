@@ -104,9 +104,7 @@ async def test_export_omits_personal_fields(
 
         response = await client.post(
             f"/api/v1/decks/{deck_id}/export",
-            json={
-                "fields": ["front", "back", "example", "transcription", "part_of_speech", "translation", "difficulty"]
-            },
+            json={"fields": ["front", "back", "example", "transcription", "part_of_speech", "translation"]},
         )
 
         payload = response.json()
@@ -121,7 +119,6 @@ async def test_export_omits_personal_fields(
             "transcription",
             "part_of_speech",
             "translation",
-            "difficulty",
         }
 
 
@@ -140,21 +137,19 @@ async def test_export_only_required_fields(
         assert set(payload["cards"][0]) == {"front", "back"}
 
 
-async def test_export_includes_difficulty_when_requested(
+async def test_export_rejects_difficulty_field(
     session_maker: async_sessionmaker[AsyncSession], async_client_factory: Callable[[FastAPI], AsyncClient]
 ) -> None:
     async with session_maker() as session:
         deck_id = await _create_deck(session)
-        await _create_card(session, deck_id, "word", "meaning", difficulty=7)
+        await _create_card(session, deck_id, "word", "meaning")
         client = build_client(session, async_client_factory)
 
         response = await client.post(
             f"/api/v1/decks/{deck_id}/export", json={"fields": ["front", "back", "difficulty"]}
         )
 
-        payload = response.json()
-        assert payload["cards"][0]["difficulty"] == 7
-        assert "difficulty" in payload["included_fields"]
+        assert response.status_code == 422
 
 
 async def test_export_foreign_deck_returns_404(
@@ -220,7 +215,7 @@ async def test_import_deck_file_success(
         assert len(cards) == 2
         stored = {c.front: c for c in cards}
         assert stored["abate"].translations["ru"] == "утихать"
-        assert stored["keen"].difficulty == 7
+        assert stored["keen"].back == "острый"
 
 
 async def test_imported_cards_are_fresh(

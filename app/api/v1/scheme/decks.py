@@ -45,7 +45,7 @@ class TxtImportResponse(BaseModel):
     error_count: int
 
 
-ExportField = Literal["front", "back", "example", "transcription", "part_of_speech", "translation", "difficulty"]
+ExportField = Literal["front", "back", "example", "transcription", "part_of_speech", "translation"]
 
 DEFAULT_EXPORT_FIELDS: list[ExportField] = [
     "front",
@@ -81,13 +81,11 @@ class DeckImportResponse(BaseModel):
 
 
 class ProcessDeckRequest(BaseModel):
-    operations: list[Literal["score", "translate"]] = Field(min_length=1)
+    operations: list[Literal["translate"]] = Field(min_length=1)
     overwrite_all: bool = False
-    limit: int | None = Field(default=None, ge=1, le=1000)
 
 
 class ProcessDeckResponse(BaseModel):
-    scored: int
     translated: int
     failed: int
     total: int

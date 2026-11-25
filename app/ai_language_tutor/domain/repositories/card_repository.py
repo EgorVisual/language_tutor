@@ -6,14 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..card import Card
 from ..deck import Deck
-from ..difficulty import FOCUS_ANY, again_rank_expression, difficulty_rank_expression
 from ...services.cards.utils.card_status import CardStatus, sql_is_new, sql_is_seen, sql_is_waiting, sql_is_learning
-
-
-def _focus_order(focus: str) -> list[Any]:
-    if focus == FOCUS_ANY:
-        return []
-    return [difficulty_rank_expression(focus), again_rank_expression(focus)]
 
 
 def status_predicate(status: CardStatus, now: datetime) -> Any:
@@ -35,7 +28,6 @@ class CardRepository:
         deck_id: int,
         example: str | None = None,
         transcription: str | None = None,
-        difficulty: int | None = None,
         part_of_speech: str | None = None,
         translations: dict[str, str] | None = None,
     ) -> Card:
@@ -46,7 +38,6 @@ class CardRepository:
             example=example,
             deck_id=deck_id,
             transcription=transcription,
-            difficulty=difficulty,
             part_of_speech=part_of_speech,
         )
         self._session.add(card)
@@ -120,12 +111,6 @@ class CardRepository:
         result = await self._session.execute(query.order_by(Card.due_at.asc()))
         return list(result.scalars().all())
 
-    async def fetch_unscored(self, deck_id: int) -> list[Card]:
-        result = await self._session.execute(
-            select(Card).where(Card.deck_id == deck_id, Card.difficulty.is_(None)).order_by(Card.due_at.asc())
-        )
-        return list(result.scalars().all())
-
     async def get_due(self, deck_id: int, limit: int, now: datetime) -> list[Card]:
         result = await self._session.execute(
             select(Card).where(Card.deck_id == deck_id, Card.due_at <= now).order_by(Card.due_at).limit(limit)
@@ -138,7 +123,6 @@ class CardRepository:
         limit: int,
         now: datetime,
         exclude_ids: list[int] | None = None,
-        difficulty_focus: str = FOCUS_ANY,
     ) -> list[Card]:
         filters = [
             Card.deck_id == deck_id,
@@ -147,7 +131,7 @@ class CardRepository:
         ]
         if exclude_ids:
             filters.append(Card.id.notin_(exclude_ids))
-        query = select(Card).where(*filters).order_by(*_focus_order(difficulty_focus), Card.due_at).limit(limit)
+        query = select(Card).where(*filters).order_by(Card.due_at).limit(limit)
         result = await self._session.execute(query)
         return list(result.scalars().all())
 
@@ -157,7 +141,6 @@ class CardRepository:
         limit: int,
         now: datetime,
         exclude_ids: list[int] | None = None,
-        difficulty_focus: str = FOCUS_ANY,
     ) -> list[Card]:
         filters = [
             Card.deck_id == deck_id,
@@ -165,7 +148,7 @@ class CardRepository:
         ]
         if exclude_ids:
             filters.append(Card.id.notin_(exclude_ids))
-        query = select(Card).where(*filters).order_by(*_focus_order(difficulty_focus), Card.due_at).limit(limit)
+        query = select(Card).where(*filters).order_by(Card.due_at).limit(limit)
         result = await self._session.execute(query)
         return list(result.scalars().all())
 
@@ -175,15 +158,12 @@ class CardRepository:
         limit: int,
         now: datetime,
         exclude_ids: list[int] | None = None,
-        difficulty_focus: str = FOCUS_ANY,
     ) -> list[Card]:
         filters = [Card.deck_id == deck_id, Card.due_at <= now]
         if exclude_ids:
             filters.append(Card.id.notin_(exclude_ids))
         priority = case((sql_is_learning(now), 0), (sql_is_seen(), 1), else_=2)
-        query = (
-            select(Card).where(*filters).order_by(*_focus_order(difficulty_focus), priority, Card.due_at).limit(limit)
-        )
+        query = select(Card).where(*filters).order_by(priority, Card.due_at).limit(limit)
         result = await self._session.execute(query)
         return list(result.scalars().all())
 
@@ -205,14 +185,6 @@ class CardRepository:
     async def save(self, card: Card) -> None:
         await self._session.merge(card)
         await self._session.commit()
-
-    async def update_difficulty(self, card_id: int, value: int) -> bool:
-        card = (await self._session.execute(select(Card).where(Card.id == card_id))).scalars().first()
-        if card is None:
-            return False
-        card.difficulty = value  # type: ignore[assignment]
-        await self._session.commit()
-        return True
 
     async def update_translation(self, card_id: int, value: str, language: str) -> bool:
         card = (await self._session.execute(select(Card).where(Card.id == card_id))).scalars().first()

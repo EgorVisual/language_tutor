@@ -25,7 +25,6 @@ async def _add_card(
     due_at: datetime,
     repetitions: int = 0,
     interval_minutes: int = 0,
-    difficulty: int | None = None,
 ) -> None:
     await session.execute(
         Card.__table__.insert().values(
@@ -35,7 +34,6 @@ async def _add_card(
             due_at=due_at,
             repetitions=repetitions,
             interval_minutes=interval_minutes,
-            difficulty=difficulty,
         )
     )
     await session.commit()
@@ -113,20 +111,12 @@ async def test_build_session_does_not_include_not_due_cards(session_maker: async
         assert [c["front"] for c in result] == ["due_old"]
 
 
-async def _add_difficulty_set(
-    session: AsyncSession, deck_id: int, now: datetime, repetitions: int, interval_minutes: int
-) -> None:
-    await _add_card(session, deck_id, "easy", now - timedelta(days=1), repetitions, interval_minutes, 2)
-    await _add_card(session, deck_id, "hard", now - timedelta(days=1), repetitions, interval_minutes, 9)
-    await _add_card(session, deck_id, "medium", now - timedelta(days=1), repetitions, interval_minutes, 5)
-
-
-async def test_get_due_new_default_focus_keeps_due_order(session_maker: async_sessionmaker[AsyncSession]) -> None:
+async def test_get_due_new_keeps_due_order(session_maker: async_sessionmaker[AsyncSession]) -> None:
     async with session_maker() as session:
         deck_id = await _create_deck(session)
         now = _now()
-        await _add_card(session, deck_id, "first", now - timedelta(days=3), difficulty=2)
-        await _add_card(session, deck_id, "second", now - timedelta(days=1), difficulty=9)
+        await _add_card(session, deck_id, "first", now - timedelta(days=3))
+        await _add_card(session, deck_id, "second", now - timedelta(days=1))
         repo = CardRepository(session)
 
         result = await repo.get_due_new(deck_id, limit=10, now=now)
@@ -134,40 +124,17 @@ async def test_get_due_new_default_focus_keeps_due_order(session_maker: async_se
         assert [c.front for c in result] == ["first", "second"]
 
 
-async def test_get_due_new_orders_by_difficulty_focus(session_maker: async_sessionmaker[AsyncSession]) -> None:
-    async with session_maker() as session:
-        deck_id = await _create_deck(session)
-        now = _now()
-        await _add_difficulty_set(session, deck_id, now, repetitions=0, interval_minutes=0)
-        repo = CardRepository(session)
-
-        result = await repo.get_due_new(deck_id, limit=10, now=now, difficulty_focus="hard")
-
-        assert [c.front for c in result] == ["hard", "medium", "easy"]
-
-
-async def test_get_due_learning_orders_by_difficulty_focus(session_maker: async_sessionmaker[AsyncSession]) -> None:
-    async with session_maker() as session:
-        deck_id = await _create_deck(session)
-        now = _now()
-        await _add_difficulty_set(session, deck_id, now, repetitions=0, interval_minutes=10)
-        repo = CardRepository(session)
-
-        result = await repo.get_due_learning(deck_id, limit=10, now=now, difficulty_focus="low")
-
-        assert [c.front for c in result] == ["easy", "medium", "hard"]
-
-
 async def test_get_due_learning_includes_review_cards(session_maker: async_sessionmaker[AsyncSession]) -> None:
     async with session_maker() as session:
         deck_id = await _create_deck(session)
         now = _now()
-        await _add_difficulty_set(session, deck_id, now, repetitions=2, interval_minutes=100)
+        await _add_card(session, deck_id, "review_older", now - timedelta(days=2), repetitions=2, interval_minutes=100)
+        await _add_card(session, deck_id, "review_newer", now - timedelta(days=1), repetitions=2, interval_minutes=100)
         repo = CardRepository(session)
 
-        result = await repo.get_due_learning(deck_id, limit=10, now=now, difficulty_focus="hard")
+        result = await repo.get_due_learning(deck_id, limit=10, now=now)
 
-        assert [c.front for c in result] == ["hard", "medium", "easy"]
+        assert [c.front for c in result] == ["review_older", "review_newer"]
 
 
 async def test_get_due_learning_excludes_waiting_cards(session_maker: async_sessionmaker[AsyncSession]) -> None:
@@ -194,56 +161,6 @@ async def test_get_due_learning_orders_oldest_first(session_maker: async_session
         result = await repo.get_due_learning(deck_id, limit=10, now=now)
 
         assert [c.front for c in result] == ["overdue", "fresh"]
-
-
-async def test_get_any_orders_by_difficulty_focus(session_maker: async_sessionmaker[AsyncSession]) -> None:
-    async with session_maker() as session:
-        deck_id = await _create_deck(session)
-        now = _now()
-        await _add_difficulty_set(session, deck_id, now, repetitions=2, interval_minutes=100)
-        repo = CardRepository(session)
-
-        result = await repo.get_any(deck_id, limit=10, now=now, difficulty_focus="medium")
-
-        assert [c.front for c in result] == ["medium", "easy", "hard"]
-
-
-async def test_build_session_difficulty_focus_reorders_and_keeps_unscored_last(
-    session_maker: async_sessionmaker[AsyncSession],
-) -> None:
-    async with session_maker() as session:
-        deck_id = await _create_deck(session)
-        now = _now()
-        await _add_card(session, deck_id, "easy", now - timedelta(days=1), repetitions=2, difficulty=2)
-        await _add_card(session, deck_id, "hard", now - timedelta(days=1), repetitions=2, difficulty=9)
-        await _add_card(session, deck_id, "unscored", now - timedelta(days=1), repetitions=2)
-        service = _service(CardRepository(session))
-
-        result = await service.build_session(deck_id=deck_id, user_id="u1", limit=3, new_pct=0, difficulty_focus="hard")
-
-        assert [c["front"] for c in result] == ["hard", "easy", "unscored"]
-
-
-async def test_build_session_all_difficulty_focuses_smoke(session_maker: async_sessionmaker[AsyncSession]) -> None:
-    async with session_maker() as session:
-        deck_id = await _create_deck(session)
-        now = _now()
-        await _add_card(session, deck_id, "hard", now - timedelta(days=4), 2, 100, 9)
-        await _add_card(session, deck_id, "medium", now - timedelta(days=3), 2, 100, 5)
-        await _add_card(session, deck_id, "low", now - timedelta(days=2), 2, 100, 2)
-        await _add_card(session, deck_id, "unscored", now - timedelta(days=1), 2, 100)
-        service = _service(CardRepository(session))
-
-        async def session_cards(focus: str) -> list[str]:
-            result = await service.build_session(
-                deck_id=deck_id, user_id="u1", limit=4, new_pct=0, difficulty_focus=focus
-            )
-            return [c["front"] for c in result]
-
-        assert await session_cards("any") == ["hard", "medium", "low", "unscored"]
-        assert await session_cards("hard") == ["hard", "medium", "low", "unscored"]
-        assert await session_cards("medium") == ["medium", "low", "unscored", "hard"]
-        assert await session_cards("low") == ["low", "unscored", "medium", "hard"]
 
 
 async def test_fetch_all_filters_by_status_new(session_maker: async_sessionmaker[AsyncSession]) -> None:
