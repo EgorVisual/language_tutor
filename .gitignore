@@ -215,3 +215,6 @@ cards_file/
 .opencode/
 # Local TLS certificates
 infrastructure/nginx/certs/
+
+# story-pipeline: не игнорировать конфиг проекта
+!.opencode/project.yaml
