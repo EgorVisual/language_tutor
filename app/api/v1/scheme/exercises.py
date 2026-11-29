@@ -1,0 +1,31 @@
+from typing import Any
+
+from pydantic import BaseModel
+
+
+class ExerciseTaskResponse(BaseModel):
+    task_id: str
+    type: str
+    prompt: str | None = None
+    options: list[str] | None = None
+    card_ids: list[int] | None = None
+    pairs: list[dict[str, str]] | None = None
+
+
+class ExerciseSessionResponse(BaseModel):
+    session_id: str
+    tasks: list[ExerciseTaskResponse]
+
+
+class ExerciseSubmitRequest(BaseModel):
+    task_id: str
+    answer: str | list[dict[str, str]]
+
+
+class ExerciseSubmitResponse(BaseModel):
+    correct: bool
+    correct_answer: Any = None
+
+
+class ExerciseCompleteResponse(BaseModel):
+    xp_gained: int

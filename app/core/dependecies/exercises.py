@@ -1,0 +1,15 @@
+from fastapi import Depends
+from core.database import get_async_db
+from sqlalchemy.ext.asyncio import AsyncSession
+from ai_language_tutor.services.exercises.service import ExerciseSessionService
+from ai_language_tutor.services.gamification.service import GamificationService
+from ai_language_tutor.domain.repositories.card_repository import CardRepository
+from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
+
+
+async def get_exercise_session_service(db: AsyncSession = Depends(get_async_db)) -> ExerciseSessionService:  # noqa: B008
+    return ExerciseSessionService(
+        card_repository=CardRepository(db),
+        deck_repository=DeckRepository(db),
+        gamification_service=GamificationService(db),
+    )

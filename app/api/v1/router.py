@@ -7,6 +7,7 @@ from api.v1.routes import (
     stories,
     activity,
     settings,
+    exercises,
     languages,
     statistics,
     transcriber,
@@ -26,6 +27,7 @@ router.include_router(transcriber.router)
 router.include_router(conversations.router)
 router.include_router(cards.router)
 router.include_router(decks.router)
+router.include_router(exercises.router)
 router.include_router(stories.router)
 router.include_router(story_presets.router)
 router.include_router(gamification.router)

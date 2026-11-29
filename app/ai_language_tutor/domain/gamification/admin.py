@@ -11,6 +11,7 @@ _XP_COEFFICIENT_LABELS = {
     XpCoefficientKey.STORY_SMALL: "История (small)",
     XpCoefficientKey.STORY_MEDIUM: "История (medium)",
     XpCoefficientKey.STORY_LARGE: "История (large)",
+    XpCoefficientKey.EXERCISE_SESSION: "Сессия упражнений",
 }
 
 

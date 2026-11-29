@@ -11,6 +11,7 @@ from ai_language_tutor.domain.gamification.model import (
     ACTION_CARD_REVIEW,
     ACTION_CHAT_MESSAGE,
     DEFAULT_COEFFICIENTS,
+    ACTION_EXERCISE_SESSION,
     STORY_SIZE_COEFFICIENTS,
     XpEvent,
     XpCoefficient,
@@ -57,6 +58,10 @@ class GamificationService:
             return 0
         amount = await self._coefficient(coeff_key)
         return await self._award(user_id, ACTION_STORY_READ, story_id, amount)
+
+    async def award_exercise_session(self, user_id: str, session_id: str) -> int:
+        amount = await self._coefficient(XpCoefficientKey.EXERCISE_SESSION)
+        return await self._award(user_id, ACTION_EXERCISE_SESSION, session_id, amount)
 
     async def set_daily_goal(self, user_id: str, goal: int | None) -> dict[str, Any] | None:
         user = (await self._session.execute(select(User).where(User.id == user_id).with_for_update())).scalars().first()

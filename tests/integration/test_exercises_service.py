@@ -1,0 +1,125 @@
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from ai_language_tutor.domain.card import Card
+from ai_language_tutor.domain.deck import Deck
+from ai_language_tutor.domain.user import User
+from ai_language_tutor.services.exercises.service import ExerciseSessionService
+from ai_language_tutor.services.gamification.service import GamificationService
+from ai_language_tutor.domain.repositories.card_repository import CardRepository
+from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
+
+
+async def _create_user(session: AsyncSession, user_id: str = "u1") -> None:
+    session.add(User(id=user_id, email=f"{user_id}@example.com", password_hash="x"))  # noqa: S106
+    await session.commit()
+
+
+async def _create_deck(session: AsyncSession, user_id: str = "u1") -> int:
+    result = await session.execute(Deck.__table__.insert().values(name="D", user_id=user_id))
+    await session.commit()
+    return int(result.inserted_primary_key[0])
+
+
+async def _add_card(
+    session: AsyncSession,
+    deck_id: int,
+    front: str,
+    back: str = "back",
+    translations: dict[str, str] | None = None,
+    example: str | None = None,
+) -> None:
+    await session.execute(
+        Card.__table__.insert().values(
+            front=front,
+            back=back,
+            deck_id=deck_id,
+            translations=translations or {},
+            example=example,
+        )
+    )
+    await session.commit()
+
+
+def _service(session: AsyncSession) -> ExerciseSessionService:
+    return ExerciseSessionService(
+        card_repository=CardRepository(session),
+        deck_repository=DeckRepository(session),
+        gamification_service=GamificationService(session),
+    )
+
+
+async def test_build_session_returns_session_and_tasks(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"})
+        await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"})
+        service = _service(session)
+
+        result = await service.build_session("u1", deck_id, "translation_choice", 10, "ru")
+
+        assert result is not None
+        assert result["session_id"]
+        assert len(result["tasks"]) == 2
+        assert all(task["type"] == "translation_choice" for task in result["tasks"])
+
+
+async def test_build_session_limit_above_deck_size_ok(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id, "apple")
+        service = _service(session)
+
+        result = await service.build_session("u1", deck_id, "spelling", 50, "ru")
+
+        assert result is not None
+        assert len(result["tasks"]) == 1
+
+
+async def test_build_session_foreign_deck_returns_none(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session, user_id="someone-else")
+        await _add_card(session, deck_id, "apple")
+        service = _service(session)
+
+        assert await service.build_session("u1", deck_id, "mixed", 10, "ru") is None
+
+
+async def test_check_answer_correct_and_incorrect(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"})
+        service = _service(session)
+
+        correct = await service.check_answer("u1", deck_id, "spelling:1", "Apple", "ru")
+        assert correct is not None
+        assert correct["correct"] is True
+        assert correct["correct_answer"] == "apple"
+
+        wrong = await service.check_answer("u1", deck_id, "spelling:1", "dog", "ru")
+        assert wrong is not None
+        assert wrong["correct"] is False
+
+
+async def test_complete_session_awards_xp_once(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        service = _service(session)
+
+        first = await service.complete_session("u1", deck_id, "sess-1")
+        assert first == {"xp_gained": 5}
+
+        second = await service.complete_session("u1", deck_id, "sess-1")
+        assert second == {"xp_gained": 0}
+
+
+async def test_complete_session_foreign_deck_returns_none(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session, user_id="someone-else")
+        service = _service(session)
+
+        assert await service.complete_session("u1", deck_id, "sess-1") is None

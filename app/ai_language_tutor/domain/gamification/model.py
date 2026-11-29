@@ -8,6 +8,7 @@ from core.database import Base
 ACTION_CARD_REVIEW = "card_review"
 ACTION_CHAT_MESSAGE = "chat_message"
 ACTION_STORY_READ = "story_read"
+ACTION_EXERCISE_SESSION = "exercise_session"
 
 
 class XpCoefficientKey(StrEnum):
@@ -17,6 +18,7 @@ class XpCoefficientKey(StrEnum):
     STORY_SMALL = "story_small_xp"
     STORY_MEDIUM = "story_medium_xp"
     STORY_LARGE = "story_large_xp"
+    EXERCISE_SESSION = "exercise_session_xp"
 
 
 DEFAULT_COEFFICIENTS: dict[XpCoefficientKey, int] = {
@@ -26,6 +28,7 @@ DEFAULT_COEFFICIENTS: dict[XpCoefficientKey, int] = {
     XpCoefficientKey.STORY_SMALL: 15,
     XpCoefficientKey.STORY_MEDIUM: 25,
     XpCoefficientKey.STORY_LARGE: 40,
+    XpCoefficientKey.EXERCISE_SESSION: 5,
 }
 
 STORY_SIZE_COEFFICIENTS: dict[str, XpCoefficientKey] = {

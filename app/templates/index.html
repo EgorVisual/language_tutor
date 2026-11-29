@@ -2961,6 +2961,228 @@
             text-align: center;
         }
 
+        .exercises-module {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            min-height: 0;
+        }
+
+        .exercises-module-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .exercises-module-title {
+            flex: 1;
+            min-width: 0;
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .exercises-start {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .exercises-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .exercises-field label {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .exercises-field select,
+        .exercises-field input {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            background: var(--bg);
+            color: var(--text-primary);
+            font-size: 15px;
+        }
+
+        .exercises-task {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .exercises-progress {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .exercises-prompt {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.4;
+            overflow-wrap: break-word;
+        }
+
+        .exercise-tf-translation {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .exercises-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .exercise-option {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            background: var(--bg);
+            color: var(--text-primary);
+            font-size: 15px;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .exercise-option.selected {
+            border-color: var(--accent);
+            background: var(--primary-light);
+        }
+
+        .exercises-input-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .exercises-input-row input {
+            flex: 1;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            background: var(--bg);
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+
+        .exercises-matching {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .exercise-match-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .exercise-match-front {
+            flex: 1;
+            font-size: 15px;
+            color: var(--text-primary);
+            font-weight: 500;
+            overflow-wrap: break-word;
+        }
+
+        .exercise-match-select {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 10px;
+            background: var(--bg);
+            color: var(--text-primary);
+            font-size: 14px;
+            max-width: 55%;
+        }
+
+        .exercise-feedback-status {
+            font-size: 16px;
+            font-weight: 700;
+            padding: 10px 12px;
+            border-radius: 10px;
+        }
+
+        .exercise-feedback-status.correct {
+            color: #1a7f37;
+            background: #e6f4ea;
+        }
+
+        .exercise-feedback-status.incorrect {
+            color: #b3261e;
+            background: #fdecea;
+        }
+
+        .exercise-feedback-answer {
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--text-muted);
+            overflow-wrap: break-word;
+        }
+
+        .exercise-report-summary {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .exercise-report-line {
+            font-size: 15px;
+            color: var(--text-primary);
+        }
+
+        .exercise-report-xp {
+            margin-top: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a7f37;
+        }
+
+        .exercise-report-errors-title {
+            margin-top: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .exercise-report-error {
+            margin-top: 8px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--bg);
+        }
+
+        .exercise-report-error-prompt {
+            font-size: 14px;
+            color: var(--text-primary);
+            overflow-wrap: break-word;
+        }
+
+        .exercise-report-error-answer {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 2px;
+            overflow-wrap: break-word;
+        }
+
+        .exercise-report-no-errors {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #1a7f37;
+        }
+
         .preset-list {
             display: flex;
             flex-direction: column;
@@ -4360,6 +4582,9 @@
                                     <div class="deck-menu-group-title" data-i18n="nav.stories">Stories</div>
                                     <button class="deck-menu-item" id="deck-story-btn" type="button"><span class="deck-menu-icon">📖</span> <span data-i18n="story.for_deck">Story for this deck</span></button>
 
+                                    <div class="deck-menu-group-title" data-i18n="exercise.menu">Exercises</div>
+                                    <button class="deck-menu-item" id="deck-exercises-btn" type="button"><span class="deck-menu-icon">🏋️</span> <span data-i18n="exercise.title">Exercises</span></button>
+
                                     <div class="deck-menu-group-title" data-i18n="deck.manage">Manage</div>
                                     <button class="deck-menu-item" id="deck-rename-btn" type="button"><span class="deck-menu-icon">✏</span> <span data-i18n="deck.rename">Rename deck</span></button>
                                     <button class="deck-menu-item" id="deck-import-btn" type="button"><span class="deck-menu-icon">📥</span> <span data-i18n="deck.import">Import</span></button>
@@ -4464,6 +4689,52 @@
                         </div>
                     </div>
                     <div class="story-list" id="stories-list"></div>
+                </div>
+
+                <div class="exercises-module" id="exercises-module" hidden>
+                    <div class="exercises-module-header">
+                        <button class="deck-header-btn" id="exercises-back-btn" type="button" title="Back to cards" data-i18n-title="exercise.back">←</button>
+                        <span class="exercises-module-title" data-i18n="exercise.title">🏋️ Exercises</span>
+                    </div>
+
+                    <div class="exercises-start" id="exercises-start">
+                        <div class="exercises-field">
+                            <label data-i18n="exercise.type">Type</label>
+                            <select id="exercises-type-select">
+                                <option value="mixed" data-i18n="exercise.mixed">Mixed</option>
+                                <option value="translation_choice" data-i18n="exercise.type.translation_choice">Choose translation</option>
+                                <option value="reverse_translation" data-i18n="exercise.type.reverse_translation">Reverse translation</option>
+                                <option value="fill_gap" data-i18n="exercise.type.fill_gap">Fill in the gap</option>
+                                <option value="spelling" data-i18n="exercise.type.spelling">Spelling by ear</option>
+                                <option value="matching" data-i18n="exercise.type.matching">Match pairs</option>
+                                <option value="true_false" data-i18n="exercise.type.true_false">True or false</option>
+                                <option value="word_builder" data-i18n="exercise.type.word_builder">Build the word</option>
+                            </select>
+                        </div>
+                        <div class="exercises-field">
+                            <label data-i18n="exercise.limit">Number of tasks</label>
+                            <input type="number" id="exercises-limit-input" min="1" max="50" value="10">
+                        </div>
+                        <button class="reveal-btn" id="exercises-start-btn" type="button" data-i18n="exercise.start">Start</button>
+                    </div>
+
+                    <div class="exercises-task" id="exercises-task" hidden>
+                        <div class="exercises-progress" id="exercises-progress"></div>
+                        <div class="exercises-prompt" id="exercises-prompt"></div>
+                        <div class="exercises-options" id="exercises-options" hidden></div>
+                        <div class="exercises-input-row" id="exercises-input-row" hidden>
+                            <input type="text" id="exercises-answer-input" data-i18n-placeholder="exercise.answer_label" placeholder="Your answer" autocomplete="off">
+                            <button class="deck-header-btn" id="exercises-speak-btn" type="button" data-i18n-title="exercise.speak" title="Play">♪</button>
+                        </div>
+                        <div class="exercises-matching" id="exercises-matching" hidden></div>
+                        <div class="exercises-feedback" id="exercises-feedback" hidden></div>
+                        <button class="reveal-btn" id="exercises-check-btn" type="button" data-i18n="exercise.check">Check</button>
+                    </div>
+
+                    <div class="exercises-report" id="exercises-report" hidden>
+                        <div class="exercises-report-body" id="exercises-report-body"></div>
+                        <button class="reveal-btn" id="exercises-finish-btn" type="button" data-i18n="exercise.done">Done</button>
+                    </div>
                 </div>
             </div>
 
@@ -6162,6 +6433,7 @@
         var importReportOkBtn = document.getElementById('import-report-ok-btn');
         var cardsModule = document.getElementById('cards-module');
         var storiesModule = document.getElementById('stories-module');
+        var exercisesModule = document.getElementById('exercises-module');
         var reviewDeckLabel = document.getElementById('review-deck-label');
         var reviewCardEl = document.getElementById('review-card');
         var reviewEmpty = document.getElementById('review-empty');
@@ -6871,6 +7143,7 @@
                 decksModule.hidden = false;
                 cardsModule.hidden = true;
                 storiesModule.hidden = true;
+                exercisesModule.hidden = true;
                 loadDecks();
                 startDeckRefreshTimer();
             }
@@ -6922,6 +7195,7 @@
                     decksModule.hidden = false;
                     cardsModule.hidden = true;
                     storiesModule.hidden = true;
+                    exercisesModule.hidden = true;
                     renderDeckChips();
                     renderDeckDetail();
                 });
@@ -8559,6 +8833,7 @@
             cardsModule.hidden = true;
             decksModule.hidden = false;
             storiesModule.hidden = true;
+            exercisesModule.hidden = true;
             startDeckRefreshTimer();
         });
 
@@ -8566,6 +8841,7 @@
             cardsModule.hidden = true;
             decksModule.hidden = false;
             storiesModule.hidden = true;
+            exercisesModule.hidden = true;
             startDeckRefreshTimer();
         });
 
@@ -9092,6 +9368,7 @@
             decksModule.hidden = true;
             cardsModule.hidden = true;
             storiesModule.hidden = false;
+            exercisesModule.hidden = true;
             loadStoryList();
         }
 
@@ -9113,6 +9390,355 @@
             openPresetsModal();
         });
         storyPresetsManageBtn.addEventListener('click', openPresetsModal);
+
+        // --- Exercises module ---
+        var deckExercisesBtn = document.getElementById('deck-exercises-btn');
+        var exercisesBackBtn = document.getElementById('exercises-back-btn');
+        var exercisesStartEl = document.getElementById('exercises-start');
+        var exercisesTypeSelect = document.getElementById('exercises-type-select');
+        var exercisesLimitInput = document.getElementById('exercises-limit-input');
+        var exercisesStartBtn = document.getElementById('exercises-start-btn');
+        var exercisesTaskEl = document.getElementById('exercises-task');
+        var exercisesProgressEl = document.getElementById('exercises-progress');
+        var exercisesPromptEl = document.getElementById('exercises-prompt');
+        var exercisesOptionsEl = document.getElementById('exercises-options');
+        var exercisesInputRow = document.getElementById('exercises-input-row');
+        var exercisesAnswerInput = document.getElementById('exercises-answer-input');
+        var exercisesSpeakBtn = document.getElementById('exercises-speak-btn');
+        var exercisesMatchingEl = document.getElementById('exercises-matching');
+        var exercisesFeedbackEl = document.getElementById('exercises-feedback');
+        var exercisesCheckBtn = document.getElementById('exercises-check-btn');
+        var exercisesReportEl = document.getElementById('exercises-report');
+        var exercisesReportBody = document.getElementById('exercises-report-body');
+        var exercisesFinishBtn = document.getElementById('exercises-finish-btn');
+
+        var exerciseSession = null;
+        var exerciseResults = [];
+        var exerciseAnswered = false;
+        var exerciseCurrentAnswer = null;
+
+        function escapeExerciseHtml(text) {
+            return String(text == null ? '' : text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatCorrectAnswer(answer) {
+            if (Array.isArray(answer)) {
+                return answer.map(function(pair) {
+                    return (pair.front || '') + ' — ' + (pair.back || '');
+                }).join(' · ');
+            }
+            return String(answer == null ? '' : answer);
+        }
+
+        function shuffleExerciseArray(items) {
+            var arr = items.slice();
+            for (var i = arr.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var tmp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = tmp;
+            }
+            return arr;
+        }
+
+        function openExercisesModule() {
+            if (!currentDeckId) return;
+            closeDeckPanel();
+            hideFragPanel();
+            decksModule.hidden = true;
+            cardsModule.hidden = true;
+            storiesModule.hidden = true;
+            exercisesModule.hidden = false;
+            exerciseSession = null;
+            exerciseResults = [];
+            exerciseAnswered = false;
+            exerciseCurrentAnswer = null;
+            exercisesStartEl.hidden = false;
+            exercisesTaskEl.hidden = true;
+            exercisesReportEl.hidden = true;
+            exercisesLimitInput.value = '10';
+            exercisesTypeSelect.value = 'mixed';
+        }
+
+        function closeExercisesModule() {
+            exercisesModule.hidden = true;
+            decksModule.hidden = false;
+            cardsModule.hidden = true;
+            storiesModule.hidden = true;
+            exerciseSession = null;
+            exerciseResults = [];
+        }
+
+        function startExerciseSession() {
+            if (!currentDeckId) return;
+            var sessionType = exercisesTypeSelect.value || 'mixed';
+            var limit = clampInt(exercisesLimitInput.value, 1, 50, 10);
+            var url = '/api/v1/decks/' + currentDeckId + '/exercises/session?type=' +
+                encodeURIComponent(sessionType) + '&limit=' + limit;
+            exercisesStartBtn.disabled = true;
+            fetchJson(url)
+                .then(function(data) {
+                    exercisesStartBtn.disabled = false;
+                    exerciseSession = { session_id: data.session_id, tasks: data.tasks || [], index: 0 };
+                    exerciseResults = [];
+                    if (!exerciseSession.tasks.length) {
+                        exercisesStartEl.hidden = false;
+                        exercisesTaskEl.hidden = true;
+                        alert(t('exercise.empty'));
+                        return;
+                    }
+                    exercisesStartEl.hidden = true;
+                    exercisesTaskEl.hidden = false;
+                    renderExerciseTask();
+                })
+                .catch(function(err) {
+                    exercisesStartBtn.disabled = false;
+                    console.error('Failed to start exercise session:', err);
+                });
+        }
+
+        function renderExerciseTask() {
+            var task = exerciseSession.tasks[exerciseSession.index];
+            exerciseAnswered = false;
+            exerciseCurrentAnswer = null;
+            exercisesProgressEl.textContent = t('exercise.progress', {
+                current: exerciseSession.index + 1,
+                total: exerciseSession.tasks.length
+            });
+            exercisesPromptEl.textContent = '';
+            exercisesOptionsEl.innerHTML = '';
+            exercisesOptionsEl.hidden = true;
+            exercisesInputRow.hidden = true;
+            exercisesSpeakBtn.hidden = true;
+            exercisesMatchingEl.innerHTML = '';
+            exercisesMatchingEl.hidden = true;
+            exercisesFeedbackEl.innerHTML = '';
+            exercisesFeedbackEl.hidden = true;
+            exercisesCheckBtn.textContent = t('exercise.check');
+            exercisesCheckBtn.disabled = false;
+            exercisesAnswerInput.value = '';
+
+            var type = task.type;
+            exercisesPromptEl.textContent = task.prompt || '';
+
+            if (type === 'translation_choice' || type === 'reverse_translation') {
+                exercisesOptionsEl.hidden = false;
+                (task.options || []).forEach(function(option) {
+                    var btn = document.createElement('button');
+                    btn.className = 'exercise-option';
+                    btn.type = 'button';
+                    btn.textContent = option;
+                    btn.addEventListener('click', function() { selectExerciseOption(btn, option); });
+                    exercisesOptionsEl.appendChild(btn);
+                });
+                exercisesCheckBtn.disabled = true;
+            } else if (type === 'true_false') {
+                var pair = (task.pairs && task.pairs[0]) || {};
+                exercisesPromptEl.textContent = pair.front || task.prompt || '';
+                var translationEl = document.createElement('div');
+                translationEl.className = 'exercise-tf-translation';
+                translationEl.textContent = pair.back || '';
+                exercisesPromptEl.appendChild(translationEl);
+                exercisesOptionsEl.hidden = false;
+                ['true', 'false'].forEach(function(value) {
+                    var btn = document.createElement('button');
+                    btn.className = 'exercise-option';
+                    btn.type = 'button';
+                    btn.textContent = t('exercise.' + value);
+                    btn.addEventListener('click', function() { selectExerciseOption(btn, value); });
+                    exercisesOptionsEl.appendChild(btn);
+                });
+                exercisesCheckBtn.disabled = true;
+            } else if (type === 'matching') {
+                renderExerciseMatching(task);
+            } else {
+                exercisesInputRow.hidden = false;
+                exercisesSpeakBtn.hidden = type !== 'spelling';
+                exercisesAnswerInput.focus();
+            }
+        }
+
+        function selectExerciseOption(btn, value) {
+            exerciseCurrentAnswer = value;
+            Array.prototype.forEach.call(exercisesOptionsEl.children, function(child) {
+                child.classList.toggle('selected', child === btn);
+            });
+            exercisesCheckBtn.disabled = false;
+        }
+
+        function renderExerciseMatching(task) {
+            exercisesMatchingEl.hidden = false;
+            var pairs = task.pairs || [];
+            var backs = shuffleExerciseArray(pairs.map(function(pair) { return pair.back; }));
+            pairs.forEach(function(pair) {
+                var row = document.createElement('div');
+                row.className = 'exercise-match-row';
+                var frontEl = document.createElement('span');
+                frontEl.className = 'exercise-match-front';
+                frontEl.textContent = pair.front;
+                var select = document.createElement('select');
+                select.className = 'exercise-match-select';
+                select.setAttribute('data-front', pair.front);
+                var placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = '…';
+                select.appendChild(placeholder);
+                backs.forEach(function(back) {
+                    var opt = document.createElement('option');
+                    opt.value = back;
+                    opt.textContent = back;
+                    select.appendChild(opt);
+                });
+                row.appendChild(frontEl);
+                row.appendChild(select);
+                exercisesMatchingEl.appendChild(row);
+            });
+        }
+
+        function collectMatchingAnswer() {
+            var selects = exercisesMatchingEl.querySelectorAll('select');
+            var pairs = [];
+            Array.prototype.forEach.call(selects, function(select) {
+                if (select.value) pairs.push({ front: select.getAttribute('data-front'), back: select.value });
+            });
+            return pairs;
+        }
+
+        function submitExerciseAnswer() {
+            var task = exerciseSession.tasks[exerciseSession.index];
+            var answer;
+            if (task.type === 'matching') {
+                answer = collectMatchingAnswer();
+                if (answer.length !== (task.pairs || []).length) return;
+            } else if (task.type === 'fill_gap' || task.type === 'spelling' || task.type === 'word_builder') {
+                answer = exercisesAnswerInput.value;
+                if (!String(answer).trim()) return;
+            } else {
+                answer = exerciseCurrentAnswer;
+                if (answer === null) return;
+            }
+
+            var url = '/api/v1/decks/' + currentDeckId + '/exercises/' + exerciseSession.session_id + '/submit';
+            exercisesCheckBtn.disabled = true;
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ task_id: task.task_id, answer: answer })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(result) {
+                exerciseResults.push({ task: task, correct: result.correct, correct_answer: result.correct_answer });
+                showExerciseFeedback(task, result);
+            })
+            .catch(function(err) {
+                exercisesCheckBtn.disabled = false;
+                console.error('Failed to submit exercise answer:', err);
+            });
+        }
+
+        function showExerciseFeedback(task, result) {
+            exerciseAnswered = true;
+            exercisesFeedbackEl.hidden = false;
+            exercisesFeedbackEl.innerHTML = '';
+            var status = document.createElement('div');
+            status.className = 'exercise-feedback-status ' + (result.correct ? 'correct' : 'incorrect');
+            status.textContent = result.correct ? t('exercise.correct') : t('exercise.incorrect');
+            exercisesFeedbackEl.appendChild(status);
+            if (!result.correct && result.correct_answer !== undefined && result.correct_answer !== null) {
+                var answerEl = document.createElement('div');
+                answerEl.className = 'exercise-feedback-answer';
+                answerEl.textContent = t('exercise.correct_answer', { answer: formatCorrectAnswer(result.correct_answer) });
+                exercisesFeedbackEl.appendChild(answerEl);
+            }
+            var isLast = exerciseSession.index >= exerciseSession.tasks.length - 1;
+            exercisesCheckBtn.textContent = isLast ? t('exercise.finish') : t('exercise.next');
+            exercisesCheckBtn.disabled = false;
+        }
+
+        function advanceExercise() {
+            if (exerciseSession.index >= exerciseSession.tasks.length - 1) {
+                finishExerciseSession();
+                return;
+            }
+            exerciseSession.index += 1;
+            renderExerciseTask();
+        }
+
+        function finishExerciseSession() {
+            var url = '/api/v1/decks/' + currentDeckId + '/exercises/' + exerciseSession.session_id + '/complete';
+            exercisesCheckBtn.disabled = true;
+            fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    renderExerciseReport(data.xp_gained || 0);
+                    loadGamification();
+                })
+                .catch(function(err) {
+                    exercisesCheckBtn.disabled = false;
+                    console.error('Failed to complete exercise session:', err);
+                });
+        }
+
+        function renderExerciseReport(xpGained) {
+            exercisesTaskEl.hidden = true;
+            exercisesReportEl.hidden = false;
+            var total = exerciseResults.length;
+            var correct = exerciseResults.filter(function(r) { return r.correct; }).length;
+            var wrong = total - correct;
+            var accuracy = total ? Math.round((correct / total) * 100) : 0;
+            var errors = exerciseResults.filter(function(r) { return !r.correct; });
+
+            var html = '<div class="exercise-report-summary">' +
+                '<div class="exercise-report-line">' + t('exercise.report_correct') + ' <b>' + correct + '</b></div>' +
+                '<div class="exercise-report-line">' + t('exercise.report_wrong') + ' <b>' + wrong + '</b></div>' +
+                '<div class="exercise-report-line">' + t('exercise.report_accuracy') + ' <b>' + accuracy + '%</b></div>' +
+                '</div>';
+            if (xpGained > 0) {
+                html += '<div class="exercise-report-xp">' + t('exercise.xp_gained', { xp: xpGained }) + '</div>';
+            }
+            if (errors.length) {
+                html += '<div class="exercise-report-errors-title">' + t('exercise.report_errors') + '</div>';
+                errors.forEach(function(result) {
+                    var prompt = result.task.prompt || '';
+                    var correctAnswer = result.correct_answer != null ? formatCorrectAnswer(result.correct_answer) : '';
+                    html += '<div class="exercise-report-error">' +
+                        '<div class="exercise-report-error-prompt">' + escapeExerciseHtml(prompt) + '</div>' +
+                        '<div class="exercise-report-error-answer">' + escapeExerciseHtml(correctAnswer) + '</div>' +
+                        '</div>';
+                });
+            } else {
+                html += '<div class="exercise-report-no-errors">' + t('exercise.report_no_errors') + '</div>';
+            }
+            exercisesReportBody.innerHTML = html;
+        }
+
+        deckExercisesBtn.addEventListener('click', openExercisesModule);
+        exercisesBackBtn.addEventListener('click', closeExercisesModule);
+        exercisesStartBtn.addEventListener('click', startExerciseSession);
+        exercisesFinishBtn.addEventListener('click', closeExercisesModule);
+        exercisesCheckBtn.addEventListener('click', function() {
+            if (exerciseAnswered) {
+                advanceExercise();
+            } else {
+                submitExerciseAnswer();
+            }
+        });
+        exercisesSpeakBtn.addEventListener('click', function() {
+            if (!exerciseSession || !window.speechSynthesis) return;
+            var task = exerciseSession.tasks[exerciseSession.index];
+            toggleSpeech(task.prompt, exercisesSpeakBtn, currentDeckLanguage());
+        });
+        exercisesAnswerInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !exerciseAnswered) {
+                submitExerciseAnswer();
+            }
+        });
+
 
         function selectStorySize(size) {
             storySize = size;
