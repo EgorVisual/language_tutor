@@ -242,7 +242,7 @@ async def test_import_skips_existing_duplicates(
         deck_id = await _create_deck(session)
         await _create_card(session, deck_id, "Word", "existing")
         client = build_client(session, async_client_factory)
-        content = _deck_file([{"front": "word", "back": "new meaning"}, {"front": "fresh", "back": "meaning"}])
+        content = _deck_file([{"front": "word", "back": "existing"}, {"front": "fresh", "back": "meaning"}])
 
         body = (await _upload(client, deck_id, content)).json()
 
@@ -251,13 +251,27 @@ async def test_import_skips_existing_duplicates(
         assert (await CardRepository(session).get_by_front("word", deck_id)).back == "existing"
 
 
+async def test_import_allows_same_front_with_different_back(
+    session_maker: async_sessionmaker[AsyncSession], async_client_factory: Callable[[FastAPI], AsyncClient]
+) -> None:
+    async with session_maker() as session:
+        deck_id = await _create_deck(session)
+        client = build_client(session, async_client_factory)
+        content = _deck_file([{"front": "bank", "back": "банк"}, {"front": "bank", "back": "берег"}])
+
+        body = (await _upload(client, deck_id, content)).json()
+
+        assert body["imported"] == 2
+        assert body["duplicate_skipped"] == 0
+
+
 async def test_import_skips_duplicates_within_file(
     session_maker: async_sessionmaker[AsyncSession], async_client_factory: Callable[[FastAPI], AsyncClient]
 ) -> None:
     async with session_maker() as session:
         deck_id = await _create_deck(session)
         client = build_client(session, async_client_factory)
-        content = _deck_file([{"front": "word", "back": "one"}, {"front": "WORD", "back": "two"}])
+        content = _deck_file([{"front": "word", "back": "one"}, {"front": "WORD", "back": "one"}])
 
         body = (await _upload(client, deck_id, content)).json()
 

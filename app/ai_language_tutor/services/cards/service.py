@@ -67,6 +67,7 @@ class CardService:
                 back=item["meaning"].strip(),
                 deck_id=target_deck.id,
                 translations={support_language: item["meaning"].strip()},
+                is_draft=True,
             )
             added += 1
         return added
@@ -86,13 +87,14 @@ class CardService:
         deck_id: int | None = None,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
         status: CardStatus | None = None,
+        drafts_only: bool = False,
     ) -> list[dict[str, Any]]:
         if self._deck_repository is None:
             raise RuntimeError("deck_repository is not configured")
         if deck_id is not None and await self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
         now = datetime.now(timezone.utc)
-        cards = await self._repository.fetch_all(deck_id, user_id, status, now)
+        cards = await self._repository.fetch_all(deck_id, user_id, status, now, drafts_only)
         return [card_to_dict(card, support_language, now) for card in cards]
 
     async def get_due(
@@ -165,12 +167,13 @@ class CardService:
         translation: str | None = None,
         user_id: str | None = None,
         support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+        is_draft: bool = False,
     ) -> dict[str, Any]:
         if self._deck_repository is None:
             raise RuntimeError("deck_repository is not configured")
         if await self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
-        if await self._repository.get_by_front(front, deck_id, user_id) is not None:
+        if await self._repository.get_by_front_and_back(front, deck_id, back, user_id) is not None:
             raise CardAlreadyExistsError(front)
         translations = {support_language: translation} if translation else {}
         card = await self._repository.create(
@@ -181,6 +184,7 @@ class CardService:
             transcription=transcription,
             part_of_speech=part_of_speech,
             translations=translations,
+            is_draft=is_draft,
         )
         return card_to_dict(card, support_language)  # type: ignore[no-any-return]
 
@@ -200,7 +204,7 @@ class CardService:
         if card is None:
             return None
 
-        existing = await self._repository.get_by_front(front, card.deck_id or 0, user_id)
+        existing = await self._repository.get_by_front_and_back(front, card.deck_id or 0, back, user_id)
         if existing is not None and existing.id != card_id:
             raise CardAlreadyExistsError(front)
 
@@ -242,9 +246,7 @@ class CardService:
                 source_language=deck.language,
                 target_language=support_language,
             )
-            if not translated:
-                raise TranslationUnavailableError(front)
-            translation = translated[0].translation
+            translation = translated[0].translation if translated else None
         else:
             translation = translation.strip()
 
@@ -260,14 +262,29 @@ class CardService:
                 await self._repository.save(existing)
             return card_to_dict(existing, support_language), False
 
+        translations = {support_language: translation} if translation else {}
         card = await self._repository.create(
             front=front,
             back=back,
             deck_id=deck_id,
             example=sentence,
-            translations={support_language: translation},
+            translations=translations,
+            is_draft=True,
         )
         return card_to_dict(card, support_language), True
+
+    async def promote_card(
+        self,
+        card_id: int,
+        user_id: str,
+        support_language: str = DEFAULT_SUPPORT_LANGUAGE,
+    ) -> dict[str, Any] | None:
+        card = await self._repository.get_by_id_for_user(card_id, user_id)
+        if card is None:
+            return None
+        card.is_draft = False
+        await self._repository.save(card)
+        return card_to_dict(card, support_language)  # type: ignore[no-any-return]
 
     async def translate_card(
         self,

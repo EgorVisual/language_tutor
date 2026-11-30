@@ -1874,6 +1874,22 @@
             min-width: 0;
         }
 
+        .deck-list-header .drafts-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            flex: none;
+            font-size: 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .deck-list-header .drafts-toggle input {
+            margin: 0;
+            cursor: pointer;
+        }
+
         .cards-list-title {
             font-size: 13px;
             font-weight: 600;
@@ -3966,6 +3982,21 @@
             color: #a16207;
         }
 
+        .card-item-draft-badge {
+            display: inline-flex;
+            align-items: center;
+            flex: none;
+            padding: 2px 7px;
+            margin-right: 6px;
+            border-radius: var(--radius-full);
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.45;
+            white-space: nowrap;
+            background: #fef3c7;
+            color: #92400e;
+        }
+
         .card-item-details {
             display: flex;
             flex-direction: column;
@@ -4013,6 +4044,14 @@
             padding: 0;
             border-radius: 9px;
             font-size: 16px;
+        }
+
+        .card-item-actions .card-action-btn.promote {
+            width: auto;
+            padding: 0 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
         }
 
         .deck-empty-state {
@@ -4611,6 +4650,10 @@
 
                         <div class="deck-list-header">
                             <div class="cards-list-title" data-i18n="decks.cards_in_deck">Cards in this deck</div>
+                            <label class="drafts-toggle">
+                                <input type="checkbox" id="show-drafts-toggle">
+                                <span data-i18n="card.show_drafts">Show drafts</span>
+                            </label>
                             <div class="deck-sort-compact">
                                 <div class="sort-segments" id="sort-segments">
                                     <button type="button" class="sort-segment" data-key="front" data-i18n="decks.sort_alphabet_short" data-i18n-title="decks.sort_alphabet" title="Alphabet">A</button>
@@ -4991,8 +5034,10 @@
                 <textarea id="card-back-input" rows="2" data-i18n-placeholder="card.back" placeholder="Meaning (back)"></textarea>
                 <textarea id="card-translation-input" rows="2" data-i18n-placeholder="card.translation" placeholder="Translation (optional)"></textarea>
                 <textarea id="card-example-input" rows="2" data-i18n-placeholder="card.example" placeholder="Example (optional)"></textarea>
+                <div class="auth-error" id="add-card-error"></div>
                 <div class="add-card-actions">
                     <button class="btn-outline" type="button" id="add-card-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+                    <button class="btn-outline" type="submit" id="add-card-draft-btn" data-i18n="card.save_as_draft">Save as draft</button>
                     <button class="new-chat-btn" type="submit" data-i18n="card.add">Add card</button>
                 </div>
             </form>
@@ -6466,6 +6511,7 @@
         var editingCardId = null;
         var deckRefreshTimer = null;
         var currentCards = [];
+        var showDrafts = false;
         var cardSearchQuery = '';
         var CARD_PAGE_SIZE = 50;
         var cardSortKey = 'front';
@@ -7421,7 +7467,9 @@
             if (editingCardId !== null) return;
             var list = document.getElementById('cards-list');
             list.classList.add('fading');
-            fetch("/api/v1/cards/?deck_id=" + currentDeckId)
+            var url = "/api/v1/cards/?deck_id=" + currentDeckId;
+            if (showDrafts) url += "&drafts_only=true";
+            fetch(url)
                 .then(function(r) { return r.json(); })
                 .then(function(cards) {
                     currentCards = cards;
@@ -7433,6 +7481,14 @@
                 .finally(function() {
                     list.classList.remove('fading');
                 });
+        }
+
+        var showDraftsToggle = document.getElementById('show-drafts-toggle');
+        if (showDraftsToggle) {
+            showDraftsToggle.addEventListener('change', function() {
+                showDrafts = showDraftsToggle.checked;
+                loadDeckCards();
+            });
         }
 
         function setCardSearchOpen(open) {
@@ -8074,6 +8130,12 @@
             statusBadge.title = statusText;
             var statusRow = document.createElement('div');
             statusRow.className = 'card-item-status-row';
+            if (card.is_draft) {
+                var draftBadge = document.createElement('span');
+                draftBadge.className = 'card-item-draft-badge';
+                draftBadge.textContent = t('card.draft');
+                statusRow.appendChild(draftBadge);
+            }
             statusRow.appendChild(statusBadge);
             main.appendChild(statusRow);
             summary.appendChild(main);
@@ -8130,6 +8192,28 @@
 
             var actions = document.createElement('div');
             actions.className = 'card-item-actions';
+
+            if (card.is_draft) {
+                var promoteBtn = document.createElement('button');
+                promoteBtn.className = 'card-action-btn promote';
+                promoteBtn.type = 'button';
+                promoteBtn.textContent = t('card.add_to_deck');
+                promoteBtn.addEventListener('click', function() {
+                    fetch("/api/v1/cards/" + card.id + "/promote", { method: "POST" })
+                        .then(function(r) {
+                            if (!r.ok) throw new Error('Failed to promote card');
+                            return r.json();
+                        })
+                        .then(function() {
+                            renderDeckDetail();
+                            loadDecks();
+                        })
+                        .catch(function(err) {
+                            console.error('Failed to promote card:', err);
+                        });
+                });
+                actions.appendChild(promoteBtn);
+            }
 
             var editBtn = document.createElement('button');
             editBtn.className = 'card-action-btn';
@@ -8191,6 +8275,8 @@
             document.getElementById('card-back-input').value = '';
             document.getElementById('card-translation-input').value = '';
             document.getElementById('card-example-input').value = '';
+            var errorEl = document.getElementById('add-card-error');
+            if (errorEl) errorEl.textContent = '';
         }
 
         function openAddCardModal() {
@@ -8207,13 +8293,29 @@
 
         document.getElementById('add-card-form').addEventListener('submit', function(e) {
             e.preventDefault();
+            var errorEl = document.getElementById('add-card-error');
+            errorEl.textContent = '';
             var front = document.getElementById('card-front-input').value.trim();
             var back = document.getElementById('card-back-input').value.trim();
-            if (!front || !back || !currentDeckId) return;
+            if (!front) {
+                errorEl.textContent = t('card.front_required');
+                document.getElementById('card-front-input').focus();
+                return;
+            }
+            if (!back) {
+                errorEl.textContent = t('card.back_required');
+                document.getElementById('card-back-input').focus();
+                return;
+            }
+            if (!currentDeckId) {
+                errorEl.textContent = t('card.deck_not_found');
+                return;
+            }
             var transcription = document.getElementById('card-transcription-input').value;
             var example = document.getElementById('card-example-input').value;
             var translation = document.getElementById('card-translation-input').value;
             var pos = document.getElementById('card-pos-input').value;
+            var isDraft = e.submitter && e.submitter.id === 'add-card-draft-btn';
             fetch("/api/v1/cards/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -8224,14 +8326,27 @@
                     example: nullIfBlank(example),
                     transcription: nullIfBlank(transcription),
                     part_of_speech: nullIfBlank(pos),
-                    deck_id: currentDeckId
+                    deck_id: currentDeckId,
+                    is_draft: isDraft
                 })
             })
             .then(function(r) {
-                if (!r.ok) throw new Error('Failed to add card');
+                if (r.status === 409) {
+                    errorEl.textContent = t('card.duplicate');
+                    return null;
+                }
+                if (r.status === 404) {
+                    errorEl.textContent = t('card.deck_not_found');
+                    return null;
+                }
+                if (!r.ok) {
+                    errorEl.textContent = t('error.add_card');
+                    return null;
+                }
                 return r.json();
             })
-            .then(function() {
+            .then(function(data) {
+                if (!data) return;
                 resetAddCardForm();
                 closeModal(addCardModal);
                 renderDeckDetail();
@@ -8239,6 +8354,7 @@
             })
             .catch(function(err) {
                 console.error('Failed to add card:', err);
+                errorEl.textContent = t('error.add_card');
             });
         });
 

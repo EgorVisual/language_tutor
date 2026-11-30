@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Text, Float, Column, String, Integer, DateTime, ForeignKey
+from sqlalchemy import JSON, Text, Float, Column, String, Boolean, Integer, DateTime, ForeignKey
 from core.database import Base
 from sqlalchemy.orm import relationship
 from sqlalchemy.dialects.postgresql import JSONB
@@ -25,6 +25,7 @@ class Card(Base):
     example = Column(Text, nullable=True)
     transcription = Column(String, nullable=True)
     part_of_speech = Column(String, nullable=True)
+    is_draft = Column(Boolean, nullable=False, default=False)
     deck_id = Column(Integer, ForeignKey("decks.id", ondelete="CASCADE"), nullable=True, index=True)
     ease_factor = Column(Float, nullable=False, default=INITIAL_EASE_FACTOR)
     interval_minutes = Column(Integer, nullable=False, default=0)

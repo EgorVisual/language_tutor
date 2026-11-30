@@ -2,12 +2,16 @@ from datetime import datetime, timezone
 from unittest.mock import Mock, AsyncMock
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from ai_language_tutor.domain.card import Card
+from ai_language_tutor.domain.deck import Deck
 from ai_language_tutor.domain.story.model import StoryGenerationConfig
 from ai_language_tutor.services.stories.service import (
     StoryService,
     StoryGenerationError,
     StoryDeckNotFoundError,
 )
+from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.services.stories.generation.variety import GENRE_PROMPTS
 from ai_language_tutor.services.stories.generation.generator import (
     GeneratedStory,
@@ -281,3 +285,58 @@ async def test_delete_story_delegates() -> None:
     service = build_service(story_repo=story_repo)
 
     assert await service.delete_story("s1", "u1") is True
+
+
+async def _create_deck(session: AsyncSession, user_id: str = "u1") -> int:
+    result = await session.execute(Deck.__table__.insert().values(name="D", user_id=user_id))
+    await session.commit()
+    return int(result.inserted_primary_key[0])
+
+
+async def _add_card(
+    session: AsyncSession,
+    deck_id: int,
+    front: str,
+    is_draft: bool = False,
+) -> None:
+    await session.execute(
+        Card.__table__.insert().values(
+            front=front,
+            back="back",
+            deck_id=deck_id,
+            translations={},
+            is_draft=is_draft,
+        )
+    )
+    await session.commit()
+
+
+async def test_generate_excludes_draft_cards(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id, "apple")
+        await _add_card(session, deck_id, "dog", is_draft=True)
+
+        deck_repo = AsyncMock()
+        deck_repo.get_by_id.return_value = Mock(id=deck_id, language="en")
+        story_repo = AsyncMock()
+        story_repo.fetch_recent_titles.return_value = []
+        story_repo.create.return_value = make_story_mock()
+        generator = AsyncMock()
+        generator.generate.return_value = GeneratedStory(
+            title="New Story",
+            sentences=[GeneratedSentence(text="apple", translation="яблоко")],
+        )
+        service = StoryService(
+            story_repository=story_repo,
+            card_repository=CardRepository(session),
+            deck_repository=deck_repo,
+            preset_repository=AsyncMock(),
+            generator=generator,
+            card_service=Mock(),
+            translator=AsyncMock(),
+        )
+
+        await service.generate(deck_id, "u1", "medium", 3, "ru")
+
+        assert story_repo.create.call_args.kwargs["target_words"] == ["apple"]

@@ -26,6 +26,7 @@ async def _add_card(
     back: str = "back",
     translations: dict[str, str] | None = None,
     example: str | None = None,
+    is_draft: bool = False,
 ) -> None:
     await session.execute(
         Card.__table__.insert().values(
@@ -34,6 +35,7 @@ async def _add_card(
             deck_id=deck_id,
             translations=translations or {},
             example=example,
+            is_draft=is_draft,
         )
     )
     await session.commit()
@@ -74,6 +76,21 @@ async def test_build_session_limit_above_deck_size_ok(session_maker: async_sessi
 
         assert result is not None
         assert len(result["tasks"]) == 1
+
+
+async def test_build_session_excludes_draft_cards(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"})
+        await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"}, is_draft=True)
+        service = _service(session)
+
+        result = await service.build_session("u1", deck_id, "translation_choice", 10, "ru")
+
+        assert result is not None
+        assert len(result["tasks"]) == 1
+        assert all(task["type"] == "translation_choice" for task in result["tasks"])
 
 
 async def test_build_session_foreign_deck_returns_none(session_maker: async_sessionmaker[AsyncSession]) -> None:

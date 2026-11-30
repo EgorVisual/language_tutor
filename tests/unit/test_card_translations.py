@@ -64,7 +64,7 @@ async def test_update_card_preserves_other_language_translations() -> None:
     card = make_card({"ru": "привет", "de": "hallo"})
     repository = AsyncMock()
     repository.get_by_id_for_user.return_value = card
-    repository.get_by_front.return_value = None
+    repository.get_by_front_and_back.return_value = None
     service = CardService(repository=repository, translator=Mock(), scheduler=Mock())
 
     result = await service.update_card(1, "hello", "hi", "u1", translation="привет!", support_language="ru")
@@ -79,7 +79,7 @@ async def test_update_card_with_empty_translation_removes_only_support_language(
     card = make_card({"ru": "привет", "de": "hallo"})
     repository = AsyncMock()
     repository.get_by_id_for_user.return_value = card
-    repository.get_by_front.return_value = None
+    repository.get_by_front_and_back.return_value = None
     service = CardService(repository=repository, translator=Mock(), scheduler=Mock())
 
     result = await service.update_card(1, "hello", "hi", "u1", translation=None, support_language="ru")

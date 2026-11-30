@@ -25,6 +25,7 @@ async def _add_card(
     due_at: datetime,
     repetitions: int = 0,
     interval_minutes: int = 0,
+    is_draft: bool = False,
 ) -> None:
     await session.execute(
         Card.__table__.insert().values(
@@ -34,6 +35,7 @@ async def _add_card(
             due_at=due_at,
             repetitions=repetitions,
             interval_minutes=interval_minutes,
+            is_draft=is_draft,
         )
     )
     await session.commit()
@@ -273,3 +275,70 @@ async def test_card_to_dict_status_waiting(session_maker: async_sessionmaker[Asy
         payload = card_to_dict(card, now)
 
         assert payload["status"] == "waiting"
+
+
+async def test_fetch_all_excludes_drafts_by_default(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _create_deck(session)
+        now = _now()
+        await _add_card(session, deck_id, "ready", now - timedelta(days=1))
+        await _add_card(session, deck_id, "draft", now - timedelta(days=1), is_draft=True)
+        repo = CardRepository(session)
+
+        result = await repo.fetch_all(deck_id)
+
+        assert [c.front for c in result] == ["ready"]
+
+
+async def test_fetch_all_drafts_only_returns_drafts(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _create_deck(session)
+        now = _now()
+        await _add_card(session, deck_id, "ready", now - timedelta(days=1))
+        await _add_card(session, deck_id, "draft", now - timedelta(days=2), is_draft=True)
+        repo = CardRepository(session)
+
+        result = await repo.fetch_all(deck_id, drafts_only=True)
+
+        assert [c.front for c in result] == ["draft"]
+
+
+async def test_get_due_excludes_drafts(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _create_deck(session)
+        now = _now()
+        await _add_card(session, deck_id, "ready", now - timedelta(days=1), repetitions=1)
+        await _add_card(session, deck_id, "draft", now - timedelta(days=1), repetitions=1, is_draft=True)
+        repo = CardRepository(session)
+
+        result = await repo.get_due(deck_id, limit=10, now=now)
+
+        assert [c.front for c in result] == ["ready"]
+
+
+async def test_count_stats_excludes_drafts(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _create_deck(session)
+        now = _now()
+        await _add_card(session, deck_id, "ready_new", now - timedelta(days=1))
+        await _add_card(session, deck_id, "draft", now - timedelta(days=1), is_draft=True)
+        repo = CardRepository(session)
+
+        stats = await repo.count_stats(deck_id, now)
+
+        assert stats["total"] == 1
+        assert stats["new"] == 1
+        assert stats["due"] == 1
+
+
+async def test_build_session_excludes_drafts(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        deck_id = await _create_deck(session)
+        now = _now()
+        await _add_card(session, deck_id, "ready_due", now - timedelta(days=5), repetitions=1)
+        await _add_card(session, deck_id, "draft_due", now - timedelta(days=5), repetitions=1, is_draft=True)
+        service = _service(CardRepository(session))
+
+        result = await service.build_session(deck_id=deck_id, user_id="u1", limit=20, new_pct=20)
+
+        assert [c["front"] for c in result] == ["ready_due"]

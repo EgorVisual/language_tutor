@@ -81,6 +81,7 @@ async def get_card_stats(
 async def list_cards(
     deck_id: int | None = None,
     status: str | None = None,
+    drafts_only: bool = False,
     current_user: User = Depends(get_current_user),  # noqa: B008
     card_service: CardService = Depends(get_card_service),  # noqa: B008
 ) -> list[dict[str, Any]]:
@@ -99,6 +100,7 @@ async def list_cards(
             deck_id,
             support_language=current_user.support_language,
             status=parsed_status,
+            drafts_only=drafts_only,
         )
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
@@ -123,6 +125,7 @@ async def create_card(
             translation=body.translation,
             user_id=current_user.id,
             support_language=current_user.support_language,
+            is_draft=body.is_draft,
         )
     except CardAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Card already exists")
@@ -149,8 +152,6 @@ async def create_card_from_selection(
         )
     except DeckNotFoundError:
         raise HTTPException(status_code=404, detail="Deck not found")
-    except TranslationUnavailableError:
-        raise HTTPException(status_code=502, detail="Translation failed")
     if not created:
         response.status_code = HTTPStatus.OK
     return result  # type: ignore[no-any-return]
@@ -171,6 +172,18 @@ async def translate_card(
     if result is None:
         raise HTTPException(status_code=404, detail="Card not found")
     return TranslateCardResponse(translation=result["translation"])
+
+
+@router.post("/{card_id}/promote", status_code=HTTPStatus.OK)
+async def promote_card(
+    card_id: int,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    card_service: CardService = Depends(get_card_service),  # noqa: B008
+) -> dict[str, Any]:
+    result = await card_service.promote_card(card_id, current_user.id, support_language=current_user.support_language)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Card not found")
+    return result  # type: ignore[no-any-return]
 
 
 @router.post("/{card_id}/review", status_code=HTTPStatus.OK)

@@ -43,6 +43,7 @@ async def test_collect_from_exchange_creates_card_for_new_word() -> None:
         back="to provide with a room.",
         deck_id=5,
         translations={"ru": "to provide with a room."},
+        is_draft=True,
     )
 
 
@@ -59,7 +60,9 @@ async def test_collect_from_exchange_skips_duplicates_and_headers() -> None:
 
     assert added == 1
     assert repo.create.call_count == 1
-    repo.create.assert_awaited_once_with(front="world", back="the earth.", deck_id=5, translations={"ru": "the earth."})
+    repo.create.assert_awaited_once_with(
+        front="world", back="the earth.", deck_id=5, translations={"ru": "the earth."}, is_draft=True
+    )
 
 
 async def test_collect_from_exchange_returns_zero_for_empty_text() -> None:
@@ -71,9 +74,9 @@ async def test_collect_from_exchange_returns_zero_for_empty_text() -> None:
     repo.create.assert_not_called()
 
 
-async def test_create_card_raises_on_duplicate_front_in_deck() -> None:
+async def test_create_card_raises_on_duplicate_front_and_back_in_deck() -> None:
     repo = AsyncMock()
-    repo.get_by_front.return_value = Mock()
+    repo.get_by_front_and_back.return_value = Mock()
     deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=3)
     service = build_service(repo, deck_repo)
@@ -81,6 +84,21 @@ async def test_create_card_raises_on_duplicate_front_in_deck() -> None:
     with pytest.raises(CardAlreadyExistsError):
         await service.create_card("hello", "привет", deck_id=3, user_id="u1")
     repo.create.assert_not_called()
+
+
+async def test_create_card_allows_same_front_with_different_back() -> None:
+    repo = AsyncMock()
+    repo.get_by_front_and_back.return_value = None
+    repo.create.return_value = _card_mock()
+    deck_repo = AsyncMock()
+    deck_repo.get_by_id.return_value = Mock(id=3)
+    service = build_service(repo, deck_repo)
+
+    result = await service.create_card("hello", "привет", deck_id=3, user_id="u1")
+
+    assert result is not None
+    repo.get_by_front_and_back.assert_awaited_once_with("hello", 3, "привет", "u1")
+    repo.create.assert_awaited_once()
 
 
 async def test_create_card_raises_when_deck_missing() -> None:
@@ -93,6 +111,52 @@ async def test_create_card_raises_when_deck_missing() -> None:
         await service.create_card("hello", "привет", deck_id=99, user_id="u1")
 
 
+async def test_create_card_as_draft_passes_flag() -> None:
+    repo = AsyncMock()
+    repo.get_by_front_and_back.return_value = None
+    repo.create.return_value = _card_mock()
+    deck_repo = AsyncMock()
+    deck_repo.get_by_id.return_value = Mock(id=3)
+    service = build_service(repo, deck_repo)
+
+    result = await service.create_card("hello", "привет", deck_id=3, user_id="u1", support_language="ru", is_draft=True)
+
+    assert result is not None
+    repo.create.assert_awaited_once_with(
+        front="hello",
+        back="привет",
+        deck_id=3,
+        example=None,
+        transcription=None,
+        part_of_speech=None,
+        translations={},
+        is_draft=True,
+    )
+
+
+async def test_promote_card_sets_draft_false_and_returns_payload() -> None:
+    card = _card_mock()
+    card.is_draft = True
+    repo = AsyncMock()
+    repo.get_by_id_for_user.return_value = card
+    service = build_service(repo)
+
+    result = await service.promote_card(7, "u1", support_language="ru")
+
+    assert result is not None
+    assert card.is_draft is False
+    repo.save.assert_awaited_once_with(card)
+
+
+async def test_promote_card_missing_returns_none() -> None:
+    repo = AsyncMock()
+    repo.get_by_id_for_user.return_value = None
+    service = build_service(repo)
+
+    assert await service.promote_card(999, "u1") is None
+    repo.save.assert_not_called()
+
+
 def _card_mock(card_id: int = 7, deck_id: int = 1) -> Mock:
     card = Mock()
     card.id = card_id
@@ -103,6 +167,7 @@ def _card_mock(card_id: int = 7, deck_id: int = 1) -> Mock:
     card.ease_factor = 2.5
     card.review_count = 0
     card.lapses = 0
+    card.is_draft = False
     card.due_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
     card.created_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
     return card
@@ -112,7 +177,7 @@ async def test_update_card_updates_fields_and_saves() -> None:
     card = _card_mock()
     repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
-    repo.get_by_front.return_value = None
+    repo.get_by_front_and_back.return_value = None
     service = build_service(repo)
 
     result = await service.update_card(7, "planet", "планета", "u1", example="The Earth is a planet.")
@@ -124,13 +189,13 @@ async def test_update_card_updates_fields_and_saves() -> None:
     repo.save.assert_awaited_once_with(card)
 
 
-async def test_update_card_allows_keeping_own_front() -> None:
+async def test_update_card_allows_keeping_own_front_and_back() -> None:
     card = _card_mock()
     existing = Mock()
     existing.id = 7
     repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
-    repo.get_by_front.return_value = existing
+    repo.get_by_front_and_back.return_value = existing
     service = build_service(repo)
 
     result = await service.update_card(7, "planet", "планета", "u1")
@@ -139,7 +204,7 @@ async def test_update_card_allows_keeping_own_front() -> None:
     assert card.front == "planet"
 
 
-async def test_update_card_raises_on_duplicate_front_of_other_card() -> None:
+async def test_update_card_raises_on_duplicate_front_and_back_of_other_card() -> None:
     card = Mock()
     card.id = 7
     card.deck_id = 1
@@ -148,7 +213,7 @@ async def test_update_card_raises_on_duplicate_front_of_other_card() -> None:
     other.id = 9
     repo = AsyncMock()
     repo.get_by_id_for_user.return_value = card
-    repo.get_by_front.return_value = other
+    repo.get_by_front_and_back.return_value = other
     service = build_service(repo)
 
     with pytest.raises(CardAlreadyExistsError):

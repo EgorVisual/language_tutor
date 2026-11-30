@@ -30,6 +30,7 @@ class CardRepository:
         transcription: str | None = None,
         part_of_speech: str | None = None,
         translations: dict[str, str] | None = None,
+        is_draft: bool = False,
     ) -> Card:
         card = Card(
             front=front,
@@ -39,6 +40,7 @@ class CardRepository:
             deck_id=deck_id,
             transcription=transcription,
             part_of_speech=part_of_speech,
+            is_draft=is_draft,
         )
         self._session.add(card)
         await self._session.commit()
@@ -99,6 +101,7 @@ class CardRepository:
         user_id: str | None = None,
         status: CardStatus | None = None,
         now: datetime | None = None,
+        drafts_only: bool = False,
     ) -> list[Card]:
         query = select(Card)
         if deck_id is not None:
@@ -108,12 +111,16 @@ class CardRepository:
         if status is not None:
             current = now or datetime.now(timezone.utc)
             query = query.where(status_predicate(status, current))
+        query = query.where(Card.is_draft.is_(True) if drafts_only else Card.is_draft.is_(False))
         result = await self._session.execute(query.order_by(Card.due_at.asc()))
         return list(result.scalars().all())
 
     async def get_due(self, deck_id: int, limit: int, now: datetime) -> list[Card]:
         result = await self._session.execute(
-            select(Card).where(Card.deck_id == deck_id, Card.due_at <= now).order_by(Card.due_at).limit(limit)
+            select(Card)
+            .where(Card.deck_id == deck_id, Card.is_draft.is_(False), Card.due_at <= now)
+            .order_by(Card.due_at)
+            .limit(limit)
         )
         return list(result.scalars().all())
 
@@ -126,6 +133,7 @@ class CardRepository:
     ) -> list[Card]:
         filters = [
             Card.deck_id == deck_id,
+            Card.is_draft.is_(False),
             Card.due_at <= now,
             sql_is_new(),
         ]
@@ -144,6 +152,7 @@ class CardRepository:
     ) -> list[Card]:
         filters = [
             Card.deck_id == deck_id,
+            Card.is_draft.is_(False),
             sql_is_learning(now),
         ]
         if exclude_ids:
@@ -159,7 +168,7 @@ class CardRepository:
         now: datetime,
         exclude_ids: list[int] | None = None,
     ) -> list[Card]:
-        filters = [Card.deck_id == deck_id, Card.due_at <= now]
+        filters = [Card.deck_id == deck_id, Card.is_draft.is_(False), Card.due_at <= now]
         if exclude_ids:
             filters.append(Card.id.notin_(exclude_ids))
         priority = case((sql_is_learning(now), 0), (sql_is_seen(), 1), else_=2)
@@ -169,7 +178,7 @@ class CardRepository:
 
     async def count_stats(self, deck_id: int | None, now: datetime, user_id: str | None = None) -> dict[str, int]:
         def base() -> Any:
-            query = select(func.count()).select_from(Card)
+            query = select(func.count()).select_from(Card).where(Card.is_draft.is_(False))
             if user_id is not None:
                 query = query.join(Deck, Card.deck_id == Deck.id).where(Deck.user_id == user_id)
             if deck_id is not None:

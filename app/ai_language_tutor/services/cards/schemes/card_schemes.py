@@ -11,6 +11,7 @@ class CardDTO(BaseModel):
     example: str | None
     transcription: str | None
     deck_id: int | None
+    is_draft: bool = False
     ease_factor: float
     interval_minutes: int
     repetitions: int

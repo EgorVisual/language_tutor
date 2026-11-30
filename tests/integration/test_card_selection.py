@@ -9,7 +9,6 @@ from core.dependecies.cards import get_card_service
 from ai_language_tutor.services.cards.service import (
     CardService,
     DeckNotFoundError,
-    TranslationUnavailableError,
 )
 from ai_language_tutor.services.decks.translation.translator import TranslatedWord
 
@@ -25,6 +24,7 @@ def make_card(translations: dict[str, str] | None, back: str = "банк") -> Mo
     card.example = None
     card.transcription = None
     card.part_of_speech = None
+    card.is_draft = False
     card.deck_id = 5
     card.ease_factor = 2.5
     card.interval_minutes = 0
@@ -71,6 +71,7 @@ async def test_create_card_from_selection_translates_and_creates() -> None:
         deck_id=5,
         example="I go to the bank.",
         translations={"ru": "финансовое учреждение"},
+        is_draft=True,
     )
 
 
@@ -97,6 +98,7 @@ async def test_create_card_from_selection_with_translation_skips_llm() -> None:
         deck_id=5,
         example=None,
         translations={"ru": "банк"},
+        is_draft=True,
     )
 
 
@@ -179,6 +181,7 @@ async def test_create_card_from_selection_different_value_creates_separate_card(
         deck_id=5,
         example=None,
         translations={"ru": "берег"},
+        is_draft=True,
     )
 
 
@@ -195,18 +198,28 @@ async def test_create_card_from_selection_raises_when_deck_missing() -> None:
     translator.translate_batch.assert_not_awaited()
 
 
-async def test_create_card_from_selection_raises_when_translation_fails() -> None:
+async def test_create_card_from_selection_saves_draft_without_translation_when_translation_fails() -> None:
     repo = AsyncMock()
+    repo.get_by_front_and_back.return_value = None
+    repo.create.return_value = make_card({})
     deck_repo = AsyncMock()
     deck_repo.get_by_id.return_value = Mock(id=5, language="en")
     translator = AsyncMock()
     translator.translate_batch.return_value = []
     service = build_service(repo, deck_repo, translator)
 
-    with pytest.raises(TranslationUnavailableError):
-        await service.create_card_from_selection("bank", value="банк", deck_id=5, user_id="u1")
+    result, created = await service.create_card_from_selection("bank", value="банк", deck_id=5, user_id="u1")
 
-    repo.create.assert_not_called()
+    assert created is True
+    assert result["translations"] == {}
+    repo.create.assert_awaited_once_with(
+        front="bank",
+        back="банк",
+        deck_id=5,
+        example=None,
+        translations={},
+        is_draft=True,
+    )
 
 
 def build_client(service_mock: AsyncMock) -> AsyncClient:
@@ -281,13 +294,3 @@ async def test_from_selection_endpoint_deck_missing_returns_404() -> None:
     response = await client.post("/cards/from-selection", json={"front": "bank", "value": "банк", "deck_id": 99})
 
     assert response.status_code == 404
-
-
-async def test_from_selection_endpoint_translation_failure_returns_502() -> None:
-    service = AsyncMock()
-    service.create_card_from_selection.side_effect = TranslationUnavailableError("bank")
-    client = build_client(service)
-
-    response = await client.post("/cards/from-selection", json={"front": "bank", "value": "банк", "deck_id": 5})
-
-    assert response.status_code == 502

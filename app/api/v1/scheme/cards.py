@@ -10,6 +10,7 @@ class CreateCardRequest(BaseModel):
     example: str | None = None
     transcription: str | None = None
     part_of_speech: str | None = Field(default=None, max_length=50)
+    is_draft: bool = False
 
 
 class CreateCardFromSelectionRequest(BaseModel):

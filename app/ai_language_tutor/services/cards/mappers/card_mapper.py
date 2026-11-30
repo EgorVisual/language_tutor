@@ -24,6 +24,7 @@ class CardMapper:
             "example": card.example,
             "transcription": card.transcription,
             "part_of_speech": card.part_of_speech,
+            "is_draft": card.is_draft,
             "deck_id": card.deck_id,
             "ease_factor": card.ease_factor,
             "interval_minutes": card.interval_minutes,
