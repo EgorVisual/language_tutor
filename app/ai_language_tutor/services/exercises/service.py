@@ -10,9 +10,7 @@ from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from .model import (
     GAP_MARKER,
     MAX_DISTRACTORS,
-    SESSION_TYPE_MIXED,
     MATCHING_PAIR_COUNT,
-    EXERCISE_SESSION_TYPES,
     ExerciseTask,
     ExerciseType,
 )
@@ -70,11 +68,13 @@ def _deterministic_rng(seed: str) -> random.Random:
 def _anagram(word: str, rng: random.Random) -> str:
     letters = list(word)
     rng.shuffle(letters)
-    result = "".join(letters)
-    if result == word and len(word) > 1:
-        rng.shuffle(letters)
-        result = "".join(letters)
-    return result
+    if "".join(letters) == word:
+        first = letters[0]
+        for index in range(1, len(letters)):
+            if letters[index] != first:
+                letters[0], letters[index] = letters[index], letters[0]
+                break
+    return "".join(letters)
 
 
 def fill_gap_prompt(example: str | None, front: str) -> str | None:
@@ -155,18 +155,15 @@ def build_task_for_card(
         )
 
     if task_type is ExerciseType.FILL_GAP:
-        prompt = fill_gap_prompt(card.example, front)
-        if prompt is None:
-            return None
+        prompt = fill_gap_prompt(card.example, front) or f"{GAP_MARKER} — {display_translation(card, support_language)}"
         return ExerciseTask(task_id=task_id, type=task_type, prompt=prompt, card_ids=[card.id])
 
     if task_type is ExerciseType.SPELLING:
         return ExerciseTask(task_id=task_id, type=task_type, prompt=front, card_ids=[card.id])
 
-    if task_type is ExerciseType.TRUE_FALSE:
-        return build_true_false_task(card, support_language, rng, deck_cards)
-
     if task_type is ExerciseType.WORD_BUILDER:
+        if len(set(front)) <= 1:
+            return None
         return ExerciseTask(
             task_id=task_id,
             type=task_type,
@@ -190,28 +187,7 @@ def build_matching_task(cards: list[Card]) -> ExerciseTask:
     )
 
 
-def build_true_false_task(
-    card: Card,
-    support_language: str,
-    rng: random.Random,
-    deck_cards: list[Card],
-) -> ExerciseTask:
-    others = [other for other in deck_cards if other.id != card.id]
-    donor: Card = card
-    if others and rng.random() >= 0.5:
-        donor = rng.choice(others)
-    presented = display_translation(donor, support_language)
-    task_id = f"true_false:{card.id}:{donor.id}"
-    return ExerciseTask(
-        task_id=task_id,
-        type=ExerciseType.TRUE_FALSE,
-        prompt=card.front or "",
-        card_ids=[card.id],
-        pairs=[{"front": card.front or "", "back": presented}],
-    )
-
-
-def parse_task_id(task_id: str) -> tuple[ExerciseType, list[int], int | None] | None:
+def parse_task_id(task_id: str) -> tuple[ExerciseType, list[int]] | None:
     parts = task_id.split(":")
     if len(parts) < 2:
         return None
@@ -230,17 +206,7 @@ def parse_task_id(task_id: str) -> tuple[ExerciseType, list[int], int | None] | 
             card_ids = [int(part) for part in raw_ids]
         except ValueError:
             return None
-        return (task_type, card_ids, None)
-
-    if task_type is ExerciseType.TRUE_FALSE:
-        if len(parts) != 3:
-            return None
-        try:
-            card_id = int(parts[1])
-            donor_id = int(parts[2])
-        except ValueError:
-            return None
-        return (task_type, [card_id], donor_id)
+        return (task_type, card_ids)
 
     if len(parts) != 2:
         return None
@@ -248,13 +214,12 @@ def parse_task_id(task_id: str) -> tuple[ExerciseType, list[int], int | None] | 
         card_id = int(parts[1])
     except ValueError:
         return None
-    return (task_type, [card_id], None)
+    return (task_type, [card_id])
 
 
 def correct_answer_value(
     task_type: ExerciseType,
     card_ids: list[int],
-    donor_id: int | None,
     cards_by_id: dict[int, Card],
     support_language: str,
 ) -> Any | None:
@@ -275,8 +240,6 @@ def correct_answer_value(
         return card.front or ""
     if task_type in _INPUT_TYPES:
         return card.front or ""
-    if task_type is ExerciseType.TRUE_FALSE:
-        return "true" if donor_id == card.id else "false"
     return None
 
 
@@ -300,7 +263,7 @@ def is_answer_correct(task_type: ExerciseType, answer: Any, correct: Any) -> boo
                 return False
         return True
 
-    if task_type in _INPUT_TYPES or task_type is ExerciseType.TRUE_FALSE:
+    if task_type in _INPUT_TYPES:
         return _normalize(str(answer)) == _normalize(str(correct))
     return str(answer).strip() == str(correct).strip()
 
@@ -320,18 +283,16 @@ class ExerciseSessionService:
         self,
         user_id: str,
         deck_id: int,
-        session_type: str,
+        selected_types: list[ExerciseType],
         limit: int,
         support_language: str,
     ) -> dict[str, Any] | None:
-        if session_type not in EXERCISE_SESSION_TYPES:
-            return None
         if await self._deck_repository.get_by_id(deck_id, user_id) is None:
             return None
         cards = await self._card_repository.fetch_all(deck_id=deck_id)
         session_id = str(uuid.uuid4())
         ordered_cards = self._shuffle_cards(cards, session_id)
-        tasks = self._compose_tasks(ordered_cards, session_type, limit, session_id, support_language)
+        tasks = self._compose_tasks(ordered_cards, selected_types, limit, session_id, support_language)
         return {"session_id": session_id, "tasks": [task.to_dict() for task in tasks]}
 
     async def check_answer(
@@ -347,19 +308,16 @@ class ExerciseSessionService:
         parsed = parse_task_id(task_id)
         if parsed is None:
             return None
-        task_type, card_ids, donor_id = parsed
+        task_type, card_ids = parsed
 
-        needed_ids = set(card_ids)
-        if donor_id is not None:
-            needed_ids.add(donor_id)
         cards_by_id: dict[int, Card] = {}
-        for needed_id in needed_ids:
-            card = await self._card_repository.get_by_id(needed_id)
+        for card_id in card_ids:
+            card = await self._card_repository.get_by_id(card_id)
             if card is None or card.deck_id != deck_id:
                 return None
-            cards_by_id[needed_id] = card
+            cards_by_id[card_id] = card
 
-        correct = correct_answer_value(task_type, card_ids, donor_id, cards_by_id, support_language)
+        correct = correct_answer_value(task_type, card_ids, cards_by_id, support_language)
         if correct is None:
             return None
         return {
@@ -382,17 +340,17 @@ class ExerciseSessionService:
     def _compose_tasks(
         self,
         cards: list[Card],
-        session_type: str,
+        selected_types: list[ExerciseType],
         limit: int,
         session_id: str,
         support_language: str,
     ) -> list[ExerciseTask]:
-        if session_type == SESSION_TYPE_MIXED:
-            return self._compose_mixed(cards, limit, session_id, support_language)
-        task_type = ExerciseType(session_type)
-        if task_type is ExerciseType.MATCHING:
-            return self._compose_matching(cards, limit)
-        return self._compose_single_type(cards, task_type, limit, session_id, support_language)
+        if len(selected_types) == 1:
+            task_type = selected_types[0]
+            if task_type is ExerciseType.MATCHING:
+                return self._compose_matching(cards, limit)
+            return self._compose_single_type(cards, task_type, limit, session_id, support_language)
+        return self._compose_mixed(cards, selected_types, limit, session_id, support_language)
 
     def _compose_single_type(
         self,
@@ -427,11 +385,14 @@ class ExerciseSessionService:
     def _compose_mixed(
         self,
         cards: list[Card],
+        selected_types: list[ExerciseType],
         limit: int,
         session_id: str,
         support_language: str,
     ) -> list[ExerciseTask]:
-        types: list[ExerciseType] = list(ExerciseType)
+        if not selected_types:
+            return []
+        types: list[ExerciseType] = list(selected_types)
         _deterministic_rng(f"{session_id}:types").shuffle(types)
         tasks: list[ExerciseTask] = []
         card_index = 0

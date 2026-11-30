@@ -66,7 +66,7 @@ async def test_get_exercise_session_builds_tasks(
         await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"})
         client = _build_client(session, async_client_factory)
 
-        response = await client.get(f"/api/v1/decks/{deck_id}/exercises/session?type=translation_choice&limit=2")
+        response = await client.get(f"/api/v1/decks/{deck_id}/exercises/session?types=translation_choice&limit=2")
 
         assert response.status_code == 200
         body = response.json()
@@ -84,7 +84,7 @@ async def test_get_exercise_session_404_for_foreign_deck(
         await _add_card(session, deck_id, "apple")
         client = _build_client(session, async_client_factory)
 
-        response = await client.get(f"/api/v1/decks/{deck_id}/exercises/session")
+        response = await client.get(f"/api/v1/decks/{deck_id}/exercises/session?types=translation_choice")
 
         assert response.status_code == 404
 
@@ -98,9 +98,15 @@ async def test_get_exercise_session_rejects_unknown_type_and_bad_limit(
         await _add_card(session, deck_id, "apple")
         client = _build_client(session, async_client_factory)
 
-        assert (await client.get(f"/api/v1/decks/{deck_id}/exercises/session?type=bogus")).status_code == 422
-        assert (await client.get(f"/api/v1/decks/{deck_id}/exercises/session?limit=0")).status_code == 422
-        assert (await client.get(f"/api/v1/decks/{deck_id}/exercises/session?limit=51")).status_code == 422
+        assert (await client.get(f"/api/v1/decks/{deck_id}/exercises/session?types=bogus")).status_code == 422
+        assert (await client.get(f"/api/v1/decks/{deck_id}/exercises/session?types=mixed")).status_code == 422
+        assert (await client.get(f"/api/v1/decks/{deck_id}/exercises/session?types=true_false")).status_code == 422
+        assert (
+            await client.get(f"/api/v1/decks/{deck_id}/exercises/session?types=translation_choice&limit=0")
+        ).status_code == 422
+        assert (
+            await client.get(f"/api/v1/decks/{deck_id}/exercises/session?types=translation_choice&limit=26")
+        ).status_code == 422
 
 
 async def test_submit_answer_correct_and_incorrect(
@@ -113,7 +119,7 @@ async def test_submit_answer_correct_and_incorrect(
         client = _build_client(session, async_client_factory)
 
         session_response = await client.get(
-            f"/api/v1/decks/{deck_id}/exercises/session?type=translation_choice&limit=1"
+            f"/api/v1/decks/{deck_id}/exercises/session?types=translation_choice&limit=1"
         )
         session_body = session_response.json()
         task_id = session_body["tasks"][0]["task_id"]

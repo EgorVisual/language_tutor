@@ -2384,6 +2384,12 @@
             flex-shrink: 0;
         }
 
+        .exercises-type-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
         .session-report {
             max-width: 400px;
         }
@@ -3002,33 +3008,6 @@
             color: var(--text-primary);
         }
 
-        .exercises-start {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-
-        .exercises-field {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .exercises-field label {
-            font-size: 13px;
-            color: var(--text-muted);
-        }
-
-        .exercises-field select,
-        .exercises-field input {
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 10px 12px;
-            background: var(--bg);
-            color: var(--text-primary);
-            font-size: 15px;
-        }
-
         .exercises-task {
             display: flex;
             flex-direction: column;
@@ -3046,13 +3025,6 @@
             color: var(--text-primary);
             line-height: 1.4;
             overflow-wrap: break-word;
-        }
-
-        .exercise-tf-translation {
-            font-size: 16px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-top: 6px;
         }
 
         .exercises-options {
@@ -4622,7 +4594,7 @@
                                     <button class="deck-menu-item" id="deck-story-btn" type="button"><span class="deck-menu-icon">📖</span> <span data-i18n="story.for_deck">Story for this deck</span></button>
 
                                     <div class="deck-menu-group-title" data-i18n="exercise.menu">Exercises</div>
-                                    <button class="deck-menu-item" id="deck-exercises-btn" type="button"><span class="deck-menu-icon">🏋️</span> <span data-i18n="exercise.title">Exercises</span></button>
+                                    <button class="deck-menu-item" id="deck-exercises-btn" type="button"><span class="deck-menu-icon">🏋️</span> <span data-i18n="exercise.do_exercise">Do the exercise</span></button>
 
                                     <div class="deck-menu-group-title" data-i18n="deck.manage">Manage</div>
                                     <button class="deck-menu-item" id="deck-rename-btn" type="button"><span class="deck-menu-icon">✏</span> <span data-i18n="deck.rename">Rename deck</span></button>
@@ -4740,27 +4712,6 @@
                         <span class="exercises-module-title" data-i18n="exercise.title">🏋️ Exercises</span>
                     </div>
 
-                    <div class="exercises-start" id="exercises-start">
-                        <div class="exercises-field">
-                            <label data-i18n="exercise.type">Type</label>
-                            <select id="exercises-type-select">
-                                <option value="mixed" data-i18n="exercise.mixed">Mixed</option>
-                                <option value="translation_choice" data-i18n="exercise.type.translation_choice">Choose translation</option>
-                                <option value="reverse_translation" data-i18n="exercise.type.reverse_translation">Reverse translation</option>
-                                <option value="fill_gap" data-i18n="exercise.type.fill_gap">Fill in the gap</option>
-                                <option value="spelling" data-i18n="exercise.type.spelling">Spelling by ear</option>
-                                <option value="matching" data-i18n="exercise.type.matching">Match pairs</option>
-                                <option value="true_false" data-i18n="exercise.type.true_false">True or false</option>
-                                <option value="word_builder" data-i18n="exercise.type.word_builder">Build the word</option>
-                            </select>
-                        </div>
-                        <div class="exercises-field">
-                            <label data-i18n="exercise.limit">Number of tasks</label>
-                            <input type="number" id="exercises-limit-input" min="1" max="50" value="10">
-                        </div>
-                        <button class="reveal-btn" id="exercises-start-btn" type="button" data-i18n="exercise.start">Start</button>
-                    </div>
-
                     <div class="exercises-task" id="exercises-task" hidden>
                         <div class="exercises-progress" id="exercises-progress"></div>
                         <div class="exercises-prompt" id="exercises-prompt"></div>
@@ -4846,6 +4797,52 @@
             </div>
             <button class="reveal-btn session-start-btn" id="session-start-btn" data-i18n="practice.start">Start practice</button>
             <button class="modal-cancel" id="session-cancel-btn" data-i18n="deck.cancel">Cancel</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="exercises-settings-modal">
+        <div class="modal">
+            <h3 data-i18n="practice.start">Start practice</h3>
+            <div class="session-setting">
+                <div class="session-setting-label">
+                    <span data-i18n="exercise.limit">Number of tasks</span>
+                    <span id="exercises-limit-value">10</span>
+                </div>
+                <input type="range" class="session-limit-slider" id="exercises-limit-slider" min="1" max="25" step="1" value="10">
+            </div>
+            <div class="session-setting">
+                <div class="session-setting-label">
+                    <span data-i18n="exercise.type">Type</span>
+                </div>
+                <div class="exercises-type-list" id="exercises-type-list">
+                    <label class="session-setting-checkbox-label">
+                        <input type="checkbox" class="exercises-type-checkbox" value="translation_choice" checked>
+                        <span data-i18n="exercise.type.translation_choice">Choose translation</span>
+                    </label>
+                    <label class="session-setting-checkbox-label">
+                        <input type="checkbox" class="exercises-type-checkbox" value="reverse_translation" checked>
+                        <span data-i18n="exercise.type.reverse_translation">Reverse translation</span>
+                    </label>
+                    <label class="session-setting-checkbox-label">
+                        <input type="checkbox" class="exercises-type-checkbox" value="fill_gap" checked>
+                        <span data-i18n="exercise.type.fill_gap">Fill in the gap</span>
+                    </label>
+                    <label class="session-setting-checkbox-label">
+                        <input type="checkbox" class="exercises-type-checkbox" value="spelling" checked>
+                        <span data-i18n="exercise.type.spelling">Spelling by ear</span>
+                    </label>
+                    <label class="session-setting-checkbox-label">
+                        <input type="checkbox" class="exercises-type-checkbox" value="matching" checked>
+                        <span data-i18n="exercise.type.matching">Match pairs</span>
+                    </label>
+                    <label class="session-setting-checkbox-label">
+                        <input type="checkbox" class="exercises-type-checkbox" value="word_builder" checked>
+                        <span data-i18n="exercise.type.word_builder">Build the word</span>
+                    </label>
+                </div>
+            </div>
+            <button class="reveal-btn session-start-btn" id="exercises-start-confirm-btn" data-i18n="practice.start">Start practice</button>
+            <button class="modal-cancel" id="exercises-cancel-btn" data-i18n="deck.cancel">Cancel</button>
         </div>
     </div>
 
@@ -9510,10 +9507,12 @@
         // --- Exercises module ---
         var deckExercisesBtn = document.getElementById('deck-exercises-btn');
         var exercisesBackBtn = document.getElementById('exercises-back-btn');
-        var exercisesStartEl = document.getElementById('exercises-start');
-        var exercisesTypeSelect = document.getElementById('exercises-type-select');
-        var exercisesLimitInput = document.getElementById('exercises-limit-input');
-        var exercisesStartBtn = document.getElementById('exercises-start-btn');
+        var exercisesSettingsModal = document.getElementById('exercises-settings-modal');
+        var exercisesLimitSlider = document.getElementById('exercises-limit-slider');
+        var exercisesLimitValue = document.getElementById('exercises-limit-value');
+        var exercisesTypeList = document.getElementById('exercises-type-list');
+        var exercisesStartConfirmBtn = document.getElementById('exercises-start-confirm-btn');
+        var exercisesCancelBtn = document.getElementById('exercises-cancel-btn');
         var exercisesTaskEl = document.getElementById('exercises-task');
         var exercisesProgressEl = document.getElementById('exercises-progress');
         var exercisesPromptEl = document.getElementById('exercises-prompt');
@@ -9532,6 +9531,7 @@
         var exerciseResults = [];
         var exerciseAnswered = false;
         var exerciseCurrentAnswer = null;
+        var exerciseMatchingBacks = [];
 
         function escapeExerciseHtml(text) {
             return String(text == null ? '' : text)
@@ -9574,11 +9574,9 @@
             exerciseResults = [];
             exerciseAnswered = false;
             exerciseCurrentAnswer = null;
-            exercisesStartEl.hidden = false;
             exercisesTaskEl.hidden = true;
             exercisesReportEl.hidden = true;
-            exercisesLimitInput.value = '10';
-            exercisesTypeSelect.value = 'mixed';
+            openExercisesSettings();
         }
 
         function closeExercisesModule() {
@@ -9590,30 +9588,54 @@
             exerciseResults = [];
         }
 
+        function openExercisesSettings() {
+            if (!currentDeckId) return;
+            exercisesLimitSlider.value = '10';
+            exercisesLimitValue.textContent = '10';
+            var boxes = exercisesTypeList.querySelectorAll('.exercises-type-checkbox');
+            Array.prototype.forEach.call(boxes, function(box) { box.checked = true; });
+            updateExercisesStartButton();
+            exercisesSettingsModal.classList.add('open');
+        }
+
+        function closeExercisesSettings() {
+            exercisesSettingsModal.classList.remove('open');
+        }
+
+        function updateExercisesStartButton() {
+            var boxes = exercisesTypeList.querySelectorAll('.exercises-type-checkbox');
+            var anyChecked = Array.prototype.some.call(boxes, function(box) { return box.checked; });
+            exercisesStartConfirmBtn.disabled = !anyChecked;
+        }
+
         function startExerciseSession() {
             if (!currentDeckId) return;
-            var sessionType = exercisesTypeSelect.value || 'mixed';
-            var limit = clampInt(exercisesLimitInput.value, 1, 50, 10);
-            var url = '/api/v1/decks/' + currentDeckId + '/exercises/session?type=' +
-                encodeURIComponent(sessionType) + '&limit=' + limit;
-            exercisesStartBtn.disabled = true;
+            var selectedTypes = [];
+            var boxes = exercisesTypeList.querySelectorAll('.exercises-type-checkbox');
+            Array.prototype.forEach.call(boxes, function(box) {
+                if (box.checked) selectedTypes.push(box.value);
+            });
+            if (!selectedTypes.length) return;
+            var limit = clampInt(exercisesLimitSlider.value, 1, 25, 10);
+            var url = '/api/v1/decks/' + currentDeckId + '/exercises/session?limit=' + limit +
+                selectedTypes.map(function(type) { return '&types=' + encodeURIComponent(type); }).join('');
+            closeExercisesSettings();
+            exercisesStartConfirmBtn.disabled = true;
             fetchJson(url)
                 .then(function(data) {
-                    exercisesStartBtn.disabled = false;
+                    exercisesStartConfirmBtn.disabled = false;
                     exerciseSession = { session_id: data.session_id, tasks: data.tasks || [], index: 0 };
                     exerciseResults = [];
                     if (!exerciseSession.tasks.length) {
-                        exercisesStartEl.hidden = false;
                         exercisesTaskEl.hidden = true;
                         alert(t('exercise.empty'));
                         return;
                     }
-                    exercisesStartEl.hidden = true;
                     exercisesTaskEl.hidden = false;
                     renderExerciseTask();
                 })
                 .catch(function(err) {
-                    exercisesStartBtn.disabled = false;
+                    exercisesStartConfirmBtn.disabled = false;
                     console.error('Failed to start exercise session:', err);
                 });
         }
@@ -9640,7 +9662,7 @@
             exercisesAnswerInput.value = '';
 
             var type = task.type;
-            exercisesPromptEl.textContent = task.prompt || '';
+            exercisesPromptEl.textContent = type === 'spelling' ? t('exercise.spelling_hint') : (task.prompt || '');
 
             if (type === 'translation_choice' || type === 'reverse_translation') {
                 exercisesOptionsEl.hidden = false;
@@ -9650,23 +9672,6 @@
                     btn.type = 'button';
                     btn.textContent = option;
                     btn.addEventListener('click', function() { selectExerciseOption(btn, option); });
-                    exercisesOptionsEl.appendChild(btn);
-                });
-                exercisesCheckBtn.disabled = true;
-            } else if (type === 'true_false') {
-                var pair = (task.pairs && task.pairs[0]) || {};
-                exercisesPromptEl.textContent = pair.front || task.prompt || '';
-                var translationEl = document.createElement('div');
-                translationEl.className = 'exercise-tf-translation';
-                translationEl.textContent = pair.back || '';
-                exercisesPromptEl.appendChild(translationEl);
-                exercisesOptionsEl.hidden = false;
-                ['true', 'false'].forEach(function(value) {
-                    var btn = document.createElement('button');
-                    btn.className = 'exercise-option';
-                    btn.type = 'button';
-                    btn.textContent = t('exercise.' + value);
-                    btn.addEventListener('click', function() { selectExerciseOption(btn, value); });
                     exercisesOptionsEl.appendChild(btn);
                 });
                 exercisesCheckBtn.disabled = true;
@@ -9689,8 +9694,9 @@
 
         function renderExerciseMatching(task) {
             exercisesMatchingEl.hidden = false;
+            exercisesMatchingEl.innerHTML = '';
             var pairs = task.pairs || [];
-            var backs = shuffleExerciseArray(pairs.map(function(pair) { return pair.back; }));
+            exerciseMatchingBacks = shuffleExerciseArray(pairs.map(function(pair) { return pair.back; }));
             pairs.forEach(function(pair) {
                 var row = document.createElement('div');
                 row.className = 'exercise-match-row';
@@ -9700,19 +9706,36 @@
                 var select = document.createElement('select');
                 select.className = 'exercise-match-select';
                 select.setAttribute('data-front', pair.front);
+                select.addEventListener('change', refreshMatchingSelects);
+                row.appendChild(frontEl);
+                row.appendChild(select);
+                exercisesMatchingEl.appendChild(row);
+            });
+            refreshMatchingSelects();
+        }
+
+        function refreshMatchingSelects() {
+            var selects = exercisesMatchingEl.querySelectorAll('select');
+            var selectedValues = [];
+            Array.prototype.forEach.call(selects, function(select) {
+                if (select.value) selectedValues.push(select.value);
+            });
+            Array.prototype.forEach.call(selects, function(select) {
+                var current = select.value;
+                select.innerHTML = '';
                 var placeholder = document.createElement('option');
                 placeholder.value = '';
                 placeholder.textContent = '…';
                 select.appendChild(placeholder);
-                backs.forEach(function(back) {
-                    var opt = document.createElement('option');
-                    opt.value = back;
-                    opt.textContent = back;
-                    select.appendChild(opt);
+                exerciseMatchingBacks.forEach(function(back) {
+                    if (back === current || selectedValues.indexOf(back) === -1) {
+                        var opt = document.createElement('option');
+                        opt.value = back;
+                        opt.textContent = back;
+                        select.appendChild(opt);
+                    }
                 });
-                row.appendChild(frontEl);
-                row.appendChild(select);
-                exercisesMatchingEl.appendChild(row);
+                select.value = current;
             });
         }
 
@@ -9835,8 +9858,20 @@
 
         deckExercisesBtn.addEventListener('click', openExercisesModule);
         exercisesBackBtn.addEventListener('click', closeExercisesModule);
-        exercisesStartBtn.addEventListener('click', startExerciseSession);
+        exercisesStartConfirmBtn.addEventListener('click', startExerciseSession);
+        exercisesCancelBtn.addEventListener('click', closeExercisesSettings);
         exercisesFinishBtn.addEventListener('click', closeExercisesModule);
+        exercisesLimitSlider.addEventListener('input', function() {
+            exercisesLimitValue.textContent = exercisesLimitSlider.value;
+        });
+        exercisesTypeList.addEventListener('change', function(e) {
+            if (e.target.classList && e.target.classList.contains('exercises-type-checkbox')) {
+                updateExercisesStartButton();
+            }
+        });
+        exercisesSettingsModal.addEventListener('click', function(e) {
+            if (e.target === exercisesSettingsModal) closeExercisesSettings();
+        });
         exercisesCheckBtn.addEventListener('click', function() {
             if (exerciseAnswered) {
                 advanceExercise();

@@ -1,5 +1,4 @@
 import random
-from typing import cast
 
 from ai_language_tutor.domain.card import Card
 from ai_language_tutor.services.exercises.model import ExerciseType
@@ -14,7 +13,6 @@ from ai_language_tutor.services.exercises.service import (
     build_task_for_card,
     display_translation,
     correct_answer_value,
-    build_true_false_task,
 )
 
 
@@ -79,10 +77,12 @@ def test_small_deck_yields_available_options_only() -> None:
     assert task.options == ["яблоко"]
 
 
-def test_fill_gap_skips_card_without_example() -> None:
-    cards = [_card(1, "apple", back="яблоко")]
+def test_fill_gap_builds_fallback_without_example() -> None:
+    cards = [_card(1, "apple", back="яблоко", translations={"ru": "яблоко"})]
     task = build_task_for_card(cards[0], ExerciseType.FILL_GAP, "ru", _rng(), cards)
-    assert task is None
+
+    assert task is not None
+    assert task.prompt == "____ — яблоко"
 
 
 def test_fill_gap_prompt_replaces_word() -> None:
@@ -110,22 +110,16 @@ def test_word_builder_anagram_is_permutation() -> None:
 
     assert task is not None
     assert task.prompt is not None
+    assert task.prompt != "apple"
     assert sorted(task.prompt) == sorted("apple")
 
 
-def test_true_false_task_encodes_donor() -> None:
-    cards = [
-        _card(1, "apple", back="яблоко", translations={"ru": "яблоко"}),
-        _card(2, "dog", back="собака", translations={"ru": "собака"}),
-    ]
-    task = build_true_false_task(cards[0], "ru", _rng(), cards)
+def test_word_builder_skips_when_anagram_impossible() -> None:
+    single = [_card(1, "a", back="один")]
+    assert build_task_for_card(single[0], ExerciseType.WORD_BUILDER, "ru", _rng(), single) is None
 
-    assert task.type is ExerciseType.TRUE_FALSE
-    assert task.task_id.startswith("true_false:1:")
-    assert task.prompt == "apple"
-    assert task.pairs is not None
-    assert task.pairs[0]["front"] == "apple"
-    assert task.pairs[0]["back"] in {"яблоко", "собака"}
+    repeated = [_card(2, "aaa", back="три")]
+    assert build_task_for_card(repeated[0], ExerciseType.WORD_BUILDER, "ru", _rng(), repeated) is None
 
 
 def test_matching_task_builds_sorted_ids_and_pairs() -> None:
@@ -141,12 +135,12 @@ def test_matching_task_builds_sorted_ids_and_pairs() -> None:
     assert task.pairs == [{"front": "cat", "back": "кот"}, {"front": "apple", "back": "яблоко"}]
 
 
-def test_parse_task_id_single_matching_and_true_false() -> None:
-    assert parse_task_id("translation_choice:42") == (ExerciseType.TRANSLATION_CHOICE, [42], None)
-    assert parse_task_id("matching:1-3-9") == (ExerciseType.MATCHING, [1, 3, 9], None)
-    assert parse_task_id("true_false:7:8") == (ExerciseType.TRUE_FALSE, [7], 8)
+def test_parse_task_id_single_and_matching() -> None:
+    assert parse_task_id("translation_choice:42") == (ExerciseType.TRANSLATION_CHOICE, [42])
+    assert parse_task_id("matching:1-3-9") == (ExerciseType.MATCHING, [1, 3, 9])
     assert parse_task_id("bogus:1") is None
     assert parse_task_id("translation_choice:x") is None
+    assert parse_task_id("true_false:7") is None
 
 
 def test_parse_task_id_rejects_oversized_matching() -> None:
@@ -161,23 +155,20 @@ def test_correct_answer_value_for_single_and_matching() -> None:
     ]
     by_id = {card.id: card for card in cards}
 
-    assert correct_answer_value(ExerciseType.TRANSLATION_CHOICE, [1], None, by_id, "ru") == "яблоко"
-    assert correct_answer_value(ExerciseType.REVERSE_TRANSLATION, [1], None, by_id, "ru") == "apple"
-    assert correct_answer_value(ExerciseType.SPELLING, [1], None, by_id, "ru") == "apple"
-    assert correct_answer_value(ExerciseType.TRUE_FALSE, [1], 1, by_id, "ru") == "true"
-    assert correct_answer_value(ExerciseType.TRUE_FALSE, [1], 2, by_id, "ru") == "false"
-    assert correct_answer_value(ExerciseType.MATCHING, [1, 2], None, by_id, "ru") == [
+    assert correct_answer_value(ExerciseType.TRANSLATION_CHOICE, [1], by_id, "ru") == "яблоко"
+    assert correct_answer_value(ExerciseType.REVERSE_TRANSLATION, [1], by_id, "ru") == "apple"
+    assert correct_answer_value(ExerciseType.SPELLING, [1], by_id, "ru") == "apple"
+    assert correct_answer_value(ExerciseType.MATCHING, [1, 2], by_id, "ru") == [
         {"front": "apple", "back": "яблоко"},
         {"front": "dog", "back": "собака"},
     ]
-    assert correct_answer_value(ExerciseType.TRANSLATION_CHOICE, [99], None, by_id, "ru") is None
+    assert correct_answer_value(ExerciseType.TRANSLATION_CHOICE, [99], by_id, "ru") is None
 
 
 def test_is_answer_correct_ignores_case_for_input_types() -> None:
     assert is_answer_correct(ExerciseType.SPELLING, "Apple", "apple") is True
     assert is_answer_correct(ExerciseType.SPELLING, "  apple ", "apple") is True
     assert is_answer_correct(ExerciseType.FILL_GAP, "dog", "apple") is False
-    assert is_answer_correct(ExerciseType.TRUE_FALSE, "TRUE", "true") is True
 
 
 def test_is_answer_correct_matches_choice_by_exact_value() -> None:
@@ -195,17 +186,6 @@ def test_is_answer_correct_matching_pairs_order_independent() -> None:
 
     incomplete = [{"front": "apple", "back": "яблоко"}]
     assert is_answer_correct(ExerciseType.MATCHING, incomplete, correct) is False
-
-
-class _StubRng:
-    def __init__(self, value: float) -> None:
-        self._value = value
-
-    def random(self) -> float:
-        return self._value
-
-    def choice(self, seq: list[Card]) -> Card:
-        return seq[0]
 
 
 def test_mask_word_hides_word_boundary_occurrences() -> None:
@@ -237,21 +217,3 @@ def test_translation_choice_masks_front_in_correct_option() -> None:
 
     assert task is not None
     assert "to ____ quickly" in (task.options or [])
-
-
-def test_true_false_generates_false_pair_when_swap_decided() -> None:
-    cards = [_card(1, "apple", back="яблоко"), _card(2, "dog", back="собака")]
-    task = build_true_false_task(cards[0], "ru", cast(random.Random, _StubRng(0.9)), cards)
-    by_id = {1: cards[0], 2: cards[1]}
-
-    assert task.task_id == "true_false:1:2"
-    assert correct_answer_value(ExerciseType.TRUE_FALSE, [1], 2, by_id, "ru") == "false"
-
-
-def test_true_false_generates_true_pair_when_no_swap() -> None:
-    cards = [_card(1, "apple", back="яблоко"), _card(2, "dog", back="собака")]
-    task = build_true_false_task(cards[0], "ru", cast(random.Random, _StubRng(0.1)), cards)
-    by_id = {1: cards[0], 2: cards[1]}
-
-    assert task.task_id == "true_false:1:1"
-    assert correct_answer_value(ExerciseType.TRUE_FALSE, [1], 1, by_id, "ru") == "true"

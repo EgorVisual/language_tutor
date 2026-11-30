@@ -9,13 +9,8 @@ class ExerciseType(StrEnum):
     FILL_GAP = "fill_gap"
     SPELLING = "spelling"
     MATCHING = "matching"
-    TRUE_FALSE = "true_false"
     WORD_BUILDER = "word_builder"
 
-
-SESSION_TYPE_MIXED = "mixed"
-
-EXERCISE_SESSION_TYPES: frozenset[str] = frozenset({SESSION_TYPE_MIXED} | {member.value for member in ExerciseType})
 
 MATCHING_PAIR_COUNT = 4
 MAX_DISTRACTORS = 3
