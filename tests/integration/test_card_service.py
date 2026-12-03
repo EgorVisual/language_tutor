@@ -134,6 +134,29 @@ async def test_create_card_as_draft_passes_flag() -> None:
     )
 
 
+async def test_create_card_as_draft_without_back() -> None:
+    repo = AsyncMock()
+    repo.get_by_front_and_back.return_value = None
+    repo.create.return_value = _card_mock()
+    deck_repo = AsyncMock()
+    deck_repo.get_by_id.return_value = Mock(id=3)
+    service = build_service(repo, deck_repo)
+
+    result = await service.create_card("hello", "", deck_id=3, user_id="u1", is_draft=True)
+
+    assert result is not None
+    repo.create.assert_awaited_once_with(
+        front="hello",
+        back=None,
+        deck_id=3,
+        example=None,
+        transcription=None,
+        part_of_speech=None,
+        translations={},
+        is_draft=True,
+    )
+
+
 async def test_promote_card_sets_draft_false_and_returns_payload() -> None:
     card = _card_mock()
     card.is_draft = True

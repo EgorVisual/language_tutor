@@ -24,7 +24,7 @@ class CardRepository:
     async def create(
         self,
         front: str,
-        back: str,
+        back: str | None,
         deck_id: int,
         example: str | None = None,
         transcription: str | None = None,

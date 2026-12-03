@@ -8294,12 +8294,13 @@
             errorEl.textContent = '';
             var front = document.getElementById('card-front-input').value.trim();
             var back = document.getElementById('card-back-input').value.trim();
+            var isDraft = e.submitter && e.submitter.id === 'add-card-draft-btn';
             if (!front) {
                 errorEl.textContent = t('card.front_required');
                 document.getElementById('card-front-input').focus();
                 return;
             }
-            if (!back) {
+            if (!back && !isDraft) {
                 errorEl.textContent = t('card.back_required');
                 document.getElementById('card-back-input').focus();
                 return;
@@ -8312,7 +8313,6 @@
             var example = document.getElementById('card-example-input').value;
             var translation = document.getElementById('card-translation-input').value;
             var pos = document.getElementById('card-pos-input').value;
-            var isDraft = e.submitter && e.submitter.id === 'add-card-draft-btn';
             fetch("/api/v1/cards/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },

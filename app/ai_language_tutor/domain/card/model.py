@@ -20,7 +20,7 @@ class Card(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     front = Column(String, nullable=False)
-    back = Column(Text, nullable=False)
+    back = Column(Text, nullable=True)
     translations = Column(_JSON_TYPE, nullable=False, default=dict)
     example = Column(Text, nullable=True)
     transcription = Column(String, nullable=True)

@@ -159,7 +159,7 @@ class CardService:
     async def create_card(
         self,
         front: str,
-        back: str,
+        back: str | None,
         deck_id: int,
         example: str | None = None,
         transcription: str | None = None,
@@ -173,12 +173,15 @@ class CardService:
             raise RuntimeError("deck_repository is not configured")
         if await self._deck_repository.get_by_id(deck_id, user_id) is None:
             raise DeckNotFoundError(deck_id)
-        if await self._repository.get_by_front_and_back(front, deck_id, back, user_id) is not None:
+        normalized_back = back.strip() if back else None
+        if not is_draft and not normalized_back:
+            raise ValueError("back is required for a ready card")
+        if await self._repository.get_by_front_and_back(front, deck_id, normalized_back or "", user_id) is not None:
             raise CardAlreadyExistsError(front)
         translations = {support_language: translation} if translation else {}
         card = await self._repository.create(
             front=front,
-            back=back,
+            back=normalized_back,
             deck_id=deck_id,
             example=example,
             transcription=transcription,

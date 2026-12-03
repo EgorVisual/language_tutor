@@ -95,3 +95,35 @@ async def test_promote_card_endpoint_missing_returns_404() -> None:
     response = await client.post("/cards/999/promote")
 
     assert response.status_code == 404
+
+
+async def test_create_card_as_draft_allows_empty_back() -> None:
+    service = AsyncMock()
+    service.create_card.return_value = {"id": 1, "is_draft": True}
+    client = build_client(service)
+
+    response = await client.post("/cards/", json={"front": "hello", "back": "", "deck_id": 5, "is_draft": True})
+
+    assert response.status_code == 201
+    service.create_card.assert_awaited_once_with(
+        front="hello",
+        back="",
+        deck_id=5,
+        example=None,
+        transcription=None,
+        part_of_speech=None,
+        translation=None,
+        user_id="u1",
+        support_language="ru",
+        is_draft=True,
+    )
+
+
+async def test_create_card_ready_requires_back() -> None:
+    service = AsyncMock()
+    client = build_client(service)
+
+    response = await client.post("/cards/", json={"front": "hello", "back": "", "deck_id": 5})
+
+    assert response.status_code == 422
+    service.create_card.assert_not_called()
