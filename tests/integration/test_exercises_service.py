@@ -28,6 +28,8 @@ async def _add_card(
     translations: dict[str, str] | None = None,
     example: str | None = None,
     is_draft: bool = False,
+    review_count: int = 0,
+    lapses: int = 0,
 ) -> None:
     await session.execute(
         Card.__table__.insert().values(
@@ -37,6 +39,8 @@ async def _add_card(
             translations=translations or {},
             example=example,
             is_draft=is_draft,
+            review_count=review_count,
+            lapses=lapses,
         )
     )
     await session.commit()
@@ -54,8 +58,8 @@ async def test_build_session_returns_session_and_tasks(session_maker: async_sess
     async with session_maker() as session:
         await _create_user(session)
         deck_id = await _create_deck(session)
-        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"})
-        await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"})
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"}, review_count=1)
+        await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"}, review_count=1)
         service = _service(session)
 
         result = await service.build_session("u1", deck_id, [ExerciseType.TRANSLATION_CHOICE], 10, "ru")
@@ -70,7 +74,7 @@ async def test_build_session_limit_above_deck_size_ok(session_maker: async_sessi
     async with session_maker() as session:
         await _create_user(session)
         deck_id = await _create_deck(session)
-        await _add_card(session, deck_id, "apple")
+        await _add_card(session, deck_id, "apple", review_count=1)
         service = _service(session)
 
         result = await service.build_session("u1", deck_id, [ExerciseType.SPELLING], 25, "ru")
@@ -83,7 +87,7 @@ async def test_build_session_excludes_draft_cards(session_maker: async_sessionma
     async with session_maker() as session:
         await _create_user(session)
         deck_id = await _create_deck(session)
-        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"})
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"}, review_count=1)
         await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"}, is_draft=True)
         service = _service(session)
 
@@ -100,9 +104,9 @@ async def test_build_session_multiple_types_rotate_selected_only(
     async with session_maker() as session:
         await _create_user(session)
         deck_id = await _create_deck(session)
-        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"})
-        await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"})
-        await _add_card(session, deck_id, "cat", back="кот", translations={"ru": "кот"})
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"}, review_count=1)
+        await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"}, review_count=1)
+        await _add_card(session, deck_id, "cat", back="кот", translations={"ru": "кот"}, review_count=1)
         service = _service(session)
 
         selected = [ExerciseType.TRANSLATION_CHOICE, ExerciseType.SPELLING]
@@ -113,6 +117,57 @@ async def test_build_session_multiple_types_rotate_selected_only(
         allowed = {"translation_choice", "spelling"}
         assert all(task["type"] in allowed for task in result["tasks"])
         assert {task["type"] for task in result["tasks"]} == allowed
+
+
+async def test_build_session_empty_when_no_reviewed_cards(
+    session_maker: async_sessionmaker[AsyncSession],
+) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"}, review_count=0)
+        service = _service(session)
+
+        result = await service.build_session("u1", deck_id, [ExerciseType.TRANSLATION_CHOICE], 10, "ru")
+
+        assert result is not None
+        assert result["session_id"]
+        assert result["tasks"] == []
+
+
+async def test_build_session_limited_to_reviewed_cards_without_duplicates(
+    session_maker: async_sessionmaker[AsyncSession],
+) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id, "apple", review_count=1)
+        await _add_card(session, deck_id, "dog", review_count=1)
+        service = _service(session)
+
+        result = await service.build_session("u1", deck_id, [ExerciseType.SPELLING], 25, "ru")
+
+        assert result is not None
+        assert len(result["tasks"]) == 2
+        task_ids = [task["task_id"] for task in result["tasks"]]
+        assert len(task_ids) == len(set(task_ids))
+
+
+async def test_build_session_excludes_unreviewed_cards(
+    session_maker: async_sessionmaker[AsyncSession],
+) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"}, review_count=1)
+        await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"}, review_count=0)
+        service = _service(session)
+
+        result = await service.build_session("u1", deck_id, [ExerciseType.TRANSLATION_CHOICE], 10, "ru")
+
+        assert result is not None
+        assert len(result["tasks"]) == 1
+        assert result["tasks"][0]["prompt"] == "apple"
 
 
 async def test_build_session_foreign_deck_returns_none(session_maker: async_sessionmaker[AsyncSession]) -> None:

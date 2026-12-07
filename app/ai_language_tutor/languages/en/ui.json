@@ -357,6 +357,7 @@
         "exercise.incorrect": "Incorrect",
         "exercise.correct_answer": "Correct answer: {answer}",
         "exercise.empty": "No cards in this deck to practice.",
+        "exercise.empty_reviewed": "No reviewed cards in this deck yet.",
         "exercise.report_correct": "Correct",
         "exercise.report_wrong": "Wrong",
         "exercise.report_accuracy": "Accuracy",

@@ -32,6 +32,8 @@ async def _add_card(
     front: str,
     back: str = "back",
     translations: dict[str, str] | None = None,
+    review_count: int = 0,
+    lapses: int = 0,
 ) -> None:
     await session.execute(
         Card.__table__.insert().values(
@@ -39,6 +41,8 @@ async def _add_card(
             back=back,
             deck_id=deck_id,
             translations=translations or {},
+            review_count=review_count,
+            lapses=lapses,
         )
     )
     await session.commit()
@@ -62,8 +66,8 @@ async def test_get_exercise_session_builds_tasks(
     async with session_maker() as session:
         await _create_user(session)
         deck_id = await _create_deck(session)
-        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"})
-        await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"})
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"}, review_count=1)
+        await _add_card(session, deck_id, "dog", back="собака", translations={"ru": "собака"}, review_count=1)
         client = _build_client(session, async_client_factory)
 
         response = await client.get(f"/api/v1/decks/{deck_id}/exercises/session?types=translation_choice&limit=2")
@@ -73,6 +77,23 @@ async def test_get_exercise_session_builds_tasks(
         assert body["session_id"]
         assert len(body["tasks"]) == 2
         assert all(task["type"] == "translation_choice" for task in body["tasks"])
+
+
+async def test_get_exercise_session_empty_when_no_reviewed_cards(
+    session_maker: async_sessionmaker[AsyncSession], async_client_factory: Callable[[FastAPI], AsyncClient]
+) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"}, review_count=0)
+        client = _build_client(session, async_client_factory)
+
+        response = await client.get(f"/api/v1/decks/{deck_id}/exercises/session?types=translation_choice&limit=2")
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["session_id"]
+        assert body["tasks"] == []
 
 
 async def test_get_exercise_session_404_for_foreign_deck(
@@ -115,7 +136,7 @@ async def test_submit_answer_correct_and_incorrect(
     async with session_maker() as session:
         await _create_user(session)
         deck_id = await _create_deck(session)
-        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"})
+        await _add_card(session, deck_id, "apple", back="яблоко", translations={"ru": "яблоко"}, review_count=1)
         client = _build_client(session, async_client_factory)
 
         session_response = await client.get(

@@ -3,6 +3,7 @@ import random
 from typing import Any
 
 from ai_language_tutor.domain.card import Card
+from ai_language_tutor.domain.difficulty import again_percent
 from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
@@ -63,6 +64,15 @@ def _normalize(value: str) -> str:
 
 def _deterministic_rng(seed: str) -> random.Random:
     return random.Random(seed)  # noqa: S311
+
+
+def _card_weight(card: Card) -> float:
+    pct = again_percent(card.review_count, card.lapses)
+    return 1.0 + (pct or 0) / 100.0
+
+
+def _reviewed_cards(cards: list[Card]) -> list[Card]:
+    return [card for card in cards if card.review_count > 0]
 
 
 def _anagram(word: str, rng: random.Random) -> str:
@@ -289,9 +299,11 @@ class ExerciseSessionService:
     ) -> dict[str, Any] | None:
         if await self._deck_repository.get_by_id(deck_id, user_id) is None:
             return None
-        cards = await self._card_repository.fetch_all(deck_id=deck_id)
+        cards = _reviewed_cards(await self._card_repository.fetch_all(deck_id=deck_id))
         session_id = str(uuid.uuid4())
-        ordered_cards = self._shuffle_cards(cards, session_id)
+        if not cards:
+            return {"session_id": session_id, "tasks": []}
+        ordered_cards = self._weighted_order_cards(cards, session_id)
         tasks = self._compose_tasks(ordered_cards, selected_types, limit, session_id, support_language)
         return {"session_id": session_id, "tasks": [task.to_dict() for task in tasks]}
 
@@ -332,10 +344,9 @@ class ExerciseSessionService:
         return {"xp_gained": xp_gained}
 
     @staticmethod
-    def _shuffle_cards(cards: list[Card], session_id: str) -> list[Card]:
-        shuffled = list(cards)
-        _deterministic_rng(f"{session_id}:cards").shuffle(shuffled)
-        return shuffled
+    def _weighted_order_cards(cards: list[Card], session_id: str) -> list[Card]:
+        rng = _deterministic_rng(f"{session_id}:cards")
+        return sorted(cards, key=lambda c: rng.random() ** (1.0 / _card_weight(c)), reverse=True)
 
     def _compose_tasks(
         self,

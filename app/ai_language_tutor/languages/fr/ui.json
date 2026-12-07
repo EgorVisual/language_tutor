@@ -357,6 +357,7 @@
         "exercise.incorrect": "Incorrect",
         "exercise.correct_answer": "Bonne réponse : {answer}",
         "exercise.empty": "Aucune carte dans ce paquet pour s'exercer.",
+        "exercise.empty_reviewed": "Aucune carte déjà révisée dans ce paquet.",
         "exercise.report_correct": "Correctes",
         "exercise.report_wrong": "Incorrectes",
         "exercise.report_accuracy": "Précision",

@@ -3,10 +3,13 @@ import random
 from ai_language_tutor.domain.card import Card
 from ai_language_tutor.services.exercises.model import ExerciseType
 from ai_language_tutor.services.exercises.service import (
+    ExerciseSessionService,
     mask_word,
+    _card_weight,
     display_back,
     parse_task_id,
     translation_of,
+    _reviewed_cards,
     fill_gap_prompt,
     is_answer_correct,
     build_matching_task,
@@ -22,8 +25,18 @@ def _card(
     back: str = "back",
     translations: dict[str, str] | None = None,
     example: str | None = None,
+    review_count: int = 0,
+    lapses: int = 0,
 ) -> Card:
-    return Card(id=card_id, front=front, back=back, translations=translations or {}, example=example)
+    return Card(
+        id=card_id,
+        front=front,
+        back=back,
+        translations=translations or {},
+        example=example,
+        review_count=review_count,
+        lapses=lapses,
+    )
 
 
 def _rng(seed: str = "s") -> random.Random:
@@ -217,3 +230,43 @@ def test_translation_choice_masks_front_in_correct_option() -> None:
 
     assert task is not None
     assert "to ____ quickly" in (task.options or [])
+
+
+def test_card_weight_range_and_monotonicity() -> None:
+    zero = _card(1, "apple", review_count=1, lapses=0)
+    mid = _card(2, "dog", review_count=2, lapses=1)
+    full = _card(3, "cat", review_count=1, lapses=1)
+    unreviewed = _card(4, "bird", review_count=0, lapses=0)
+
+    assert _card_weight(zero) == 1.0
+    assert _card_weight(mid) == 1.5
+    assert _card_weight(full) == 2.0
+    assert _card_weight(unreviewed) == 1.0
+    assert _card_weight(zero) <= _card_weight(mid) <= _card_weight(full)
+
+
+def test_weighted_order_cards_deterministic_for_same_session() -> None:
+    cards = [
+        _card(1, "apple", review_count=1, lapses=0),
+        _card(2, "dog", review_count=1, lapses=1),
+        _card(3, "cat", review_count=2, lapses=1),
+        _card(4, "bird", review_count=3, lapses=1),
+    ]
+
+    first = ExerciseSessionService._weighted_order_cards(cards, "sess-1")  # noqa: SLF001
+    second = ExerciseSessionService._weighted_order_cards(cards, "sess-1")  # noqa: SLF001
+
+    assert [card.id for card in first] == [card.id for card in second]
+    assert {card.id for card in first} == {1, 2, 3, 4}
+
+
+def test_reviewed_cards_filters_out_unreviewed() -> None:
+    cards = [
+        _card(1, "apple", review_count=0),
+        _card(2, "dog", review_count=1),
+        _card(3, "cat", review_count=5),
+    ]
+
+    result = _reviewed_cards(cards)
+
+    assert [card.id for card in result] == [2, 3]

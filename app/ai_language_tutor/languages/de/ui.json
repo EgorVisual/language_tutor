@@ -357,6 +357,7 @@
         "exercise.incorrect": "Falsch",
         "exercise.correct_answer": "Richtige Antwort: {answer}",
         "exercise.empty": "Keine Karten in diesem Deck zum Üben.",
+        "exercise.empty_reviewed": "In diesem Deck gibt es noch keine wiederholten Karten.",
         "exercise.report_correct": "Richtig",
         "exercise.report_wrong": "Falsch",
         "exercise.report_accuracy": "Genauigkeit",

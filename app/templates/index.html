@@ -4729,6 +4729,10 @@
                         <div class="exercises-report-body" id="exercises-report-body"></div>
                         <button class="reveal-btn" id="exercises-finish-btn" type="button" data-i18n="exercise.done">Done</button>
                     </div>
+
+                    <div class="review-empty" id="exercises-empty" hidden>
+                        <span data-i18n="exercise.empty_reviewed">No reviewed cards in this deck yet.</span>
+                    </div>
                 </div>
             </div>
 
@@ -9526,6 +9530,7 @@
         var exercisesReportEl = document.getElementById('exercises-report');
         var exercisesReportBody = document.getElementById('exercises-report-body');
         var exercisesFinishBtn = document.getElementById('exercises-finish-btn');
+        var exercisesEmptyEl = document.getElementById('exercises-empty');
 
         var exerciseSession = null;
         var exerciseResults = [];
@@ -9576,6 +9581,7 @@
             exerciseCurrentAnswer = null;
             exercisesTaskEl.hidden = true;
             exercisesReportEl.hidden = true;
+            exercisesEmptyEl.hidden = true;
             openExercisesSettings();
         }
 
@@ -9628,9 +9634,11 @@
                     exerciseResults = [];
                     if (!exerciseSession.tasks.length) {
                         exercisesTaskEl.hidden = true;
-                        alert(t('exercise.empty'));
+                        exercisesReportEl.hidden = true;
+                        exercisesEmptyEl.hidden = false;
                         return;
                     }
+                    exercisesEmptyEl.hidden = true;
                     exercisesTaskEl.hidden = false;
                     renderExerciseTask();
                 })

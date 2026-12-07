@@ -357,6 +357,7 @@
         "exercise.incorrect": "Sbagliato",
         "exercise.correct_answer": "Risposta corretta: {answer}",
         "exercise.empty": "Nessuna carta in questo mazzo per esercitarsi.",
+        "exercise.empty_reviewed": "Non ci sono ancora carte ripassate in questo mazzo.",
         "exercise.report_correct": "Corrette",
         "exercise.report_wrong": "Sbagliate",
         "exercise.report_accuracy": "Precisione",

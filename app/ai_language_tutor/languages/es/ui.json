@@ -357,6 +357,7 @@
         "exercise.incorrect": "Incorrecto",
         "exercise.correct_answer": "Respuesta correcta: {answer}",
         "exercise.empty": "No hay tarjetas en esta baraja para practicar.",
+        "exercise.empty_reviewed": "Aún no hay tarjetas repasadas en esta baraja.",
         "exercise.report_correct": "Correctas",
         "exercise.report_wrong": "Incorrectas",
         "exercise.report_accuracy": "Precisión",

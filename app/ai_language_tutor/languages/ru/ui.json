@@ -357,6 +357,7 @@
         "exercise.incorrect": "Неверно",
         "exercise.correct_answer": "Правильный ответ: {answer}",
         "exercise.empty": "В этой колоде нет карточек для тренировки.",
+        "exercise.empty_reviewed": "В этой колоде ещё нет повторённых карточек.",
         "exercise.report_correct": "Верно",
         "exercise.report_wrong": "Неверно",
         "exercise.report_accuracy": "Точность",
