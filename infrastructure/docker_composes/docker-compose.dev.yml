@@ -2,6 +2,7 @@ services:
   nginx:
     image: nginx:stable-alpine
     command: [ nginx-debug, '-g', 'daemon off;' ]
+    container_name: tutor_nginx
     ports:
       - ${NGINX_EXTERNAL_PORT}:${NGINX_PORT}
       - 8443:443
@@ -24,6 +25,7 @@ services:
   app:
     image: ${DOCKER_USERNAME}/${DOCKER_REPO}:${DOCKER_TAG}
     entrypoint: [ "sh", "-c", "chmod +x /app/startup.sh && /app/startup.sh" ]
+    container_name: tutor_app
     ports:
       - ${BACKEND_EXTERNAL_PORT}:${BACKEND_PORT}
     networks:
@@ -78,7 +80,7 @@ services:
 
   db:
     image: postgres:16-alpine
-    container_name: db
+    container_name: tutor_nginx_db
     networks:
       - dev
     environment:
