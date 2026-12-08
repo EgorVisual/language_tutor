@@ -1,4 +1,4 @@
-name: language_tutor
+name: language_tutor_dev
 
 services:
   nginx:
