@@ -1,10 +1,12 @@
+name: language_tutor
+
 services:
   nginx:
     image: nginx:stable-alpine
     command: [ nginx-debug, '-g', 'daemon off;' ]
     ports:
       - ${NGINX_EXTERNAL_PORT}:${NGINX_PORT}
-      - 8443:443
+      - ${NGINX_HTTPS_EXTERNAL_PORT}:443
     networks:
       - dev
     volumes:
@@ -22,7 +24,6 @@ services:
         condition: on-failure
 
   app:
-    container_name: app
     build:
       context: ../../
       dockerfile: Dockerfile
@@ -76,7 +77,6 @@ services:
 
   db:
     image: postgres:16-alpine
-    container_name: db
     networks:
       - dev
     environment:
@@ -84,7 +84,7 @@ services:
       POSTGRES_USER: ${BACKEND_DB_USER}
       POSTGRES_PASSWORD: ${BACKEND_DB_PASSWORD}
     ports:
-      - "5433:5432"
+      - "${BACKEND_DB_EXTERNAL_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -102,7 +102,6 @@ services:
 
 networks:
   dev:
-    name: dev
 
 volumes:
   postgres_data:
