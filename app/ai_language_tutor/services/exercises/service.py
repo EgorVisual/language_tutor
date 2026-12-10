@@ -4,9 +4,16 @@ from typing import Any
 
 from ai_language_tutor.domain.card import Card
 from ai_language_tutor.domain.difficulty import again_percent
+from ai_language_tutor.domain.ai_economy.model import DEFAULT_SENTENCE_GRADING_SESSION_LIMIT
 from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
+from ai_language_tutor.domain.repositories.ai_economy_repository import AiEconomyRepository
+from ai_language_tutor.services.exercises.sentence_grading.service import (
+    SentenceGradingError,
+    SentenceGradingService,
+    sentence_grade_cache_key,
+)
 
 from .model import (
     GAP_MARKER,
@@ -181,6 +188,9 @@ def build_task_for_card(
             card_ids=[card.id],
         )
 
+    if task_type is ExerciseType.SENTENCE_COMPOSITION:
+        return ExerciseTask(task_id=task_id, type=task_type, prompt=front, card_ids=[card.id])
+
     return None
 
 
@@ -278,16 +288,41 @@ def is_answer_correct(task_type: ExerciseType, answer: Any, correct: Any) -> boo
     return str(answer).strip() == str(correct).strip()
 
 
+def sentence_grade_result(verdict: str, hint: str) -> dict[str, Any]:
+    return {
+        "correct": verdict in {"correct", "partial"},
+        "correct_answer": None,
+        "verdict": verdict,
+        "hint": hint,
+    }
+
+
+def cap_sentence_tasks(tasks: list[ExerciseTask], limit: int) -> list[ExerciseTask]:
+    result: list[ExerciseTask] = []
+    sentence_count = 0
+    for task in tasks:
+        if task.type is ExerciseType.SENTENCE_COMPOSITION:
+            if sentence_count >= limit:
+                continue
+            sentence_count += 1
+        result.append(task)
+    return result
+
+
 class ExerciseSessionService:
     def __init__(
         self,
         card_repository: CardRepository,
         deck_repository: DeckRepository,
         gamification_service: GamificationService,
+        sentence_grading_service: SentenceGradingService | None = None,
+        ai_economy_repository: AiEconomyRepository | None = None,
     ) -> None:
         self._card_repository = card_repository
         self._deck_repository = deck_repository
         self._gamification_service = gamification_service
+        self._sentence_grading_service = sentence_grading_service
+        self._ai_economy_repository = ai_economy_repository
 
     async def build_session(
         self,
@@ -305,6 +340,9 @@ class ExerciseSessionService:
             return {"session_id": session_id, "tasks": []}
         ordered_cards = self._weighted_order_cards(cards, session_id)
         tasks = self._compose_tasks(ordered_cards, selected_types, limit, session_id, support_language)
+        if ExerciseType.SENTENCE_COMPOSITION in selected_types:
+            session_limit = await self._sentence_grading_session_limit()
+            tasks = cap_sentence_tasks(tasks, session_limit)
         return {"session_id": session_id, "tasks": [task.to_dict() for task in tasks]}
 
     async def check_answer(
@@ -329,6 +367,9 @@ class ExerciseSessionService:
                 return None
             cards_by_id[card_id] = card
 
+        if task_type is ExerciseType.SENTENCE_COMPOSITION:
+            return await self._check_sentence_composition(user_id, cards_by_id, answer, support_language)
+
         correct = correct_answer_value(task_type, card_ids, cards_by_id, support_language)
         if correct is None:
             return None
@@ -342,6 +383,60 @@ class ExerciseSessionService:
             return None
         xp_gained = await self._gamification_service.award_exercise_session(user_id, session_id)
         return {"xp_gained": xp_gained}
+
+    async def sentence_grading_availability(self, user_id: str, deck_id: int) -> dict[str, Any] | None:
+        if await self._deck_repository.get_by_id(deck_id, user_id) is None:
+            return None
+        enabled = True
+        available = True
+        if self._ai_economy_repository is not None:
+            settings = await self._ai_economy_repository.get_settings()
+            enabled = settings.sentence_grading_enabled
+            available = enabled
+            if enabled:
+                daily_count = await self._ai_economy_repository.get_daily_count(user_id)
+                available = daily_count < settings.sentence_grading_daily_limit
+        return {"sentence_grading_enabled": enabled, "sentence_grading_available": available}
+
+    async def _sentence_grading_session_limit(self) -> int:
+        if self._ai_economy_repository is None:
+            return int(DEFAULT_SENTENCE_GRADING_SESSION_LIMIT)
+        settings = await self._ai_economy_repository.get_settings()
+        return int(settings.sentence_grading_session_limit)
+
+    async def _check_sentence_composition(
+        self,
+        user_id: str,
+        cards_by_id: dict[int, Card],
+        answer: Any,
+        support_language: str,
+    ) -> dict[str, Any]:
+        if self._ai_economy_repository is None or self._sentence_grading_service is None:
+            return {"error": "unavailable"}
+
+        settings = await self._ai_economy_repository.get_settings()
+        if not settings.sentence_grading_enabled:
+            return {"error": "unavailable"}
+        if await self._ai_economy_repository.get_daily_count(user_id) >= settings.sentence_grading_daily_limit:
+            return {"error": "unavailable"}
+
+        card = next(iter(cards_by_id.values()))
+        word = card.front or ""
+        sentence = str(answer).strip()
+        cache_key = sentence_grade_cache_key(word, sentence, support_language)
+
+        cached = await self._ai_economy_repository.get_cache(cache_key)
+        if cached is not None:
+            return sentence_grade_result(str(cached.get("verdict", "")), str(cached.get("hint", "")))
+
+        try:
+            grade = await self._sentence_grading_service.grade(word, sentence, support_language)
+        except SentenceGradingError:
+            return {"error": "llm_failed"}
+
+        await self._ai_economy_repository.set_cache(cache_key, {"verdict": grade.verdict, "hint": grade.hint})
+        await self._ai_economy_repository.increment_daily_count(user_id)
+        return sentence_grade_result(grade.verdict, grade.hint)
 
     @staticmethod
     def _weighted_order_cards(cards: list[Card], session_id: str) -> list[Card]:

@@ -25,7 +25,14 @@ class ExerciseSubmitRequest(BaseModel):
 class ExerciseSubmitResponse(BaseModel):
     correct: bool
     correct_answer: Any = None
+    verdict: str | None = None
+    hint: str | None = None
 
 
 class ExerciseCompleteResponse(BaseModel):
     xp_gained: int
+
+
+class ExerciseAvailabilityResponse(BaseModel):
+    sentence_grading_enabled: bool
+    sentence_grading_available: bool

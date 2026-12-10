@@ -12,6 +12,7 @@ from api.v1.scheme.exercises import (
     ExerciseSubmitResponse,
     ExerciseSessionResponse,
     ExerciseCompleteResponse,
+    ExerciseAvailabilityResponse,
 )
 
 
@@ -38,6 +39,22 @@ async def get_exercise_session(
     return ExerciseSessionResponse(**result)
 
 
+@router.get(
+    "/{deck_id}/exercises/availability",
+    status_code=HTTPStatus.OK,
+    response_model=ExerciseAvailabilityResponse,
+)
+async def get_exercise_availability(
+    deck_id: int,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    exercise_service: ExerciseSessionService = Depends(get_exercise_session_service),  # noqa: B008
+) -> ExerciseAvailabilityResponse:
+    result = await exercise_service.sentence_grading_availability(current_user.id, deck_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    return ExerciseAvailabilityResponse(**result)
+
+
 @router.post(
     "/{deck_id}/exercises/{session_id}/submit",
     status_code=HTTPStatus.OK,
@@ -59,6 +76,11 @@ async def submit_exercise_answer(
     )
     if result is None:
         raise HTTPException(status_code=404, detail="Deck not found")
+    error = result.get("error")
+    if error == "unavailable":
+        raise HTTPException(status_code=409, detail="sentence_grading_unavailable")
+    if error == "llm_failed":
+        raise HTTPException(status_code=503, detail="sentence_grading_failed")
     return ExerciseSubmitResponse(**result)
 
 

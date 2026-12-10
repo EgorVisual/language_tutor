@@ -6,6 +6,7 @@ from .user.model import User
 from .story.model import Story
 from .session.model import Session
 from .activity.model import ActivityEvent
+from .ai_economy.model import AiUsage, AiSetting, LlmResponseCache
 from .conversation.model import Message, Conversation
 from .gamification.model import XpEvent, XpCoefficient
 from .story_preset.model import StoryPreset
@@ -13,10 +14,13 @@ from .story_preset.model import StoryPreset
 
 __all__ = [
     "ActivityEvent",
+    "AiSetting",
+    "AiUsage",
     "Base",
     "Card",
     "Conversation",
     "Deck",
+    "LlmResponseCache",
     "Message",
     "Session",
     "Story",

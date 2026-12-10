@@ -14,6 +14,7 @@ from ai_language_tutor.domain.user.model import User
 from ai_language_tutor.domain.story.admin import StoryAdmin, StoryQuizQuestionCountAdmin, StoryGenerationSettingsAdmin
 from ai_language_tutor.domain.session.admin import SessionAdmin
 from ai_language_tutor.services.auth.service import AuthService
+from ai_language_tutor.domain.ai_economy.admin import AiSettingAdmin
 from ai_language_tutor.domain.conversation.admin import MessageAdmin, ConversationAdmin
 from ai_language_tutor.domain.gamification.admin import XpCoefficientAdmin
 from ai_language_tutor.domain.story_preset.admin import StoryPresetAdmin
@@ -71,4 +72,5 @@ def setup_admin(
     admin.add_view(XpCoefficientAdmin)
     admin.add_view(StoryQuizQuestionCountAdmin)
     admin.add_view(StoryGenerationSettingsAdmin)
+    admin.add_view(AiSettingAdmin)
     return admin

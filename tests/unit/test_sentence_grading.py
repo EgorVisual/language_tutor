@@ -1,0 +1,68 @@
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+from ai_language_tutor.services.exercises.sentence_grading.service import (
+    SentenceGrade,
+    SentenceGradingError,
+)
+from ai_language_tutor.services.exercises.sentence_grading.openrouter_sentence_grading import (
+    OpenRouterSentenceGradingService,
+)
+
+
+_MODULE = "ai_language_tutor.services.exercises.sentence_grading.openrouter_sentence_grading.openrouter_client"
+
+
+def _completion(content: str) -> SimpleNamespace:
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+
+def _patch_client(
+    monkeypatch: pytest.MonkeyPatch,
+    content: str | None = None,
+    exc: Exception | None = None,
+) -> AsyncMock:
+    client = AsyncMock()
+    if exc is not None:
+        client.chat.completions.create.side_effect = exc
+    else:
+        client.chat.completions.create.return_value = _completion(content or "")
+    monkeypatch.setattr(_MODULE, client)
+    return client
+
+
+async def test_grade_returns_correct_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(monkeypatch, '{"verdict": "correct", "hint": "Well done!"}')
+    result = await OpenRouterSentenceGradingService().grade("apple", "I ate an apple.", "ru")
+    assert result == SentenceGrade(verdict="correct", hint="Well done!")
+
+
+async def test_grade_returns_partial_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(monkeypatch, '{"verdict": "partial", "hint": "Check the form."}')
+    result = await OpenRouterSentenceGradingService().grade("apple", "I eated an apple.", "ru")
+    assert result == SentenceGrade(verdict="partial", hint="Check the form.")
+
+
+async def test_grade_returns_incorrect_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(monkeypatch, '{"verdict": "incorrect", "hint": "Wrong usage."}')
+    result = await OpenRouterSentenceGradingService().grade("apple", "I like dogs.", "ru")
+    assert result == SentenceGrade(verdict="incorrect", hint="Wrong usage.")
+
+
+async def test_grade_tolerates_surrounding_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(monkeypatch, 'Here you go: ```json\n{"verdict": "correct", "hint": "ok"}\n```')
+    result = await OpenRouterSentenceGradingService().grade("apple", "I ate an apple.", "ru")
+    assert result == SentenceGrade(verdict="correct", hint="ok")
+
+
+async def test_grade_raises_on_invalid_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(monkeypatch, '{"verdict": "maybe", "hint": "x"}')
+    with pytest.raises(SentenceGradingError):
+        await OpenRouterSentenceGradingService().grade("apple", "I ate an apple.", "ru")
+
+
+async def test_grade_raises_on_llm_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(monkeypatch, exc=RuntimeError("network down"))
+    with pytest.raises(SentenceGradingError):
+        await OpenRouterSentenceGradingService().grade("apple", "I ate an apple.", "ru")

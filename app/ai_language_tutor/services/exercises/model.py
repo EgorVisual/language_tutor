@@ -10,6 +10,7 @@ class ExerciseType(StrEnum):
     SPELLING = "spelling"
     MATCHING = "matching"
     WORD_BUILDER = "word_builder"
+    SENTENCE_COMPOSITION = "sentence_composition"
 
 
 MATCHING_PAIR_COUNT = 4
