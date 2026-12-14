@@ -9704,9 +9704,10 @@
 
         function renderExerciseTask() {
             var task = exerciseSession.tasks[exerciseSession.index];
+            var type = task.type;
             exerciseAnswered = false;
             exerciseCurrentAnswer = null;
-            exercisesProgressEl.textContent = t('exercise.progress', {
+            exercisesProgressEl.textContent = t('exercise.type.' + type) + ' · ' + t('exercise.progress', {
                 current: exerciseSession.index + 1,
                 total: exerciseSession.tasks.length
             });
@@ -9725,7 +9726,6 @@
             exercisesAnswerInput.value = '';
             exercisesSentenceInput.value = '';
 
-            var type = task.type;
             exercisesPromptEl.textContent = type === 'spelling' ? t('exercise.spelling_hint') : (task.prompt || '');
 
             if (type === 'translation_choice' || type === 'reverse_translation') {
