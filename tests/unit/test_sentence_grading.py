@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -64,5 +65,69 @@ async def test_grade_raises_on_invalid_verdict(monkeypatch: pytest.MonkeyPatch) 
 
 async def test_grade_raises_on_llm_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch_client(monkeypatch, exc=RuntimeError("network down"))
+    with pytest.raises(SentenceGradingError):
+        await OpenRouterSentenceGradingService().grade("apple", "I ate an apple.", "ru")
+
+
+async def test_grade_parses_extended_fields(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(
+        monkeypatch,
+        json.dumps(
+            {
+                "verdict": "incorrect",
+                "hint": "Wrong usage.",
+                "errors": ["wrong tense", "missing article"],
+                "rule": "Use past simple.",
+                "corrected_sentence": "I ate an apple.",
+                "natural_variant": "I had an apple.",
+            }
+        ),
+    )
+    result = await OpenRouterSentenceGradingService().grade("apple", "I eated an apple.", "ru")
+    assert result == SentenceGrade(
+        verdict="incorrect",
+        hint="Wrong usage.",
+        errors=("wrong tense", "missing article"),
+        rule="Use past simple.",
+        corrected_sentence="I ate an apple.",
+        natural_variant="I had an apple.",
+    )
+
+
+async def test_grade_defaults_missing_optional_fields(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(monkeypatch, '{"verdict": "correct", "hint": "ok"}')
+    result = await OpenRouterSentenceGradingService().grade("apple", "I ate an apple.", "ru")
+    assert result.errors == ()
+    assert result.rule == ""
+    assert result.corrected_sentence == ""
+    assert result.natural_variant is None
+
+
+async def test_grade_caps_errors_to_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(
+        monkeypatch,
+        json.dumps(
+            {
+                "verdict": "partial",
+                "hint": "Check.",
+                "errors": ["a", "b", "c", "d"],
+                "rule": "",
+                "corrected_sentence": "ok",
+                "natural_variant": None,
+            }
+        ),
+    )
+    result = await OpenRouterSentenceGradingService().grade("apple", "I eated an apple.", "ru")
+    assert result.errors == ("a", "b", "c")
+
+
+async def test_grade_non_list_errors_becomes_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(monkeypatch, '{"verdict": "incorrect", "hint": "x", "errors": "not a list"}')
+    result = await OpenRouterSentenceGradingService().grade("apple", "I like dogs.", "ru")
+    assert result.errors == ()
+
+
+async def test_grade_raises_on_invalid_json(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_client(monkeypatch, "not json at all")
     with pytest.raises(SentenceGradingError):
         await OpenRouterSentenceGradingService().grade("apple", "I ate an apple.", "ru")

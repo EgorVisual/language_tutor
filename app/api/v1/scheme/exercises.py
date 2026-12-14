@@ -27,6 +27,9 @@ class ExerciseSubmitResponse(BaseModel):
     correct_answer: Any = None
     verdict: str | None = None
     hint: str | None = None
+    errors: list[str] | None = None
+    rule: str | None = None
+    natural_variant: str | None = None
 
 
 class ExerciseCompleteResponse(BaseModel):

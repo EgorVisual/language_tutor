@@ -5,13 +5,19 @@ from dataclasses import dataclass
 
 VALID_VERDICTS = ("correct", "partial", "incorrect")
 
-PROMPT_VERSION = "sentence_grading_v1"
+MAX_ERRORS = 3
+
+PROMPT_VERSION = "sentence_grading_v2"
 
 
 @dataclass(frozen=True)
 class SentenceGrade:
     verdict: str
     hint: str
+    errors: tuple[str, ...] = ()
+    rule: str = ""
+    corrected_sentence: str = ""
+    natural_variant: str | None = None
 
 
 class SentenceGradingError(Exception):

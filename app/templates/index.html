@@ -1622,6 +1622,30 @@
             background: var(--primary-hover);
         }
 
+        .reveal-btn.loading {
+            color: transparent;
+            position: relative;
+            pointer-events: none;
+        }
+
+        .reveal-btn.loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 16px;
+            height: 16px;
+            margin: -8px 0 0 -8px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: btn-spin 0.7s linear infinite;
+        }
+
+        @keyframes btn-spin {
+            to { transform: rotate(360deg); }
+        }
+
         .grade-buttons {
             display: flex;
             gap: 8px;
@@ -3133,8 +3157,27 @@
         .exercise-feedback-answer {
             margin-top: 8px;
             font-size: 14px;
-            color: var(--text-muted);
+            color: var(--text-primary);
             overflow-wrap: break-word;
+        }
+
+        .exercise-feedback-label {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .exercise-feedback-value {
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--text-primary);
+        }
+
+        .exercise-feedback-errors {
+            margin: 4px 0 0 20px;
+            padding: 0;
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--text-primary);
         }
 
         .exercise-report-summary {
@@ -9629,13 +9672,33 @@
 
         function openExercisesSettings() {
             if (!currentDeckId) return;
-            exercisesLimitSlider.value = '10';
-            exercisesLimitValue.textContent = '10';
+            var saved = {};
+            try {
+                saved = JSON.parse(localStorage.getItem('exercisesSettings') || '{}');
+            } catch (e) { saved = {}; }
+            var savedLimit = clampInt(saved.limit, 1, 25, 10);
+            exercisesLimitSlider.value = String(savedLimit);
+            exercisesLimitValue.textContent = String(savedLimit);
+            var savedTypes = saved.types;
             var boxes = exercisesTypeList.querySelectorAll('.exercises-type-checkbox');
-            Array.prototype.forEach.call(boxes, function(box) { box.checked = true; });
+            Array.prototype.forEach.call(boxes, function(box) {
+                box.checked = Array.isArray(savedTypes) ? savedTypes.indexOf(box.value) !== -1 : true;
+            });
             updateExercisesStartButton();
             exercisesSettingsModal.classList.add('open');
             refreshSentenceCompositionAvailability();
+        }
+
+        function persistExerciseSettings() {
+            var boxes = exercisesTypeList.querySelectorAll('.exercises-type-checkbox');
+            var types = [];
+            Array.prototype.forEach.call(boxes, function(box) {
+                if (box.checked) types.push(box.value);
+            });
+            localStorage.setItem('exercisesSettings', JSON.stringify({
+                limit: clampInt(exercisesLimitSlider.value, 1, 25, 10),
+                types: types
+            }));
         }
 
         function refreshSentenceCompositionAvailability() {
@@ -9815,6 +9878,11 @@
             return pairs;
         }
 
+        function setExerciseCheckLoading(loading) {
+            exercisesCheckBtn.classList.toggle('loading', loading);
+            exercisesCheckBtn.disabled = loading;
+        }
+
         function submitExerciseAnswer() {
             var task = exerciseSession.tasks[exerciseSession.index];
             var answer;
@@ -9830,7 +9898,7 @@
             }
 
             var url = '/api/v1/decks/' + currentDeckId + '/exercises/' + exerciseSession.session_id + '/submit';
-            exercisesCheckBtn.disabled = true;
+            setExerciseCheckLoading(true);
             fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -9846,7 +9914,7 @@
                     } else if (res.status === 503) {
                         showExerciseLlmError();
                     } else {
-                        exercisesCheckBtn.disabled = false;
+                        setExerciseCheckLoading(false);
                     }
                     return;
                 }
@@ -9860,7 +9928,7 @@
                 showExerciseFeedback(task, res.body);
             })
             .catch(function(err) {
-                exercisesCheckBtn.disabled = false;
+                setExerciseCheckLoading(false);
                 console.error('Failed to submit exercise answer:', err);
             });
         }
@@ -9875,7 +9943,7 @@
             exercisesFeedbackEl.appendChild(status);
             var isLast = exerciseSession.index >= exerciseSession.tasks.length - 1;
             exercisesCheckBtn.textContent = isLast ? t('exercise.finish') : t('exercise.next');
-            exercisesCheckBtn.disabled = false;
+            setExerciseCheckLoading(false);
             exerciseResults.push({ task: task, correct: false, correct_answer: null });
         }
 
@@ -9888,7 +9956,21 @@
             status.textContent = t('exercise.sentence_llm_error');
             exercisesFeedbackEl.appendChild(status);
             exercisesCheckBtn.textContent = t('exercise.retry');
-            exercisesCheckBtn.disabled = false;
+            setExerciseCheckLoading(false);
+        }
+
+        function appendExerciseFeedbackLine(container, labelText, valueText) {
+            var row = document.createElement('div');
+            row.className = 'exercise-feedback-answer';
+            var label = document.createElement('span');
+            label.className = 'exercise-feedback-label';
+            label.textContent = labelText;
+            var value = document.createElement('span');
+            value.className = 'exercise-feedback-value';
+            value.textContent = valueText;
+            row.appendChild(label);
+            row.appendChild(value);
+            container.appendChild(row);
         }
 
         function showExerciseFeedback(task, result) {
@@ -9901,10 +9983,35 @@
                 verdictEl.textContent = t('exercise.verdict.' + result.verdict);
                 exercisesFeedbackEl.appendChild(verdictEl);
                 if (result.hint) {
-                    var hintEl = document.createElement('div');
-                    hintEl.className = 'exercise-feedback-answer';
-                    hintEl.textContent = t('exercise.hint') + ': ' + result.hint;
-                    exercisesFeedbackEl.appendChild(hintEl);
+                    appendExerciseFeedbackLine(exercisesFeedbackEl, t('exercise.hint') + ': ', result.hint);
+                }
+                if (result.verdict !== 'correct') {
+                    if (Array.isArray(result.errors) && result.errors.length) {
+                        var errorsTitle = document.createElement('div');
+                        errorsTitle.className = 'exercise-feedback-answer';
+                        var errorsLabel = document.createElement('span');
+                        errorsLabel.className = 'exercise-feedback-label';
+                        errorsLabel.textContent = t('exercise.feedback.errors') + ':';
+                        errorsTitle.appendChild(errorsLabel);
+                        exercisesFeedbackEl.appendChild(errorsTitle);
+                        var errorsList = document.createElement('ul');
+                        errorsList.className = 'exercise-feedback-errors';
+                        result.errors.forEach(function(error) {
+                            var errorItem = document.createElement('li');
+                            errorItem.textContent = error;
+                            errorsList.appendChild(errorItem);
+                        });
+                        exercisesFeedbackEl.appendChild(errorsList);
+                    }
+                    if (result.rule) {
+                        appendExerciseFeedbackLine(exercisesFeedbackEl, t('exercise.feedback.rule') + ': ', result.rule);
+                    }
+                    if (result.correct_answer) {
+                        appendExerciseFeedbackLine(exercisesFeedbackEl, t('exercise.feedback.corrected_sentence') + ': ', formatCorrectAnswer(result.correct_answer));
+                    }
+                }
+                if (result.natural_variant) {
+                    appendExerciseFeedbackLine(exercisesFeedbackEl, t('exercise.feedback.natural_variant') + ': ', result.natural_variant);
                 }
             } else {
                 var status = document.createElement('div');
@@ -9920,7 +10027,7 @@
             }
             var isLast = exerciseSession.index >= exerciseSession.tasks.length - 1;
             exercisesCheckBtn.textContent = isLast ? t('exercise.finish') : t('exercise.next');
-            exercisesCheckBtn.disabled = false;
+            setExerciseCheckLoading(false);
         }
 
         function advanceExercise() {
@@ -9987,9 +10094,11 @@
         exercisesFinishBtn.addEventListener('click', closeExercisesModule);
         exercisesLimitSlider.addEventListener('input', function() {
             exercisesLimitValue.textContent = exercisesLimitSlider.value;
+            persistExerciseSettings();
         });
         exercisesTypeList.addEventListener('change', function(e) {
             if (e.target.classList && e.target.classList.contains('exercises-type-checkbox')) {
+                persistExerciseSettings();
                 updateExercisesStartButton();
             }
         });

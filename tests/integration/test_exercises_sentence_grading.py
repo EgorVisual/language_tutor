@@ -49,9 +49,23 @@ def _service(session: AsyncSession, grading: AsyncMock) -> ExerciseSessionServic
     )
 
 
-def _grading(verdict: str = "correct", hint: str = "Great!") -> AsyncMock:
+def _grading(
+    verdict: str = "correct",
+    hint: str = "Great!",
+    errors: tuple[str, ...] = (),
+    rule: str = "",
+    corrected_sentence: str = "",
+    natural_variant: str | None = None,
+) -> AsyncMock:
     grading = AsyncMock()
-    grading.grade.return_value = SentenceGrade(verdict=verdict, hint=hint)
+    grading.grade.return_value = SentenceGrade(
+        verdict=verdict,
+        hint=hint,
+        errors=errors,
+        rule=rule,
+        corrected_sentence=corrected_sentence,
+        natural_variant=natural_variant,
+    )
     return grading
 
 
@@ -157,3 +171,60 @@ async def test_check_sentence_llm_failure(session_maker: async_sessionmaker[Asyn
         result = await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I ate an apple.", "ru")
 
         assert result == {"error": "llm_failed"}
+
+
+async def test_check_sentence_returns_extended_feedback(
+    session_maker: async_sessionmaker[AsyncSession],
+) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        card_id = await _add_card(session, deck_id)
+        service = _service(
+            session,
+            _grading(
+                "incorrect",
+                "Wrong usage.",
+                errors=("wrong tense",),
+                rule="Use past simple.",
+                corrected_sentence="I ate an apple.",
+                natural_variant="I had an apple.",
+            ),
+        )
+
+        result = await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I eated an apple.", "ru")
+
+        assert result is not None
+        assert result["correct"] is False
+        assert result["verdict"] == "incorrect"
+        assert result["hint"] == "Wrong usage."
+        assert result["errors"] == ["wrong tense"]
+        assert result["rule"] == "Use past simple."
+        assert result["correct_answer"] == "I ate an apple."
+        assert result["natural_variant"] == "I had an apple."
+
+
+async def test_check_sentence_cache_stores_extended_response(
+    session_maker: async_sessionmaker[AsyncSession],
+) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        card_id = await _add_card(session, deck_id)
+        grading = _grading(
+            "incorrect",
+            "Wrong usage.",
+            errors=("wrong tense",),
+            rule="Use past simple.",
+            corrected_sentence="Fixed.",
+            natural_variant=None,
+        )
+        service = _service(session, grading)
+
+        first = await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I eated an apple.", "ru")
+        second = await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I eated an apple.", "ru")
+
+        assert first["correct_answer"] == "Fixed."
+        assert second["errors"] == ["wrong tense"]
+        assert second["correct_answer"] == "Fixed."
+        assert grading.grade.await_count == 1

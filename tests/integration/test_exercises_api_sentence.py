@@ -15,7 +15,7 @@ from ai_language_tutor.services.gamification.service import GamificationService
 from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from ai_language_tutor.domain.repositories.ai_economy_repository import AiEconomyRepository
-from ai_language_tutor.services.exercises.sentence_grading.service import SentenceGrade
+from ai_language_tutor.services.exercises.sentence_grading.service import SentenceGrade, SentenceGradingError
 
 from api.v1.routes.exercises import router as exercises_router
 
@@ -166,3 +166,58 @@ async def test_availability_enabled_by_default(
         body = response.json()
         assert body["sentence_grading_enabled"] is True
         assert body["sentence_grading_available"] is True
+
+
+async def test_submit_sentence_returns_detailed_feedback(
+    session_maker: async_sessionmaker[AsyncSession], async_client_factory: Callable[[FastAPI], AsyncClient]
+) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id)
+        grading = AsyncMock()
+        grading.grade.return_value = SentenceGrade(
+            verdict="incorrect",
+            hint="Wrong usage.",
+            errors=("wrong tense",),
+            rule="Use past simple.",
+            corrected_sentence="I ate an apple.",
+            natural_variant="I had an apple.",
+        )
+        client = _build_client(session, async_client_factory, grading)
+
+        task_id, session_id = await _sentence_task_id(session, client, deck_id)
+        response = await client.post(
+            f"/api/v1/decks/{deck_id}/exercises/{session_id}/submit",
+            json={"task_id": task_id, "answer": "I eated an apple."},
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["correct"] is False
+        assert body["verdict"] == "incorrect"
+        assert body["hint"] == "Wrong usage."
+        assert body["errors"] == ["wrong tense"]
+        assert body["rule"] == "Use past simple."
+        assert body["natural_variant"] == "I had an apple."
+        assert body["correct_answer"] == "I ate an apple."
+
+
+async def test_submit_sentence_llm_failure_returns_503(
+    session_maker: async_sessionmaker[AsyncSession], async_client_factory: Callable[[FastAPI], AsyncClient]
+) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        await _add_card(session, deck_id)
+        grading = AsyncMock()
+        grading.grade.side_effect = SentenceGradingError("boom")
+        client = _build_client(session, async_client_factory, grading)
+
+        task_id, session_id = await _sentence_task_id(session, client, deck_id)
+        response = await client.post(
+            f"/api/v1/decks/{deck_id}/exercises/{session_id}/submit",
+            json={"task_id": task_id, "answer": "I eated an apple."},
+        )
+
+        assert response.status_code == 503

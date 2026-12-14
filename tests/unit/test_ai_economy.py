@@ -48,9 +48,27 @@ def test_sentence_grade_result_maps_verdict_to_correct() -> None:
         "correct_answer": None,
         "verdict": "correct",
         "hint": "h",
+        "errors": [],
+        "rule": "",
+        "natural_variant": None,
     }
     assert sentence_grade_result("partial", "h")["correct"] is True
     assert sentence_grade_result("incorrect", "h")["correct"] is False
+
+
+def test_sentence_grade_result_maps_corrected_sentence_to_correct_answer() -> None:
+    result = sentence_grade_result(
+        "incorrect",
+        "h",
+        errors=("wrong tense",),
+        rule="r",
+        corrected_sentence="Fixed.",
+        natural_variant="Natural.",
+    )
+    assert result["correct_answer"] == "Fixed."
+    assert result["errors"] == ["wrong tense"]
+    assert result["rule"] == "r"
+    assert result["natural_variant"] == "Natural."
 
 
 def _task(task_id: str, task_type: ExerciseType) -> ExerciseTask:

@@ -288,12 +288,22 @@ def is_answer_correct(task_type: ExerciseType, answer: Any, correct: Any) -> boo
     return str(answer).strip() == str(correct).strip()
 
 
-def sentence_grade_result(verdict: str, hint: str) -> dict[str, Any]:
+def sentence_grade_result(
+    verdict: str,
+    hint: str,
+    errors: tuple[str, ...] | list[str] = (),
+    rule: str = "",
+    corrected_sentence: str = "",
+    natural_variant: str | None = None,
+) -> dict[str, Any]:
     return {
         "correct": verdict in {"correct", "partial"},
-        "correct_answer": None,
+        "correct_answer": corrected_sentence or None,
         "verdict": verdict,
         "hint": hint,
+        "errors": list(errors),
+        "rule": rule,
+        "natural_variant": natural_variant,
     }
 
 
@@ -427,16 +437,40 @@ class ExerciseSessionService:
 
         cached = await self._ai_economy_repository.get_cache(cache_key)
         if cached is not None:
-            return sentence_grade_result(str(cached.get("verdict", "")), str(cached.get("hint", "")))
+            return sentence_grade_result(
+                str(cached.get("verdict", "")),
+                str(cached.get("hint", "")),
+                tuple(cached.get("errors") or []),
+                str(cached.get("rule", "") or ""),
+                str(cached.get("corrected_sentence", "") or ""),
+                cached.get("natural_variant"),
+            )
 
         try:
             grade = await self._sentence_grading_service.grade(word, sentence, support_language)
         except SentenceGradingError:
             return {"error": "llm_failed"}
 
-        await self._ai_economy_repository.set_cache(cache_key, {"verdict": grade.verdict, "hint": grade.hint})
+        await self._ai_economy_repository.set_cache(
+            cache_key,
+            {
+                "verdict": grade.verdict,
+                "hint": grade.hint,
+                "errors": list(grade.errors),
+                "rule": grade.rule,
+                "corrected_sentence": grade.corrected_sentence,
+                "natural_variant": grade.natural_variant,
+            },
+        )
         await self._ai_economy_repository.increment_daily_count(user_id)
-        return sentence_grade_result(grade.verdict, grade.hint)
+        return sentence_grade_result(
+            grade.verdict,
+            grade.hint,
+            grade.errors,
+            grade.rule,
+            grade.corrected_sentence,
+            grade.natural_variant,
+        )
 
     @staticmethod
     def _weighted_order_cards(cards: list[Card], session_id: str) -> list[Card]:
