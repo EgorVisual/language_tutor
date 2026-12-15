@@ -25,6 +25,7 @@ alembic = "^1.19.1"
 bcrypt = "4.2.1"
 email-validator = "2.2.0"
 sqladmin = "0.24.0"
+redis = "^6.4.0"
 
 [tool.poetry.group.dev.dependencies]
 coverage = "7.6.4"

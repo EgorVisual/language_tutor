@@ -1,16 +1,8 @@
-from datetime import datetime, timezone
 from dataclasses import dataclass
 
-from sqlalchemy import JSON, Date, Column, String, Integer, DateTime, UniqueConstraint
+from sqlalchemy import Date, Column, String, Integer, UniqueConstraint
 from core.database import Base
-from sqlalchemy.dialects.postgresql import JSONB
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-_JSON_TYPE = JSON().with_variant(JSONB, "postgresql")
 
 SENTENCE_GRADING_ENABLED_KEY = "sentence_grading_enabled"
 SENTENCE_GRADING_DAILY_LIMIT_KEY = "sentence_grading_daily_limit"
@@ -43,14 +35,6 @@ class AiUsage(Base):
     user_id = Column(String, nullable=False, index=True)
     date = Column(Date, nullable=False)
     call_count = Column(Integer, nullable=False, default=0)
-
-
-class LlmResponseCache(Base):
-    __tablename__ = "llm_response_cache"
-
-    cache_key = Column(String, primary_key=True)
-    payload = Column(_JSON_TYPE, nullable=False, default=dict)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
 
 
 class AiSetting(Base):

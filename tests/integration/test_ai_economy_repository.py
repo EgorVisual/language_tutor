@@ -13,16 +13,6 @@ async def test_increment_daily_count_is_cumulative(session_maker: async_sessionm
         assert await repo.get_daily_count("u2") == 0
 
 
-async def test_cache_roundtrip(session_maker: async_sessionmaker[AsyncSession]) -> None:
-    async with session_maker() as session:
-        repo = AiEconomyRepository(session)
-        assert await repo.get_cache("k1") is None
-        await repo.set_cache("k1", {"verdict": "correct", "hint": "hi"})
-        assert await repo.get_cache("k1") == {"verdict": "correct", "hint": "hi"}
-        await repo.set_cache("k1", {"verdict": "incorrect", "hint": "no"})
-        assert await repo.get_cache("k1") == {"verdict": "incorrect", "hint": "no"}
-
-
 async def test_get_settings_defaults(session_maker: async_sessionmaker[AsyncSession]) -> None:
     async with session_maker() as session:
         repo = AiEconomyRepository(session)

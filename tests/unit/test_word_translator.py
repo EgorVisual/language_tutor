@@ -3,6 +3,8 @@ from unittest.mock import AsyncMock, patch
 
 from ai_language_tutor.services.decks.translation.openrouter_translator import OpenRouterWordTranslator
 
+from tests.cache_stub import DictCache
+
 
 def make_completion(content: str | None) -> SimpleNamespace:
     return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
@@ -61,3 +63,16 @@ async def test_translate_batch_returns_empty_on_unparsable_response() -> None:
 
     with patch("ai_language_tutor.services.decks.translation.openrouter_translator.openrouter_client", client):
         assert await translator.translate_batch([("hello", "")]) == []
+
+
+async def test_translate_batch_uses_cache_on_repeat() -> None:
+    translator = OpenRouterWordTranslator(model="test", cache=DictCache())
+    client = make_client('[{"word": "hello", "translation": "привет"}]')
+
+    with patch("ai_language_tutor.services.decks.translation.openrouter_translator.openrouter_client", client):
+        first = await translator.translate_batch([("hello", "greeting")])
+        second = await translator.translate_batch([("hello", "greeting")])
+
+    assert [item.translation for item in first] == ["привет"]
+    assert [item.translation for item in second] == ["привет"]
+    client.chat.completions.create.assert_awaited_once()

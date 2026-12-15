@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from ai_language_tutor.services.exercises.sentence_grading import service as grading_module
 from ai_language_tutor.services.exercises.sentence_grading.service import (
     SentenceGrade,
     SentenceGradingError,
@@ -131,3 +132,11 @@ async def test_grade_raises_on_invalid_json(monkeypatch: pytest.MonkeyPatch) -> 
     _patch_client(monkeypatch, "not json at all")
     with pytest.raises(SentenceGradingError):
         await OpenRouterSentenceGradingService().grade("apple", "I ate an apple.", "ru")
+
+
+def test_cache_key_changes_with_prompt_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    first = grading_module.sentence_grade_cache_key("apple", "I ate an apple.", "ru")
+    monkeypatch.setattr(grading_module, "PROMPT_VERSION", "sentence_grading_v3")
+    second = grading_module.sentence_grade_cache_key("apple", "I ate an apple.", "ru")
+
+    assert first != second

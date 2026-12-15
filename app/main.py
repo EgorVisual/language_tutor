@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, Request
 import uvicorn as uvicorn
+from core.redis import close_redis_client
 from core.config import SETTINGS
 from core.database import engine, async_engine
 from core.log_config import LOG_CONFIG
@@ -19,6 +20,7 @@ from api.router import router as api_router
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
+    await close_redis_client()
     engine.dispose()
     await async_engine.dispose()
 

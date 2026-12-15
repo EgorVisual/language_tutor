@@ -42,6 +42,13 @@ class GroqSettings(BaseSettings):
     LANGUAGE: str | None = Field(None, env="GROQ_LANGUAGE")
 
 
+class RedisSettings(BaseSettings):
+    URL: str = Field("", env="REDIS_URL")
+    LLM_TTL_SECONDS: int = Field(2592000, env="REDIS_LLM_TTL_SECONDS")
+    TRANSLATION_TTL_SECONDS: int = Field(2592000, env="REDIS_TRANSLATION_TTL_SECONDS")
+    STT_TTL_SECONDS: int = Field(86400, env="REDIS_STT_TTL_SECONDS")
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str
     VERSION: str
@@ -54,6 +61,7 @@ class Settings(BaseSettings):
     DB: DBSettings = Field(default_factory=DBSettings)  # type: ignore[arg-type]
     OPENROUTER: OpenRouterSettings = Field(default_factory=OpenRouterSettings)  # type: ignore[arg-type]
     GROQ: GroqSettings = Field(default_factory=GroqSettings)  # type: ignore[arg-type]
+    REDIS: RedisSettings = Field(default_factory=RedisSettings)  # type: ignore[arg-type]
 
     CORS_ORIGINS: str = Field("", env="CORS_ORIGINS")
     SESSION_COOKIE_NAME: str = Field("session_id", env="SESSION_COOKIE_NAME")

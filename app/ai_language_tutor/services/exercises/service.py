@@ -2,6 +2,8 @@ import uuid
 import random
 from typing import Any
 
+from core.cache import Cache
+from core.config import SETTINGS
 from ai_language_tutor.domain.card import Card
 from ai_language_tutor.domain.difficulty import again_percent
 from ai_language_tutor.domain.ai_economy.model import DEFAULT_SENTENCE_GRADING_SESSION_LIMIT
@@ -327,12 +329,14 @@ class ExerciseSessionService:
         gamification_service: GamificationService,
         sentence_grading_service: SentenceGradingService | None = None,
         ai_economy_repository: AiEconomyRepository | None = None,
+        cache: Cache | None = None,
     ) -> None:
         self._card_repository = card_repository
         self._deck_repository = deck_repository
         self._gamification_service = gamification_service
         self._sentence_grading_service = sentence_grading_service
         self._ai_economy_repository = ai_economy_repository
+        self._cache = cache
 
     async def build_session(
         self,
@@ -433,35 +437,38 @@ class ExerciseSessionService:
         card = next(iter(cards_by_id.values()))
         word = card.front or ""
         sentence = str(answer).strip()
-        cache_key = sentence_grade_cache_key(word, sentence, support_language)
+        cache_key = f"llm:grade:{sentence_grade_cache_key(word, sentence, support_language)}"
 
-        cached = await self._ai_economy_repository.get_cache(cache_key)
-        if cached is not None:
-            return sentence_grade_result(
-                str(cached.get("verdict", "")),
-                str(cached.get("hint", "")),
-                tuple(cached.get("errors") or []),
-                str(cached.get("rule", "") or ""),
-                str(cached.get("corrected_sentence", "") or ""),
-                cached.get("natural_variant"),
-            )
+        if self._cache is not None:
+            cached = await self._cache.get_json(cache_key)
+            if cached is not None:
+                return sentence_grade_result(
+                    str(cached.get("verdict", "")),
+                    str(cached.get("hint", "")),
+                    tuple(cached.get("errors") or []),
+                    str(cached.get("rule", "") or ""),
+                    str(cached.get("corrected_sentence", "") or ""),
+                    cached.get("natural_variant"),
+                )
 
         try:
             grade = await self._sentence_grading_service.grade(word, sentence, support_language)
         except SentenceGradingError:
             return {"error": "llm_failed"}
 
-        await self._ai_economy_repository.set_cache(
-            cache_key,
-            {
-                "verdict": grade.verdict,
-                "hint": grade.hint,
-                "errors": list(grade.errors),
-                "rule": grade.rule,
-                "corrected_sentence": grade.corrected_sentence,
-                "natural_variant": grade.natural_variant,
-            },
-        )
+        if self._cache is not None:
+            await self._cache.set_json(
+                cache_key,
+                {
+                    "verdict": grade.verdict,
+                    "hint": grade.hint,
+                    "errors": list(grade.errors),
+                    "rule": grade.rule,
+                    "corrected_sentence": grade.corrected_sentence,
+                    "natural_variant": grade.natural_variant,
+                },
+                SETTINGS.REDIS.LLM_TTL_SECONDS,
+            )
         await self._ai_economy_repository.increment_daily_count(user_id)
         return sentence_grade_result(
             grade.verdict,

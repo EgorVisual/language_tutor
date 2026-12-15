@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock
 
+from core.cache import Cache
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from ai_language_tutor.domain.card import Card
 from ai_language_tutor.domain.deck import Deck
@@ -12,6 +13,8 @@ from ai_language_tutor.domain.repositories.card_repository import CardRepository
 from ai_language_tutor.domain.repositories.deck_repository import DeckRepository
 from ai_language_tutor.domain.repositories.ai_economy_repository import AiEconomyRepository
 from ai_language_tutor.services.exercises.sentence_grading.service import SentenceGrade, SentenceGradingError
+
+from tests.cache_stub import DictCache
 
 
 async def _create_user(session: AsyncSession, user_id: str = "u1") -> None:
@@ -39,13 +42,14 @@ async def _add_card(session: AsyncSession, deck_id: int, front: str = "apple") -
     return int(result.inserted_primary_key[0])
 
 
-def _service(session: AsyncSession, grading: AsyncMock) -> ExerciseSessionService:
+def _service(session: AsyncSession, grading: AsyncMock, cache: Cache | None = None) -> ExerciseSessionService:
     return ExerciseSessionService(
         card_repository=CardRepository(session),
         deck_repository=DeckRepository(session),
         gamification_service=GamificationService(session),
         sentence_grading_service=grading,
         ai_economy_repository=AiEconomyRepository(session),
+        cache=cache,
     )
 
 
@@ -149,7 +153,7 @@ async def test_check_sentence_uses_cache_on_repeat(session_maker: async_sessionm
         deck_id = await _create_deck(session)
         card_id = await _add_card(session, deck_id)
         grading = _grading("correct", "Great!")
-        service = _service(session, grading)
+        service = _service(session, grading, cache=DictCache())
 
         first = await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I ate an apple.", "ru")
         second = await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I ate an apple.", "ru")
@@ -219,7 +223,7 @@ async def test_check_sentence_cache_stores_extended_response(
             corrected_sentence="Fixed.",
             natural_variant=None,
         )
-        service = _service(session, grading)
+        service = _service(session, grading, cache=DictCache())
 
         first = await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I eated an apple.", "ru")
         second = await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I eated an apple.", "ru")
@@ -228,3 +232,53 @@ async def test_check_sentence_cache_stores_extended_response(
         assert second["errors"] == ["wrong tense"]
         assert second["correct_answer"] == "Fixed."
         assert grading.grade.await_count == 1
+
+
+async def test_check_sentence_miss_increments_ai_usage(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        card_id = await _add_card(session, deck_id)
+        grading = _grading("correct", "Great!")
+        service = _service(session, grading, cache=DictCache())
+
+        await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I ate an apple.", "ru")
+
+        assert await AiEconomyRepository(session).get_daily_count("u1") == 1
+
+
+async def test_check_sentence_cache_hit_does_not_increment_ai_usage(
+    session_maker: async_sessionmaker[AsyncSession],
+) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        card_id = await _add_card(session, deck_id)
+        grading = _grading("correct", "Great!")
+        service = _service(session, grading, cache=DictCache())
+
+        await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I ate an apple.", "ru")
+        await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I ate an apple.", "ru")
+
+        assert grading.grade.await_count == 1
+        assert await AiEconomyRepository(session).get_daily_count("u1") == 1
+
+
+async def test_check_sentence_failed_grade_is_not_cached(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    async with session_maker() as session:
+        await _create_user(session)
+        deck_id = await _create_deck(session)
+        card_id = await _add_card(session, deck_id)
+        grading = AsyncMock()
+        grading.grade.side_effect = SentenceGradingError("boom")
+        service = _service(session, grading, cache=DictCache())
+
+        first = await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I ate an apple.", "ru")
+        assert first == {"error": "llm_failed"}
+
+        grading.grade.side_effect = None
+        grading.grade.return_value = SentenceGrade(verdict="correct", hint="Great!")
+        second = await service.check_answer("u1", deck_id, f"sentence_composition:{card_id}", "I ate an apple.", "ru")
+
+        assert second["verdict"] == "correct"
+        assert grading.grade.await_count == 2

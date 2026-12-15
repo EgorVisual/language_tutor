@@ -56,6 +56,7 @@ services:
       GROQ_BASE_URL: ${BACKEND_GROQ_BASE_URL}
       GROQ_DEFAULT_MODEL: ${BACKEND_GROQ_DEFAULT_MODEL}
       GROQ_LANGUAGE: ${BACKEND_GROQ_LANGUAGE}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       SESSION_COOKIE_NAME: ${BACKEND_SESSION_COOKIE_NAME}
       SESSION_TTL_DAYS: ${BACKEND_SESSION_TTL_DAYS}
       CORS_ORIGINS: ${BACKEND_CORS_ORIGINS}
@@ -63,6 +64,8 @@ services:
       ADMIN_EMAILS: ${BACKEND_ADMIN_EMAILS}
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:${BACKEND_PORT}/healthz"]
@@ -103,8 +106,29 @@ services:
       restart_policy:
         condition: on-failure
 
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - dev
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+
 networks:
   dev:
 
 volumes:
   postgres_data:
+  redis_data:

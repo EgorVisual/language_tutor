@@ -1,5 +1,6 @@
 from fastapi import Depends
 from core.database import get_async_db
+from core.dependecies.cache import get_cache
 from sqlalchemy.ext.asyncio import AsyncSession
 from ai_language_tutor.services.exercises.service import ExerciseSessionService
 from ai_language_tutor.services.gamification.service import GamificationService
@@ -18,4 +19,5 @@ async def get_exercise_session_service(db: AsyncSession = Depends(get_async_db))
         gamification_service=GamificationService(db),
         sentence_grading_service=OpenRouterSentenceGradingService(),
         ai_economy_repository=AiEconomyRepository(db),
+        cache=get_cache(),
     )

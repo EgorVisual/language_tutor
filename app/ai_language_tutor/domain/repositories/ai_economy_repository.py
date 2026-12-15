@@ -12,7 +12,6 @@ from ai_language_tutor.domain.ai_economy.model import (
     AiUsage,
     AiSetting,
     AiEconomyConfig,
-    LlmResponseCache,
 )
 
 
@@ -71,19 +70,3 @@ class AiEconomyRepository:
         await self._session.execute(statement)
         await self._session.commit()
         return await self.get_daily_count(user_id)
-
-    async def get_cache(self, cache_key: str) -> dict | None:
-        row = (
-            await self._session.execute(select(LlmResponseCache).where(LlmResponseCache.cache_key == cache_key))
-        ).scalar_one_or_none()
-        return dict(row.payload) if row is not None else None
-
-    async def set_cache(self, cache_key: str, payload: dict) -> None:
-        existing = (
-            await self._session.execute(select(LlmResponseCache).where(LlmResponseCache.cache_key == cache_key))
-        ).scalar_one_or_none()
-        if existing is not None:
-            existing.payload = payload
-        else:
-            self._session.add(LlmResponseCache(cache_key=cache_key, payload=payload))
-        await self._session.commit()
