@@ -4,8 +4,33 @@ import zipfile
 import tempfile
 
 import pytest
+import zstandard
 
 from app.ai_language_tutor.services.decks.utils.apkg_parser import APKGParser
+
+
+def _build_notes_db(flds_rows: list[str]) -> bytes:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db_path = os.path.join(tmpdir, "collection.anki2")
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        cursor.execute("CREATE TABLE notes (id INTEGER PRIMARY KEY, flds TEXT)")
+        for flds in flds_rows:
+            cursor.execute("INSERT INTO notes (flds) VALUES (?)", (flds,))
+        conn.commit()
+        conn.close()
+        with open(db_path, "rb") as f:
+            return f.read()
+
+
+def _make_apkg(members: dict[str, bytes]) -> bytes:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        apkg_path = os.path.join(tmpdir, "test.apkg")
+        with zipfile.ZipFile(apkg_path, "w") as z:
+            for name, data in members.items():
+                z.writestr(name, data)
+        with open(apkg_path, "rb") as f:
+            return f.read()
 
 
 class TestAPKGParser:
@@ -162,6 +187,62 @@ class TestAPKGParser:
         assert result.cards[0].example == "example"
 
         os.unlink(tmp.name)
+
+    def test_parse_anki21b(self) -> None:
+        """Synthetic collection.anki21b imports with one card per note (AC-01)."""
+        notes_db = _build_notes_db(["word\x1f\x1f\x1fdefinition\x1fexample", "front\x1fback\x1f\x1f\x1f"])
+        compressed = zstandard.ZstdCompressor().compress(notes_db)
+        content = _make_apkg({"collection.anki21b": compressed})
+
+        result = APKGParser(content).parse()
+
+        assert result.total_notes == 2
+        assert len(result.cards) == 2
+        assert result.cards[0].front == "word"
+        assert result.cards[0].back == "definition"
+        assert result.cards[0].example == "example"
+        assert result.cards[1].front == "front"
+        assert result.cards[1].back == "back"
+
+    def test_parse_anki21b_ignores_anki2_stub(self) -> None:
+        """collection.anki21b with anki2 stub does not raise 'requires Anki update' (AC-03)."""
+        notes_db = _build_notes_db(["word\x1f\x1f\x1fdefinition\x1fexample"])
+        compressed = zstandard.ZstdCompressor().compress(notes_db)
+        stub_db = _build_notes_db(["Please update to the latest Anki version, then import the file again.\x1f"])
+        content = _make_apkg({"collection.anki21b": compressed, "collection.anki2": stub_db})
+
+        result = APKGParser(content).parse()
+
+        assert result.total_notes == 1
+        assert len(result.cards) == 1
+        assert result.cards[0].front == "word"
+        assert result.cards[0].back == "definition"
+
+    def test_parse_anki2_only_regression(self) -> None:
+        """collection.anki2-only apkg keeps previous behavior (AC-02)."""
+        notes_db = _build_notes_db(["word\x1f\x1f\x1fdefinition\x1fexample"])
+        content = _make_apkg({"collection.anki2": notes_db})
+
+        result = APKGParser(content).parse()
+
+        assert result.total_notes == 1
+        assert len(result.cards) == 1
+        assert result.cards[0].front == "word"
+        assert result.cards[0].back == "definition"
+
+    def test_get_apkg_info_anki21b(self) -> None:
+        """get_apkg_info reflects collection.anki21b presence."""
+        notes_db = _build_notes_db(["word\x1f\x1f\x1fdefinition\x1fexample"])
+        compressed = zstandard.ZstdCompressor().compress(notes_db)
+        content = _make_apkg({"collection.anki21b": compressed, "media": b"{}"})
+
+        info = APKGParser.get_apkg_info(content)
+
+        assert info["is_valid"]
+        assert info["has_anki21b"]
+        assert info["has_media"]
+        assert info["file_count"] == 2
+        assert info["collection_size"] > 0
 
     def test_get_apkg_info(self) -> None:
         """Test getting APKG file info."""
