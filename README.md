@@ -102,6 +102,18 @@ Audit dependencies:
 pip-audit
 ```
 
+## Continuous integration
+
+Every pull request and every push to `main` runs CI checks via `.github/workflows/ci.yml`:
+
+- `ruff check --no-fix .` — lint
+- `ruff format --check .` — formatting
+- `mypy .` — static type checking
+- `pytest -q` — tests
+- `python app/scripts/check_ui_parity.py` — UI locale parity
+
+Enable the `ci` status check as a required check in the branch protection rules for `main` so that changes cannot be merged while checks are failing.
+
 ## Environment variables
 
 Only variable names are listed here; set the values in your `.env` file. In Docker, the same variables are passed with a `BACKEND_` prefix (for example `BACKEND_DB_NAME`), while locally they are used without a prefix.
